@@ -132,6 +132,8 @@ namespace DuongKaka {
             'mũi tên lên' = 0x26; 'mũi tên ↓' = 0x28; 'mũi tên xuống' = 0x28
             'mũi tên ↑' = 0x26; 'mũi tên trái' = 0x25; 'mũi tên ←' = 0x25
             'mũi tên phải' = 0x27; 'mũi tên →' = 0x27
+            'mui ten len' = 0x26; 'mui ten xuong' = 0x28
+            'mui ten trai' = 0x25; 'mui ten phai' = 0x27
             'f1' = 0x70; 'f2' = 0x71; 'f3' = 0x72; 'f4' = 0x73; 'f5' = 0x74; 'f6' = 0x75
             'f7' = 0x76; 'f8' = 0x77; 'f9' = 0x78; 'f10' = 0x79; 'f11' = 0x7A; 'f12' = 0x7B
             'prtsc' = 0x2C; 'printscreen' = 0x2C
@@ -193,57 +195,79 @@ namespace DuongKaka {
         Start-Process -FilePath $resolved
     }
 
-    function Upload-ExcelToGgs($Url, $SheetId, $Mode, $XlsxPath, $Secret) {
+    function Upload-ExcelToGgs($Url, $SheetId, $Mode, $XlsxPath, $Secret, $SheetName = '') {
         if (-not $Url) {
             WLog 'Chua nhap URL Web App Apps Script - bo qua buoc day GGS.' 'warn'
             return
         }
         $resolved = Resolve-WinPath $XlsxPath
         if (-not (Test-Path $resolved)) {
-            throw "Khong tim thay file Excel: $resolved"
+            throw "Khong tim thay file du lieu: $resolved"
         }
+        $skipHeader = ($Mode -ne 'replace_all')
+        $ext = [System.IO.Path]::GetExtension($resolved).ToLowerInvariant()
         $rows = @()
-        $excel = $null
-        try {
-            $excel = New-Object -ComObject Excel.Application
-            $excel.Visible = $false
-            $excel.DisplayAlerts = $false
-            $wb = $excel.Workbooks.Open($resolved, $null, $true)
-            $ws = $wb.Worksheets.Item(1)
-            $used = $ws.UsedRange
-            $vals = $used.Value2
-            $rMax = $used.Rows.Count
-            $cMax = $used.Columns.Count
-            if ($rMax -gt 1) {
-                for ($r = 2; $r -le $rMax; $r++) {
-                    $rowArr = New-Object object[] $cMax
-                    $hasVal = $false
-                    for ($c = 1; $c -le $cMax; $c++) {
-                        $v = if ($vals -is [object[,]]) { $vals[$r, $c] } else { $vals }
-                        if ($null -ne $v -and ([string]$v).Trim() -ne '') { $hasVal = $true }
-                        $rowArr[$c - 1] = if ($null -eq $v) { '' } else { $v }
-                    }
-                    if ($hasVal) { $rows += ,$rowArr }
-                }
+        if ($ext -eq '.csv' -or $ext -eq '.tsv' -or $ext -eq '.txt') {
+            $delim = if ($ext -eq '.tsv') { "`t" } else { ',' }
+            $lines = Get-Content -LiteralPath $resolved -Encoding UTF8
+            $idx = 0
+            foreach ($line in $lines) {
+                if ([string]::IsNullOrWhiteSpace($line)) { continue }
+                if ($skipHeader -and $idx -eq 0) { $idx++; continue }
+                $rows += ,($line -split $delim)
+                $idx++
             }
-            $wb.Close($false)
-        } finally {
-            if ($excel) {
-                $excel.Quit()
-                [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
+        } else {
+            $excel = $null
+            $wb = $null
+            try {
+                $excel = New-Object -ComObject Excel.Application
+                $excel.Visible = $false
+                $excel.DisplayAlerts = $false
+                $wb = $excel.Workbooks.Open($resolved, $null, $true)
+                $ws = $wb.Worksheets.Item(1)
+                $used = $ws.UsedRange
+                $vals = $used.Value2
+                $rMax = $used.Rows.Count
+                $cMax = $used.Columns.Count
+                $startR = if ($skipHeader) { 2 } else { 1 }
+                if ($rMax -ge $startR) {
+                    for ($r = $startR; $r -le $rMax; $r++) {
+                        $rowArr = New-Object object[] $cMax
+                        $hasVal = $false
+                        for ($c = 1; $c -le $cMax; $c++) {
+                            $v = if ($vals -is [object[,]]) { $vals[$r, $c] } else { $vals }
+                            if ($null -ne $v -and ([string]$v).Trim() -ne '') { $hasVal = $true }
+                            $rowArr[$c - 1] = if ($null -eq $v) { '' } else { $v }
+                        }
+                        if ($hasVal) { $rows += ,$rowArr }
+                    }
+                }
+            } finally {
+                if ($wb) { $wb.Close($false) | Out-Null; [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($wb) }
+                if ($excel) {
+                    $excel.Quit()
+                    [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
+                }
+                [GC]::Collect()
             }
         }
         $body = @{
-            sheetId = $SheetId
-            mode    = if ($Mode) { $Mode } else { 'clear_keep_header' }
-            secret  = [string]$Secret
-            rows    = $rows
+            sheetId   = $SheetId
+            sheetName = [string]$SheetName
+            mode      = if ($Mode) { $Mode } else { 'clear_keep_header' }
+            secret    = [string]$Secret
+            rows      = $rows
         } | ConvertTo-Json -Depth 6 -Compress
-        $resp = Invoke-RestMethod -Uri $Url -Method Post -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30
+        $resp = Invoke-RestMethod -Uri $Url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -MaximumRedirection 5
+        if ($resp -is [string]) {
+            throw "Apps Script khong tra ve JSON (kiem tra Deploy Web app: Execute as Me, Access Anyone)."
+        }
         if (-not $resp.ok) {
             throw "Apps Script tra loi: $($resp.error)"
         }
         WLog "Da ghi $($resp.written) dong len Google Sheet ($($resp.sheet))." 'ok'
+        return $resp
     }
 
     $State.Running = $true
@@ -311,6 +335,10 @@ namespace DuongKaka {
                         Paste-Text $txt
                     }
                 }
+                'Sao chép Clipboard' {
+                    $txt = if ($val -ne '') { $val } else { $detail }
+                    Set-ClipUnicode $txt
+                }
                 'Chụp màn hình' {
                     $outImg = Resolve-WinPath $(if ($val) { $val } else { $detail })
                     if (-not $outImg -or $outImg -notmatch '\.(png|jpg|jpeg)$') {
@@ -326,10 +354,22 @@ namespace DuongKaka {
                 }
                 'Chạy lệnh Windows' {
                     $cmdStr = ($(if ($val) { $val } else { $detail })).Trim()
-                    $outTxt = (& cmd.exe /c $cmdStr 2>&1 | Out-String).Trim()
+                    $psi = New-Object System.Diagnostics.ProcessStartInfo
+                    $psi.FileName = 'cmd.exe'
+                    $psi.Arguments = "/c $cmdStr"
+                    $psi.RedirectStandardOutput = $true
+                    $psi.RedirectStandardError = $true
+                    $psi.UseShellExecute = $false
+                    $psi.CreateNoWindow = $true
+                    $proc = [System.Diagnostics.Process]::Start($psi)
+                    if (-not $proc.WaitForExit(30000)) {
+                        try { $proc.Kill() } catch {}
+                        throw "Lenh CMD qua thoi gian 30 giay: $cmdStr"
+                    }
+                    $outTxt = (($proc.StandardOutput.ReadToEnd()) + "`n" + ($proc.StandardError.ReadToEnd())).Trim()
                     if ($outTxt) {
                         $short = if ($outTxt.Length -gt 280) { $outTxt.Substring(0, 280) + '...' } else { $outTxt }
-                        WLog "CMD: $short" 'ok'
+                        WLog "CMD: $short" $(if ($proc.ExitCode -eq 0) { 'ok' } else { 'warn' })
                     }
                 }
                 'Rê / Click chuột' {
@@ -372,7 +412,7 @@ namespace DuongKaka {
                 'Up Google Sheets' {
                     $srcX = $excelPath
                     if ($detail -match '([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)') { $srcX = $Matches[1] }
-                    Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret)
+                    [void](Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret) ([string]$p.ggsSheetName))
                 }
                 default {
                     $txt = ($(if ($val) { $val } else { $detail }) -split '→')[0].Trim()
@@ -394,6 +434,75 @@ namespace DuongKaka {
         $State.Running = $false
         $State.Stop = $false
     }
+}
+
+function Invoke-DirectExcelUpload {
+    param($Payload)
+    $url = [string]$(if ($Payload.webappUrl) { $Payload.webappUrl } else { $Payload.ggsWebAppUrl })
+    if (-not $url) { throw 'Thieu URL Web App Apps Script (webappUrl).' }
+    $sheetId = [string]$(if ($Payload.sheetId) { $Payload.sheetId } else { $Payload.ggsSheetId })
+    $sheetName = [string]$(if ($Payload.sheetName) { $Payload.sheetName } else { $Payload.ggsSheetName })
+    $mode = [string]$(if ($Payload.mode) { $Payload.mode } elseif ($Payload.ggsMode) { $Payload.ggsMode } else { 'clear_keep_header' })
+    $secret = [string]$(if ($Payload.secret) { $Payload.secret } else { $Payload.ggsSecret })
+    $rawPath = [string]$(if ($Payload.excelPath) { $Payload.excelPath } else { 'D:\SAP\TEST.xlsx' })
+    $rawPath = $rawPath.Trim().Trim('"').Trim("'")
+    if ($rawPath -match '^(?i)desktop[\\/](.+)$') {
+        $rawPath = Join-Path ([Environment]::GetFolderPath('Desktop')) $Matches[1]
+    }
+    $resolved = [Environment]::ExpandEnvironmentVariables($rawPath)
+    if (-not (Test-Path $resolved)) { throw "Khong tim thay file: $resolved" }
+
+    $skipHeader = ($mode -ne 'replace_all')
+    $ext = [System.IO.Path]::GetExtension($resolved).ToLowerInvariant()
+    $rows = @()
+    if ($ext -eq '.csv' -or $ext -eq '.tsv' -or $ext -eq '.txt') {
+        $delim = if ($ext -eq '.tsv') { "`t" } else { ',' }
+        $idx = 0
+        foreach ($line in (Get-Content -LiteralPath $resolved -Encoding UTF8)) {
+            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+            if ($skipHeader -and $idx -eq 0) { $idx++; continue }
+            $rows += ,($line -split $delim)
+            $idx++
+        }
+    } else {
+        $excel = $null; $wb = $null
+        try {
+            $excel = New-Object -ComObject Excel.Application
+            $excel.Visible = $false
+            $excel.DisplayAlerts = $false
+            $wb = $excel.Workbooks.Open($resolved, $null, $true)
+            $ws = $wb.Worksheets.Item(1)
+            $used = $ws.UsedRange
+            $vals = $used.Value2
+            $rMax = $used.Rows.Count
+            $cMax = $used.Columns.Count
+            $startR = if ($skipHeader) { 2 } else { 1 }
+            if ($rMax -ge $startR) {
+                for ($r = $startR; $r -le $rMax; $r++) {
+                    $rowArr = New-Object object[] $cMax
+                    $hasVal = $false
+                    for ($c = 1; $c -le $cMax; $c++) {
+                        $v = if ($vals -is [object[,]]) { $vals[$r, $c] } else { $vals }
+                        if ($null -ne $v -and ([string]$v).Trim() -ne '') { $hasVal = $true }
+                        $rowArr[$c - 1] = if ($null -eq $v) { '' } else { $v }
+                    }
+                    if ($hasVal) { $rows += ,$rowArr }
+                }
+            }
+        } finally {
+            if ($wb) { $wb.Close($false) | Out-Null; [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($wb) }
+            if ($excel) { $excel.Quit(); [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel) }
+            [GC]::Collect()
+        }
+    }
+    $body = @{ sheetId = $sheetId; sheetName = $sheetName; mode = $mode; secret = $secret; rows = $rows } | ConvertTo-Json -Depth 6 -Compress
+    $resp = Invoke-RestMethod -Uri $url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -MaximumRedirection 5
+    if ($resp -is [string] -or -not $resp.ok) {
+        $errTxt = if ($resp -is [string]) { 'Apps Script khong tra ve JSON' } else { [string]$resp.error }
+        throw "Apps Script loi: $errTxt"
+    }
+    Add-AgentLog "Upload truc tiep thanh cong: $($resp.written) dong -> $($resp.sheet)" 'ok'
+    return $resp
 }
 
 function Send-JsonResponse {
@@ -419,6 +528,10 @@ $Listener = New-Object System.Net.HttpListener
 $Listener.Prefixes.Add($Prefix)
 $Listener.Start()
 
+$ActivePs = $null
+$ActiveRs = $null
+$ActiveHandle = $null
+
 Write-Host "============================================================" -ForegroundColor Green
 Write-Host " duongkaka auto Windows Local Agent (PowerShell Zero-Install)" -ForegroundColor Green
 Write-Host " Dang lang nghe tai: $Prefix" -ForegroundColor Cyan
@@ -431,67 +544,98 @@ try {
         $req = $ctx.Request
         $res = $ctx.Response
 
-        if ($req.HttpMethod -eq 'OPTIONS') {
-            Send-JsonResponse $res 204 @{}
-            continue
-        }
+        try {
+            if ($req.HttpMethod -eq 'OPTIONS') {
+                Send-JsonResponse $res 204 @{}
+                continue
+            }
 
-        $path = $req.Url.AbsolutePath.TrimEnd('/')
-        if ($req.HttpMethod -eq 'GET') {
-            if ($path -eq '/status') {
-                $recent = @()
-                $count = $State.Logs.Count
-                $start = [Math]::Max(0, $count - 40)
-                for ($k = $start; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
-                Send-JsonResponse $res 200 @{
-                    ok           = $true
-                    agent        = 'duongkaka-auto-ps'
-                    running      = [bool]$State.Running
-                    current_step = [int]$State.CurrentStep
-                    total_steps  = [int]$State.TotalSteps
-                    last_message = [string]$State.LastMessage
-                    last_error   = [string]$State.LastError
-                    logs         = $recent
+            $path = $req.Url.AbsolutePath.TrimEnd('/')
+            if ($req.HttpMethod -eq 'GET') {
+                if ($path -eq '/status') {
+                    $recent = @()
+                    $count = $State.Logs.Count
+                    $start = [Math]::Max(0, $count - 40)
+                    for ($k = $start; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
+                    Send-JsonResponse $res 200 @{
+                        ok           = $true
+                        agent        = 'duongkaka-auto-ps'
+                        running      = [bool]$State.Running
+                        current_step = [int]$State.CurrentStep
+                        total_steps  = [int]$State.TotalSteps
+                        last_message = [string]$State.LastMessage
+                        last_error   = [string]$State.LastError
+                        logs         = $recent
+                    }
+                } else {
+                    Send-JsonResponse $res 200 @{ ok = $true; agent = 'duongkaka-auto-ps'; port = $Port }
                 }
-            } else {
-                Send-JsonResponse $res 200 @{ ok = $true; agent = 'duongkaka-auto-ps'; port = $Port }
-            }
-            continue
-        }
-
-        if ($req.HttpMethod -eq 'POST') {
-            $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
-            $bodyText = $reader.ReadToEnd()
-            $reader.Close()
-
-            if ($path -eq '/stop') {
-                $State.Stop = $true
-                Add-AgentLog 'Nhan lenh dung khan cap tu Web.' 'warn'
-                Send-JsonResponse $res 200 @{ ok = $true; stopping = $true }
                 continue
             }
 
-            if ($State.Running) {
-                Send-JsonResponse $res 409 @{ ok = $false; error = 'Agent dang chay luong khac. Hay dung truoc khi chay moi.' }
-                continue
+            if ($req.HttpMethod -eq 'POST') {
+                $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+                $bodyText = $reader.ReadToEnd()
+                $reader.Close()
+
+                if ($path -eq '/stop') {
+                    $State.Stop = $true
+                    Add-AgentLog 'Nhan lenh dung khan cap tu Web.' 'warn'
+                    Send-JsonResponse $res 200 @{ ok = $true; stopping = $true }
+                    continue
+                }
+
+                $parsed = if ($bodyText) { $bodyText | ConvertFrom-Json } else { @{ steps = @() } }
+
+                if ($path -eq '/upload-excel') {
+                    try {
+                        $uResp = Invoke-DirectExcelUpload $parsed
+                        Send-JsonResponse $res 200 @{
+                            ok      = $true
+                            sheet   = [string]$uResp.sheet
+                            written = [int]$uResp.written
+                            mode    = [string]$uResp.mode
+                        }
+                    } catch {
+                        Add-AgentLog "Loi upload-excel: $($_.Exception.Message)" 'error'
+                        Send-JsonResponse $res 500 @{ ok = $false; error = $_.Exception.Message }
+                    }
+                    continue
+                }
+
+                if ($State.Running) {
+                    Send-JsonResponse $res 409 @{ ok = $false; error = 'Agent dang chay luong khac. Hay dung truoc khi chay moi.' }
+                    continue
+                }
+
+                if ($ActivePs -and $ActiveHandle -and $ActiveHandle.IsCompleted) {
+                    try { [void]$ActivePs.EndInvoke($ActiveHandle) } catch {}
+                    try { $ActivePs.Dispose() } catch {}
+                    try { $ActiveRs.Close(); $ActiveRs.Dispose() } catch {}
+                    $ActivePs = $null; $ActiveRs = $null; $ActiveHandle = $null
+                }
+
+                $State.Stop = $false
+                $stepCnt = @($parsed.steps).Count
+
+                $ActiveRs = [RunspaceFactory]::CreateRunspace()
+                $ActiveRs.ApartmentState = [System.Threading.ApartmentState]::STA
+                $ActiveRs.ThreadOptions = [System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
+                $ActiveRs.Open()
+                $ActivePs = [PowerShell]::Create()
+                $ActivePs.Runspace = $ActiveRs
+                [void]$ActivePs.AddScript($WorkerScript).AddArgument($bodyText).AddArgument($State)
+                $ActiveHandle = $ActivePs.BeginInvoke()
+
+                Send-JsonResponse $res 200 @{ ok = $true; stepsCount = $stepCnt }
             }
-
-            $State.Stop = $false
-            $parsed = if ($bodyText) { $bodyText | ConvertFrom-Json } else { @{ steps = @() } }
-            $stepCnt = @($parsed.steps).Count
-
-            $rs = [RunspaceFactory]::CreateRunspace()
-            $rs.ApartmentState = [System.Threading.ApartmentState]::STA
-            $rs.ThreadOptions = [System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
-            $rs.Open()
-            $ps = [PowerShell]::Create()
-            $ps.Runspace = $rs
-            [void]$ps.AddScript($WorkerScript).AddArgument($bodyText).AddArgument($State)
-            [void]$ps.BeginInvoke()
-
-            Send-JsonResponse $res 200 @{ ok = $true; stepsCount = $stepCnt }
+        } catch {
+            Add-AgentLog "Loi xu ly HTTP: $($_.Exception.Message)" 'error'
+            try { Send-JsonResponse $res 400 @{ ok = $false; error = $_.Exception.Message } } catch {}
         }
     }
 } finally {
+    if ($ActivePs) { try { $ActivePs.Dispose() } catch {} }
+    if ($ActiveRs) { try { $ActiveRs.Close(); $ActiveRs.Dispose() } catch {} }
     if ($Listener) { $Listener.Stop(); $Listener.Close() }
 }

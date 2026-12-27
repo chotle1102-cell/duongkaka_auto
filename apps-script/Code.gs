@@ -53,7 +53,13 @@ function lastNonEmptyRow_(sheet) {
 }
 
 function doGet() {
-  return jsonOut_({ ok: true, service: 'duongkaka-auto-ggs', version: '1.1.0' });
+  return jsonOut_({
+    ok: true,
+    service: 'duongkaka-auto-ggs',
+    version: '1.2.0',
+    hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),
+    requiresSecret: Boolean(SHARED_SECRET)
+  });
 }
 
 function doPost(e) {
@@ -69,15 +75,31 @@ function doPost(e) {
 
     lock.waitLock(20000);
     var sheetId = String(payload.sheetId || DEFAULT_SHEET_ID).trim();
-    var ss = SpreadsheetApp.openById(sheetId);
+    var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
     var sheetName = String(payload.sheetName || '').trim();
     var sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getSheets()[0];
     if (!sheet && sheetName) {
       sheet = ss.insertSheet(sheetName);
     }
 
-    var mode = payload.mode === 'append_last_row' ? 'append_last_row' : 'clear_keep_header';
+    var mode = payload.mode === 'append_last_row'
+      ? 'append_last_row'
+      : (payload.mode === 'replace_all' ? 'replace_all' : 'clear_keep_header');
     var rows = normalizeRows_(payload.rows || []);
+
+    if (mode === 'replace_all') {
+      sheet.clearContents();
+      if (rows.length > 0) {
+        sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+      }
+      return jsonOut_({
+        ok: true,
+        mode: mode,
+        sheet: sheet.getName(),
+        startRow: 1,
+        written: rows.length
+      });
+    }
 
     if (mode === 'clear_keep_header') {
       var lastRow = sheet.getLastRow();

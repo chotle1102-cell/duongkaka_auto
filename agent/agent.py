@@ -171,10 +171,10 @@ def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", se
     if not webapp_url:
         push_log("Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.", "warn")
         return
-    rows = read_excel_rows(xlsx_path, skip_header=True)
+    rows = read_excel_rows(xlsx_path, skip_header=(mode != "replace_all"))
     body = json.dumps({
         "sheetId": extract_sheet_id(sheet_id),
-        "sheetName": sheet_name,
+        "sheetName": str(sheet_name or "").strip(),
         "mode": mode or "clear_keep_header",
         "secret": secret or "",
         "rows": rows,
@@ -182,7 +182,7 @@ def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", se
     req = urllib.request.Request(
         webapp_url,
         data=body,
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "text/plain; charset=utf-8"},
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=30) as resp:
@@ -191,6 +191,7 @@ def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", se
     if not res_json.get("ok"):
         raise RuntimeError(f"Apps Script trả lỗi: {res_json.get('error', res_text)}")
     push_log(f"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})", "ok")
+    return res_json
 
 
 def normalize_key_token(tok):
@@ -263,6 +264,7 @@ def run_steps(payload):
     excel_path = resolve_user_path(payload.get("excelPath") or r"D:\SAP\TEST.xlsx")
     ggs_url = str(payload.get("ggsWebAppUrl") or "").strip()
     ggs_id = str(payload.get("ggsSheetId") or "").strip()
+    ggs_sheet_name = str(payload.get("ggsSheetName") or "").strip()
     ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
     ggs_secret = str(payload.get("ggsSecret") or "")
 
@@ -290,7 +292,10 @@ def run_steps(payload):
 
             if stype == "Đăng nhập":
                 if os.path.exists(sap_path):
-                    subprocess.Popen([sap_path])
+                    try:
+                        subprocess.Popen([sap_path])
+                    except OSError:
+                        os.startfile(sap_path)
                 else:
                     push_log(f"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.", "warn")
                 if not sleep_interruptible(sec):
@@ -379,7 +384,7 @@ def run_steps(payload):
             elif stype == "Up Google Sheets":
                 m_path = re.search(r"([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)", detail)
                 src_excel = resolve_user_path(m_path.group(1) if m_path else excel_path)
-                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, secret=ggs_secret)
+                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)
             else:
                 text = (value or detail).split("→")[0].strip()
                 pyperclip.copy(text)
@@ -419,23 +424,46 @@ class Handler(BaseHTTPRequestHandler):
         self._send_json(204, {})
 
     def do_GET(self):
-        if self.path == "/status":
+        path = self.path.split("?", 1)[0].rstrip("/")
+        if path == "/status":
             with STATE_LOCK:
                 snap = dict(WORKER_STATE)
                 snap["logs"] = list(WORKER_STATE["logs"][-40:])
-            self._send_json(200, {"ok": True, "agent": "duongkaka-auto", **snap})
+            self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", **snap})
             return
-        self._send_json(200, {"ok": True, "agent": "duongkaka-auto", "port": PORT})
+        self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", "port": PORT})
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", 0))
-        raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
-        payload = json.loads(raw or "{}")
+        path = self.path.split("?", 1)[0].rstrip("/")
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+            payload = json.loads(raw or "{}")
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(400, {"ok": False, "error": f"JSON không hợp lệ: {exc}"})
+            return
 
-        if self.path == "/stop":
+        if path == "/stop":
             STOP_EVENT.set()
             push_log("Nhận lệnh dừng khẩn cấp từ Web Console.", "warn")
             self._send_json(200, {"ok": True, "stopping": True})
+            return
+
+        if path == "/upload-excel":
+            try:
+                src_excel = resolve_user_path(payload.get("excelPath") or r"D:\SAP\TEST.xlsx")
+                res = upload_excel_to_ggs(
+                    str(payload.get("webappUrl") or payload.get("ggsWebAppUrl") or "").strip(),
+                    str(payload.get("sheetId") or payload.get("ggsSheetId") or "").strip(),
+                    str(payload.get("mode") or payload.get("ggsMode") or "clear_keep_header"),
+                    src_excel,
+                    sheet_name=str(payload.get("sheetName") or payload.get("ggsSheetName") or "").strip(),
+                    secret=str(payload.get("secret") or payload.get("ggsSecret") or ""),
+                )
+                self._send_json(200, {"ok": True, **(res or {})})
+            except Exception as exc:
+                push_log(f"Lỗi upload-excel: {exc}", "error")
+                self._send_json(500, {"ok": False, "error": str(exc)})
             return
 
         with STATE_LOCK:

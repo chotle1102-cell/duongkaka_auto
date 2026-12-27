@@ -117,7 +117,7 @@
     html.dark .text-light-primary { color: #bef264 !important; }
     html.dark .bg-light-primary { background-color: #4d7c0f !important; }
     html.dark .text-light-on-primary { color: #f7fee7 !important; }
-    html.dark input, html.dark select { background-color: #091829 !important; color: #e2eeff !important; border-color: #2d4766 !important; }
+    html.dark input, html.dark select, html.dark textarea { background-color: #091829 !important; color: #e2eeff !important; border-color: #2d4766 !important; }
   </style>
 </head>
 <body class="bg-light-surface text-light-on-surface font-body antialiased">
@@ -275,6 +275,7 @@
               <select id="quick-ggs-mode" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
                 <option value="clear_keep_header">Xóa cũ, giữ dòng tiêu đề (chỉ chép nội dung)</option>
                 <option value="append_last_row">Ghi nối tiếp vào dòng có giá trị cuối cùng</option>
+                <option value="replace_all">Ghi đè toàn bộ (cả dòng tiêu đề)</option>
               </select>
             </label>
             <label class="flex flex-col gap-gutter-xs">
@@ -284,11 +285,21 @@
           </div>
 
           <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
-            <label class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
-              <span>Time chờ mặc định (ms):</span>
-              <input id="quick-wait-ms" type="number" value="2000" min="200" step="500" class="w-28 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface tabular-nums">
-            </label>
-            <span class="font-body text-body-sm text-light-on-surface-variant">Mẹo: Mật khẩu không lưu xuống file `.au3`/Git để đảm bảo an toàn khi đẩy lên GitHub.</span>
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <label class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                <span>Tên tab Sheet:</span>
+                <input id="quick-ggs-tab" type="text" placeholder="Tự lấy tab đầu" class="w-36 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+              </label>
+              <label class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                <span>Secret GGS:</span>
+                <input id="quick-ggs-secret" type="password" placeholder="Tùy chọn" autocomplete="off" class="w-32 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+              </label>
+              <label class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+                <span>Time chờ (ms):</span>
+                <input id="quick-wait-ms" type="number" value="2000" min="200" step="500" class="w-24 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface tabular-nums">
+              </label>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Mẹo: Mật khẩu &amp; Secret không lưu xuống file `.au3`/Git để an toàn khi đẩy GitHub.</span>
           </div>
         </div>
 
@@ -775,14 +786,45 @@
               <span id="sync-active-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">2 tác vụ đang bật</span>
             </div>
             <p class="font-body text-body-sm text-light-on-surface-variant">
-              Khai báo file Excel nguồn và ID bảng tính đích để tự động đẩy dữ liệu ngay sau khi SAP xuất xong
+              Khai báo file Excel nguồn, kiểm tra Web App Apps Script, đẩy CSV trực tiếp hoặc đẩy Excel qua Local Agent
             </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="btn-test-ggs-get" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm">Test kết nối (GET)</button>
+            <button id="btn-test-ggs-post" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">Gửi dòng test (POST)</button>
           </div>
         </header>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
           <div class="lg:col-span-8 flex flex-col gap-gutter-md">
             <div id="sync-tasks-container" class="flex flex-col gap-gutter-md"></div>
+
+            <!-- Browser Direct CSV/TSV Upload -->
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">upload_file</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Nạp nhanh file CSV / TSV trực tiếp từ trình duyệt</h2>
+                </div>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">Không cần Agent</span>
+              </div>
+              <div id="csv-dropzone" class="rounded border-2 border-dashed border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col items-center gap-gutter-xs text-center">
+                <span class="font-body text-body-sm text-light-on-surface">Kéo thả file <code>.csv</code> / <code>.tsv</code> vào đây hoặc chọn từ máy</span>
+                <span id="csv-file-status" class="font-mono text-mono-sm text-light-on-surface-variant">Chưa chọn file</span>
+                <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+                  <label class="cursor-pointer inline-flex items-center gap-1 px-gutter-md py-1 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm">
+                    Chọn file CSV/TSV
+                    <input id="csv-file-input" type="file" accept=".csv,.tsv,.txt" hidden>
+                  </label>
+                  <label class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant">
+                    <input id="csv-skip-header" type="checkbox" checked class="rounded border-light-outline-variant">
+                    <span>Bỏ dòng tiêu đề đầu</span>
+                  </label>
+                  <button id="btn-upload-csv" type="button" disabled class="inline-flex items-center gap-1 px-gutter-md py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container disabled:opacity-50 font-label text-label-sm">Đẩy lên Google Sheets</button>
+                </div>
+              </div>
+              <div id="ggs-test-result" class="font-mono text-mono-sm text-light-on-surface-variant break-all"></div>
+            </div>
 
             <!-- Google Apps Script Receiver Code -->
             <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
@@ -819,6 +861,10 @@
                 <input id="sync-path" type="text" placeholder="D:\SAP\REPORT.xlsx" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2">
               </label>
               <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Tên tab Sheet đích (tùy chọn)</span>
+                <input id="sync-tab-name" type="text" placeholder="vd: tonkho hoặc MB52" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
                 <span class="font-label text-label-sm text-light-on-surface-variant">Link hoặc ID Google Sheets (dán tự tách ID)</span>
                 <input id="sync-sheet-id" type="text" placeholder="Dán link Google Sheets vào đây..." class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2">
               </label>
@@ -827,6 +873,7 @@
                 <select id="sync-mode" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-2 text-light-on-surface">
                   <option value="clear_keep_header">Xóa cũ, giữ tiêu đề (chỉ chép nội dung)</option>
                   <option value="append_last_row">Ghi nối tiếp vào dòng cuối có giá trị</option>
+                  <option value="replace_all">Ghi đè toàn bộ (cả dòng tiêu đề)</option>
                 </select>
               </label>
               <button id="btn-add-sync" type="button" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
@@ -998,6 +1045,56 @@
     </main>
   </div>
 
+  <!-- Step Edit Modal -->
+  <div id="step-edit-modal" hidden class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-gutter-md">
+    <div class="w-full max-w-md rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md shadow-xl" role="dialog" aria-modal="true" aria-labelledby="step-edit-title">
+      <div class="flex items-center justify-between pb-gutter-xs border-b border-light-outline-variant">
+        <h2 id="step-edit-title" class="font-headline text-title-lg text-light-on-surface">Chỉnh sửa bước thao tác</h2>
+        <button id="step-edit-close" type="button" class="px-2 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface" aria-label="Đóng">✕</button>
+      </div>
+      <div class="flex flex-col gap-gutter-sm">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Loại thao tác</span>
+          <select id="step-edit-type" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
+            <option value="Đăng nhập">Đăng nhập</option>
+            <option value="Nhập mã">Nhập mã</option>
+            <option value="Chọn phím">Chọn phím</option>
+            <option value="Dán List">Dán List</option>
+            <option value="Rê / Click chuột">Rê / Click chuột</option>
+            <option value="Chờ màn hình">Chờ màn hình</option>
+            <option value="Xuất Excel">Xuất Excel</option>
+            <option value="Up Google Sheets">Up Google Sheets</option>
+            <option value="Mở ứng dụng">Mở ứng dụng</option>
+            <option value="Mở trang web">Mở trang web</option>
+            <option value="Mở file / thư mục">Mở file / thư mục</option>
+            <option value="Gõ văn bản">Gõ văn bản</option>
+            <option value="Sao chép Clipboard">Sao chép Clipboard</option>
+            <option value="Chụp màn hình">Chụp màn hình</option>
+            <option value="Chạy lệnh Windows">Chạy lệnh Windows</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Chi tiết / Nội dung</span>
+          <input id="step-edit-detail" type="text" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+        </label>
+        <div class="grid grid-cols-2 gap-gutter-sm">
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Số lần lặp (×)</span>
+            <input id="step-edit-qty" type="number" min="1" value="1" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface tabular-nums">
+          </label>
+          <label class="flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant">Thời gian chờ (vd: 2 giây)</span>
+            <input id="step-edit-delay" type="text" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+          </label>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-gutter-sm pt-gutter-xs">
+        <button id="step-edit-cancel" type="button" class="px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Hủy</button>
+        <button id="step-edit-save" type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">Lưu thay đổi</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       const STORAGE_KEY = 'duongkaka_auto_state_v2';
@@ -1056,6 +1153,7 @@
           sapPath: 'C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe',
           ggsLink: 'https://docs.google.com/spreadsheets/d/1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570/edit',
           ggsMode: 'clear_keep_header',
+          ggsSheetName: '',
           ggsWebAppUrl: '',
           waitMs: 2000,
           timeoutSec: 120,
@@ -1064,8 +1162,8 @@
           safety: { lockInput: true, maximizeSap: true, deleteOldExport: true },
           list1: ['Ch*', 'Da*', 'PL*', 'TM*'],
           syncTasks: [
-            { id: 'sync_tonkho', name: 'tonkho', path: 'D:\\SAP\\TEST.xlsx', sheetId: '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570', mode: 'clear_keep_header', enabled: true },
-            { id: 'sync_mb52', name: 'MB52', path: 'D:\\SAP\\VIP.xlsx', sheetId: '1qWLCtK1ZdZlN6dgLM5WyLKfqRD3nRgp1jS-AEmDN7eI', mode: 'append_last_row', enabled: true }
+            { id: 'sync_tonkho', name: 'tonkho', sheetTab: 'tonkho', path: 'D:\\SAP\\TEST.xlsx', sheetId: '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570', mode: 'clear_keep_header', enabled: true },
+            { id: 'sync_mb52', name: 'MB52', sheetTab: 'MB52', path: 'D:\\SAP\\VIP.xlsx', sheetId: '1qWLCtK1ZdZlN6dgLM5WyLKfqRD3nRgp1jS-AEmDN7eI', mode: 'append_last_row', enabled: true }
           ],
           jobs: {
             zwms: {
@@ -1273,15 +1371,32 @@
         return qPass || jPass || zPass || sPass || '';
       }
 
+      function getJobExcelPath(jobKey) {
+        if (jobKey === 'mb52') return 'D:\\SAP\\VIP.xlsx';
+        if (jobKey === 'zmb52_dk') return 'Desktop\\ZMB52_duongkaka.xlsx';
+        const job = state.jobs[jobKey];
+        if (job && Array.isArray(job.steps)) {
+          const ex = job.steps.find((s) => s.type === 'Xuất Excel' || s.type === 'Up Google Sheets');
+          if (ex) {
+            const m = String(ex.detail || '').match(/([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)/);
+            if (m) return m[1];
+          }
+        }
+        return 'D:\\SAP\\TEST.xlsx';
+      }
+
       function buildRunPayload(steps, excelPathOverride) {
+        const secEl = document.getElementById('quick-ggs-secret');
         return {
           user: state.user,
           pass: getActiveSessionPass(),
           sapPath: state.sapPath,
           ggsSheetId: extractSheetId(state.ggsLink),
+          ggsSheetName: state.ggsSheetName || '',
           ggsMode: state.ggsMode,
           ggsWebAppUrl: state.ggsWebAppUrl,
-          excelPath: excelPathOverride || 'D:\\SAP\\TEST.xlsx',
+          ggsSecret: secEl ? secEl.value : '',
+          excelPath: excelPathOverride || getJobExcelPath(state.currentJobKey),
           deleteOldBeforeExport: !!state.safety.deleteOldExport,
           list1: state.list1.join('\r\n'),
           steps: steps
@@ -1523,11 +1638,43 @@
             <div class="col-span-2 flex items-center justify-end gap-0.5">
               <button type="button" data-step-up="${i}" aria-label="Lên" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_upward</span></button>
               <button type="button" data-step-down="${i}" aria-label="Xuống" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_downward</span></button>
+              <button type="button" data-step-edit="${i}" aria-label="Sửa bước" title="Sửa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-primary"><span class="material-symbols-outlined text-title-md">edit</span></button>
               <button type="button" data-step-del="${i}" aria-label="Xóa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
             </div>
           </div>
         `).join('');
       }
+
+      const stepEditModal = document.getElementById('step-edit-modal');
+      const stepEditType = document.getElementById('step-edit-type');
+      const stepEditDetail = document.getElementById('step-edit-detail');
+      const stepEditQty = document.getElementById('step-edit-qty');
+      const stepEditDelay = document.getElementById('step-edit-delay');
+      let editingStepIdx = -1;
+
+      function closeStepEditModal() {
+        editingStepIdx = -1;
+        stepEditModal.hidden = true;
+      }
+      document.getElementById('step-edit-close').addEventListener('click', closeStepEditModal);
+      document.getElementById('step-edit-cancel').addEventListener('click', closeStepEditModal);
+      stepEditModal.addEventListener('click', (e) => { if (e.target === stepEditModal) closeStepEditModal(); });
+      document.getElementById('step-edit-save').addEventListener('click', () => {
+        if (editingStepIdx < 0) return;
+        const steps = state.jobs[state.currentJobKey].steps;
+        const detail = stepEditDetail.value.trim();
+        if (!detail) return;
+        steps[editingStepIdx] = {
+          ...steps[editingStepIdx],
+          type: stepEditType.value,
+          detail,
+          value: steps[editingStepIdx].value !== undefined ? detail : undefined,
+          qty: Math.max(1, parseInt(stepEditQty.value, 10) || 1),
+          delay: stepEditDelay.value.trim() || '1 giây'
+        };
+        closeStepEditModal();
+        refreshJobsUI();
+      });
 
       function refreshJobsUI() {
         renderJobList();
@@ -1555,6 +1702,7 @@
       stepsListEl.addEventListener('click', (e) => {
         const upBtn = e.target.closest('[data-step-up]');
         const downBtn = e.target.closest('[data-step-down]');
+        const editBtn = e.target.closest('[data-step-edit]');
         const delBtn = e.target.closest('[data-step-del]');
         const steps = state.jobs[state.currentJobKey].steps;
         if (upBtn) {
@@ -1563,6 +1711,18 @@
         } else if (downBtn) {
           const i = Number(downBtn.dataset.stepDown);
           if (i < steps.length - 1) { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; refreshJobsUI(); }
+        } else if (editBtn) {
+          const i = Number(editBtn.dataset.stepEdit);
+          const s = steps[i];
+          if (!s) return;
+          editingStepIdx = i;
+          document.getElementById('step-edit-title').textContent = `Sửa bước #${String(i + 1).padStart(2, '0')}`;
+          stepEditType.value = s.type;
+          stepEditDetail.value = s.detail || '';
+          stepEditQty.value = String(Math.max(1, Number(s.qty) || 1));
+          stepEditDelay.value = s.delay || '1 giây';
+          stepEditModal.hidden = false;
+          stepEditDetail.focus();
         } else if (delBtn) {
           steps.splice(Number(delBtn.dataset.stepDel), 1);
           refreshJobsUI();
@@ -1668,6 +1828,11 @@
 
       // Sync Tasks Rendering
       const syncContainer = document.getElementById('sync-tasks-container');
+      function syncModeText(mode) {
+        if (mode === 'append_last_row') return 'Ghi nối tiếp dòng cuối';
+        if (mode === 'replace_all') return 'Ghi đè toàn bộ';
+        return 'Xóa cũ, giữ tiêu đề';
+      }
       function renderSyncTasks() {
         const activeCnt = state.syncTasks.filter((t) => t.enabled).length;
         document.getElementById('sync-active-badge').textContent = `${activeCnt} tác vụ đang bật`;
@@ -1675,17 +1840,20 @@
         document.getElementById('summary-sync-text').textContent = `${activeCnt} tác vụ tự động (${names})`;
 
         syncContainer.innerHTML = state.syncTasks.map((t, idx) => {
-          const modeLabel = t.mode === 'clear_keep_header' ? 'Xóa cũ, giữ tiêu đề' : 'Ghi nối tiếp dòng cuối';
+          const modeLabel = syncModeText(t.mode);
+          const tabLabel = t.sheetTab || t.name || 'Sheet đầu';
           return `
             <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-              <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div class="flex flex-wrap items-center gap-gutter-sm">
                   <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">table_view</span>
                   <h2 class="font-headline text-title-lg text-light-on-surface">${escapeHtml(t.name)}</h2>
                   <span class="px-gutter-sm py-0.5 rounded-full ${t.enabled ? 'bg-success-container text-on-success-container' : 'bg-light-surface-container text-light-on-surface-variant'} font-label text-label-sm">${t.enabled ? 'Tự động chạy' : 'Tạm tắt'}</span>
                   <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">${escapeHtml(modeLabel)}</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full border border-light-outline-variant font-mono text-mono-sm text-light-on-surface-variant">Tab: ${escapeHtml(tabLabel)}</span>
                 </div>
                 <div class="flex items-center gap-gutter-sm">
+                  <button type="button" data-push-sync="${idx}" title="Đẩy file Excel này lên GGS qua Local Agent" class="px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">Đẩy qua Agent</button>
                   <button type="button" data-del-sync="${idx}" title="Xóa tác vụ" class="p-1 rounded text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
                   <button type="button" role="switch" aria-checked="${t.enabled}" data-sync-idx="${idx}" aria-label="Bật đồng bộ ${escapeHtml(t.name)}" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent ${t.enabled ? 'bg-light-primary' : 'bg-light-outline-variant'} transition-colors">
                     <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow ${t.enabled ? 'translate-x-5' : 'translate-x-0'} transition"></span>
@@ -1701,7 +1869,43 @@
         }).join('');
       }
 
-      syncContainer.addEventListener('click', (e) => {
+      const ggsTestResultEl = document.getElementById('ggs-test-result');
+      syncContainer.addEventListener('click', async (e) => {
+        const pushBtn = e.target.closest('[data-push-sync]');
+        if (pushBtn) {
+          const t = state.syncTasks[Number(pushBtn.dataset.pushSync)];
+          if (!t) return;
+          if (!state.ggsWebAppUrl) {
+            ggsTestResultEl.textContent = '⚠ Chưa điền URL Web App Apps Script (/exec) ở tab Bảng chạy luồng.';
+            return;
+          }
+          const secEl = document.getElementById('quick-ggs-secret');
+          ggsTestResultEl.textContent = `Đang nhờ Local Agent đẩy ${t.path} lên tab "${t.sheetTab || t.name}"...`;
+          try {
+            const resp = await fetch(`${AGENT_URL}/upload-excel`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                excelPath: t.path,
+                sheetId: t.sheetId,
+                sheetName: t.sheetTab || t.name,
+                mode: t.mode,
+                webappUrl: state.ggsWebAppUrl,
+                secret: secEl ? secEl.value : ''
+              })
+            });
+            const data = await resp.json().catch(() => ({}));
+            if (resp.ok && data.ok) {
+              ggsTestResultEl.textContent = `✓ Đã ghi ${data.written} dòng lên sheet "${data.sheet}"!`;
+              appendLog(`[GGS Agent] Đã đẩy ${t.name}: ${data.written} dòng.`, 'ok');
+            } else {
+              ggsTestResultEl.textContent = `✕ Lỗi Agent: ${data.error || resp.status}`;
+            }
+          } catch (err) {
+            ggsTestResultEl.textContent = `✕ Không kết nối được Local Agent (127.0.0.1:8765): ${err.message}. Hãy mở Start_Agent.bat!`;
+          }
+          return;
+        }
         const dBtn = e.target.closest('[data-del-sync]');
         if (!dBtn) return;
         state.syncTasks.splice(Number(dBtn.dataset.delSync), 1);
@@ -1717,22 +1921,117 @@
       document.getElementById('btn-add-sync').addEventListener('click', () => {
         const name = document.getElementById('sync-name').value.trim();
         const path = document.getElementById('sync-path').value.trim();
+        const sheetTab = document.getElementById('sync-tab-name').value.trim() || name;
         const sheetId = extractSheetId(syncSheetInput.value);
         const mode = document.getElementById('sync-mode').value;
         if (!name || !path || !sheetId) return;
-        state.syncTasks.push({ id: 'sync_' + Date.now(), name, path, sheetId, mode, enabled: true });
+        state.syncTasks.push({ id: 'sync_' + Date.now(), name, sheetTab, path, sheetId, mode, enabled: true });
         document.getElementById('sync-name').value = '';
         document.getElementById('sync-path').value = '';
+        document.getElementById('sync-tab-name').value = '';
         syncSheetInput.value = '';
         saveState();
         renderSyncTasks();
       });
 
-      // Apps Script Code Generator
+      // Direct Browser GGS Test (GET/POST) & CSV/TSV Upload
+      async function postRowsToGas(payload) {
+        if (!state.ggsWebAppUrl) throw new Error('Chưa nhập URL Web App Apps Script (/exec) ở tab Bảng chạy luồng.');
+        const secEl = document.getElementById('quick-ggs-secret');
+        const res = await fetch(state.ggsWebAppUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ ...payload, secret: secEl ? secEl.value : '' })
+        });
+        const text = await res.text();
+        try { return JSON.parse(text); } catch { return { ok: res.ok, raw: text.slice(0, 260) }; }
+      }
+
+      document.getElementById('btn-test-ggs-get').addEventListener('click', async () => {
+        if (!state.ggsWebAppUrl) { ggsTestResultEl.textContent = '⚠ Chưa nhập URL Web App Apps Script (/exec).'; return; }
+        ggsTestResultEl.textContent = 'Đang kiểm tra GET...';
+        try {
+          const r = await fetch(state.ggsWebAppUrl, { method: 'GET' });
+          ggsTestResultEl.textContent = `✓ HTTP ${r.status}: ${(await r.text()).slice(0, 260)}`;
+        } catch (err) {
+          ggsTestResultEl.textContent = `✕ Lỗi GET: ${err.message}. Kiểm tra Deploy Web app: Execute as Me, Access Anyone.`;
+        }
+      });
+
+      document.getElementById('btn-test-ggs-post').addEventListener('click', async () => {
+        ggsTestResultEl.textContent = 'Đang gửi 1 dòng thử nghiệm lên Google Sheets...';
+        try {
+          const data = await postRowsToGas({
+            sheetId: extractSheetId(state.ggsLink),
+            sheetName: state.ggsSheetName || '',
+            mode: 'append_last_row',
+            rows: [['TEST_DUONGKAKA', new Date().toLocaleString('vi-VN'), 'OK']]
+          });
+          ggsTestResultEl.textContent = data.ok ? `✓ Ghi thử thành công: ${JSON.stringify(data)}` : `✕ Lỗi Apps Script: ${JSON.stringify(data)}`;
+        } catch (err) {
+          ggsTestResultEl.textContent = `✕ Lỗi POST: ${err.message}`;
+        }
+      });
+
+      let csvParsedRows = null;
+      function parseCsvTsv(text) {
+        const lines = String(text || '').replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.length > 0);
+        if (!lines.length) return [];
+        const delim = lines[0].includes('\t') ? '\t' : ',';
+        return lines.map((line) => {
+          const out = []; let cur = ''; let inQ = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') { if (inQ && line[i + 1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+            else if (ch === delim && !inQ) { out.push(cur); cur = ''; }
+            else cur += ch;
+          }
+          out.push(cur);
+          return out;
+        });
+      }
+      function loadCsvFile(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          csvParsedRows = parseCsvTsv(reader.result);
+          document.getElementById('csv-file-status').textContent = `Đã đọc ${file.name} (${csvParsedRows.length} dòng)`;
+          document.getElementById('btn-upload-csv').disabled = !csvParsedRows.length;
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+      document.getElementById('csv-file-input').addEventListener('change', (e) => loadCsvFile(e.target.files[0]));
+      const csvDz = document.getElementById('csv-dropzone');
+      csvDz.addEventListener('dragover', (e) => { e.preventDefault(); csvDz.classList.add('border-light-primary'); });
+      csvDz.addEventListener('dragleave', () => csvDz.classList.remove('border-light-primary'));
+      csvDz.addEventListener('drop', (e) => {
+        e.preventDefault(); csvDz.classList.remove('border-light-primary');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadCsvFile(e.dataTransfer.files[0]);
+      });
+      document.getElementById('btn-upload-csv').addEventListener('click', async () => {
+        if (!csvParsedRows || !csvParsedRows.length) return;
+        const skip = document.getElementById('csv-skip-header').checked && state.ggsMode !== 'replace_all';
+        const rows = skip ? csvParsedRows.slice(1) : csvParsedRows;
+        ggsTestResultEl.textContent = `Đang đẩy ${rows.length} dòng lên Google Sheets...`;
+        try {
+          const data = await postRowsToGas({
+            sheetId: extractSheetId(state.ggsLink),
+            sheetName: state.ggsSheetName || '',
+            mode: state.ggsMode,
+            rows
+          });
+          ggsTestResultEl.textContent = data.ok ? `✓ Đã đẩy ${data.written} dòng vào "${data.sheet}"!` : `✕ Lỗi Apps Script: ${JSON.stringify(data)}`;
+        } catch (err) {
+          ggsTestResultEl.textContent = `✕ Lỗi đẩy CSV: ${err.message}`;
+        }
+      });
+
+      // Apps Script Code Generator (synced with apps-script/Code.gs v1.2.0)
       function buildAppsScriptCode() {
         const sheetId = extractSheetId(state.ggsLink) || '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570';
-        return `// duongkaka auto — Google Apps Script Receiver (Code.gs)
+        return `// duongkaka auto — Google Apps Script Receiver (Code.gs v1.2.0)
 var DEFAULT_SHEET_ID = "${sheetId}";
+var SHARED_SECRET = ""; // Tùy chọn: đặt chuỗi bí mật trùng ô Secret GGS trên Web
 
 function jsonOut_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
@@ -1750,25 +2049,53 @@ function normalizeRows_(rawRows) {
   });
 }
 
-function doGet() { return jsonOut_({ ok: true, service: "duongkaka-auto-ggs" }); }
+function lastNonEmptyRow_(sheet) {
+  var lr = sheet.getLastRow();
+  if (lr < 1) return 0;
+  var lc = Math.max(1, sheet.getLastColumn()), chunk = 200, end = lr;
+  while (end >= 1) {
+    var start = Math.max(1, end - chunk + 1);
+    var vals = sheet.getRange(start, 1, end - start + 1, lc).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      for (var c = 0; c < vals[i].length; c++) {
+        if (vals[i][c] !== "" && vals[i][c] !== null) return start + i;
+      }
+    }
+    end = start - 1;
+  }
+  return 0;
+}
+
+function doGet() {
+  return jsonOut_({ ok: true, service: "duongkaka-auto-ggs", version: "1.2.0", hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID), requiresSecret: Boolean(SHARED_SECRET) });
+}
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
   try {
+    if (!e || !e.postData || !e.postData.contents) return jsonOut_({ ok: false, error: "Empty POST body" });
     var payload = JSON.parse(e.postData.contents);
+    if (SHARED_SECRET && payload.secret !== SHARED_SECRET) return jsonOut_({ ok: false, error: "Invalid secret" });
     lock.waitLock(20000);
-    var ss = SpreadsheetApp.openById(String(payload.sheetId || DEFAULT_SHEET_ID).trim());
-    var sheet = payload.sheetName ? (ss.getSheetByName(payload.sheetName) || ss.insertSheet(payload.sheetName)) : ss.getSheets()[0];
+    var sid = String(payload.sheetId || DEFAULT_SHEET_ID).trim();
+    var ss = sid ? SpreadsheetApp.openById(sid) : SpreadsheetApp.getActiveSpreadsheet();
+    var tab = String(payload.sheetName || "").trim();
+    var sheet = tab ? (ss.getSheetByName(tab) || ss.insertSheet(tab)) : ss.getSheets()[0];
     var rows = normalizeRows_(payload.rows || []);
-    var mode = payload.mode === "append_last_row" ? "append_last_row" : "clear_keep_header";
+    var mode = payload.mode === "append_last_row" ? "append_last_row" : (payload.mode === "replace_all" ? "replace_all" : "clear_keep_header");
 
+    if (mode === "replace_all") {
+      sheet.clearContents();
+      if (rows.length) sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+      return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), startRow: 1, written: rows.length });
+    }
     if (mode === "clear_keep_header") {
       var lr = sheet.getLastRow();
       if (lr > 1) sheet.getRange(2, 1, lr - 1, Math.max(sheet.getMaxColumns(), rows.length ? rows[0].length : 1)).clearContent();
       if (rows.length) sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
-      return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), written: rows.length });
+      return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), startRow: 2, written: rows.length });
     }
-    var startRow = Math.max(2, sheet.getLastRow() + 1);
+    var startRow = Math.max(2, lastNonEmptyRow_(sheet) + 1);
     if (rows.length) sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
     return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), startRow: startRow, written: rows.length });
   } catch (err) {
@@ -1879,20 +2206,28 @@ function doPost(e) {
         const script = `; ============================================================================
 ; duongkaka auto — AutoIt v3 Script (Tự động sinh từ cấu hình Web Console)
 ; Nhấn F5 trong SciTE để chạy ngay | Nhấn Ctrl+F7 để đóng gói thành .exe
+; Phím nóng khẩn cấp: PAUSE = Tạm dừng | ESC = Dừng ngay
 ; ============================================================================
 #RequireAdmin
 Opt("WinTitleMatchMode", 2)
 Opt("SendKeyDelay", 50)
 
+Global $g_Paused = False
 Global $g_SapPath = "${state.sapPath.replace(/"/g, '""')}"
 Global $g_SapUser = "${state.user.replace(/"/g, '""')}"
 Global $g_List1 = ${au3List}
 Global $g_GoogleSheetId = "${extractSheetId(state.ggsLink)}"
+Global $g_GgsSheetName = "${(state.ggsSheetName || '').replace(/"/g, '""')}"
 Global $g_GgsWriteMode = "${state.ggsMode}"
 Global $g_GgsWebAppUrl = "${state.ggsWebAppUrl.replace(/"/g, '""')}"
+Global $g_GgsSecret = "" ; Điền trùng SHARED_SECRET trong Code.gs nếu dùng
+Global $g_LocalAgentUrl = "http://127.0.0.1:8765"
 Global $g_LockInput = ${state.safety.lockInput ? 'True' : 'False'}
 Global $g_MaximizeSap = ${state.safety.maximizeSap ? 'True' : 'False'}
 Global $g_DeleteOldExport = ${state.safety.deleteOldExport ? 'True' : 'False'}
+
+HotKeySet("{PAUSE}", "_TogglePause")
+HotKeySet("{ESC}", "_EmergencyStop")
 
 AdlibRegister("_HandleSapPopups", 500)
 If $g_LockInput Then BlockInput(1)
@@ -1930,11 +2265,14 @@ EndFunc
 
 Func _UploadToGoogleSheets($sheetId, $mode, $excelPath)
     If $g_GgsWebAppUrl = "" Or Not FileExists($excelPath) Then Return
+    ; Gọi Local Agent (/upload-excel) để đọc Excel trên Windows và đẩy lên Apps Script
     Local $oHttp = ObjCreate("WinHttp.WinHttpRequest.5.1")
     If @error Or Not IsObj($oHttp) Then Return
-    Local $payload = '{"sheetId":"' & $sheetId & '","mode":"' & $mode & '","excelPath":"' & StringReplace($excelPath, "\\", "\\\\") & '"}'
-    $oHttp.Open("POST", $g_GgsWebAppUrl, False)
-    $oHttp.SetRequestHeader("Content-Type", "application/json")
+    $oHttp.SetTimeouts(5000, 5000, 15000, 30000)
+    Local $escPath = StringReplace($excelPath, "\\", "\\\\")
+    Local $payload = '{"sheetId":"' & $sheetId & '","sheetName":"' & $g_GgsSheetName & '","mode":"' & $mode & '","webappUrl":"' & $g_GgsWebAppUrl & '","secret":"' & $g_GgsSecret & '","excelPath":"' & $escPath & '"}'
+    $oHttp.Open("POST", $g_LocalAgentUrl & "/upload-excel", False)
+    $oHttp.SetRequestHeader("Content-Type", "application/json; charset=utf-8")
     $oHttp.Send($payload)
 EndFunc
 
@@ -1948,19 +2286,46 @@ Func _HandleSapPopups()
         If $g_LockInput Then BlockInput(1)
         AdlibRegister("_HandleSapPopups", 500)
     EndIf
+EndFunc
+
+Func _TogglePause()
+    $g_Paused = Not $g_Paused
+    If $g_Paused And $g_LockInput Then BlockInput(0)
+    While $g_Paused
+        Sleep(200)
+    WEnd
+    If $g_LockInput Then BlockInput(1)
+EndFunc
+
+Func _EmergencyStop()
+    If $g_LockInput Then BlockInput(0)
+    AdlibUnRegister("_HandleSapPopups")
+    MsgBox(48, "duongkaka auto", "Đã dừng khẩn cấp bằng phím ESC!")
+    Exit
 EndFunc`;
         document.getElementById('autoit-code').textContent = script;
         return script;
       }
 
-      const AGENT_PY_SOURCE = `"""duongkaka auto — Windows Local Agent (agent.py)
-Hỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows.
-Cài: pip install pyautogui pyperclip openpyxl
-Chạy: python agent.py  (http://127.0.0.1:8765)
+      const AGENT_PY_SOURCE = `"""
+duongkaka auto — Windows Local Agent (agent.py)
+Hỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).
+Cài 1 lần: pip install -r requirements.txt
+Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
 """
-import json, os, re, subprocess, threading, time, urllib.request, webbrowser
+
+import json
+import os
+import re
+import subprocess
+import threading
+import time
+import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-import pyautogui, pyperclip
+
+import pyautogui
+import pyperclip
 
 try:
     import openpyxl
@@ -1968,136 +2333,464 @@ except ImportError:
     openpyxl = None
 
 pyautogui.FAILSAFE = True
-STATE_LOCK, STOP_EVENT = threading.Lock(), threading.Event()
-WORKER = {"running": False, "current_step": 0, "total_steps": 0, "last_message": "Sẵn sàng", "last_error": "", "logs": []}
-APPS = {
-    "notepad": "notepad.exe", "ghi chu": "notepad.exe", "calc": "calc.exe", "calculator": "calc.exe",
-    "may tinh": "calc.exe", "paint": "mspaint.exe", "mspaint": "mspaint.exe", "explorer": "explorer.exe",
-    "cmd": "cmd.exe", "powershell": "powershell.exe", "excel": "excel.exe", "word": "winword.exe",
+pyautogui.PAUSE = 0.05
+
+HOST = "127.0.0.1"
+PORT = 8765
+
+STATE_LOCK = threading.Lock()
+STOP_EVENT = threading.Event()
+WORKER_STATE = {
+    "running": False,
+    "current_step": 0,
+    "total_steps": 0,
+    "last_message": "Sẵn sàng",
+    "last_error": "",
+    "logs": [],
+}
+
+APP_ALIASES = {
+    "notepad": "notepad.exe",
+    "ghi chu": "notepad.exe",
+    "calc": "calc.exe",
+    "calculator": "calc.exe",
+    "may tinh": "calc.exe",
+    "mspaint": "mspaint.exe",
+    "paint": "mspaint.exe",
+    "explorer": "explorer.exe",
+    "cmd": "cmd.exe",
+    "powershell": "powershell.exe",
     "chrome": r"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
     "edge": r"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "msedge": r"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "excel": "excel.exe",
+    "word": "winword.exe",
+    "snipping": "snippingtool.exe",
+    "taskmgr": "taskmgr.exe",
 }
-KEYS = {
-    "mũi tên xuống": "down", "down": "down", "mũi tên lên": "up", "up": "up",
-    "mũi tên phải": "right", "right": "right", "mũi tên trái": "left", "left": "left",
-    "enter": "enter", "tab": "tab", "esc": "esc", "win": "win", "space": "space", "delete": "delete"
+
+KEY_ALIASES = {
+    "mui ten xuong": "down",
+    "mũi tên xuống": "down",
+    "mui ten ↓": "down",
+    "mũi tên ↓": "down",
+    "down": "down",
+    "mui ten len": "up",
+    "mũi tên lên": "up",
+    "mui ten ↑": "up",
+    "mũi tên ↑": "up",
+    "up": "up",
+    "mui ten phai": "right",
+    "mũi tên phải": "right",
+    "mui ten →": "right",
+    "mũi tên →": "right",
+    "right": "right",
+    "mui ten trai": "left",
+    "mũi tên trái": "left",
+    "mui ten ←": "left",
+    "mũi tên ←": "left",
+    "left": "left",
+    "win": "win",
+    "windows": "win",
+    "space": "space",
+    "dau cach": "space",
+    "del": "delete",
+    "delete": "delete",
+    "backspace": "backspace",
+    "pgdn": "pagedown",
+    "pagedown": "pagedown",
+    "pgup": "pageup",
+    "pageup": "pageup",
+    "esc": "esc",
+    "escape": "esc",
+    "enter": "enter",
+    "return": "enter",
+    "tab": "tab",
+    "home": "home",
+    "end": "end",
 }
+
 
 def push_log(msg, level="info"):
     ts = time.strftime("%H:%M:%S")
-    print(f"[{ts}] {msg}", flush=True)
+    entry = f"[{ts}] {msg}"
+    print(entry, flush=True)
     with STATE_LOCK:
-        WORKER["last_message"] = msg
-        if level == "error": WORKER["last_error"] = msg
-        WORKER["logs"] = (WORKER["logs"] + [{"ts": ts, "level": level, "msg": msg}])[-200:]
+        WORKER_STATE["last_message"] = msg
+        if level == "error":
+            WORKER_STATE["last_error"] = msg
+        WORKER_STATE["logs"].append({"ts": ts, "level": level, "msg": msg})
+        if len(WORKER_STATE["logs"]) > 200:
+            WORKER_STATE["logs"] = WORKER_STATE["logs"][-200:]
 
-def sleep_int(sec):
-    end = time.monotonic() + max(0.05, sec)
-    while time.monotonic() < end:
-        if STOP_EVENT.is_set(): return False
-        time.sleep(0.1)
+
+def parse_delay_sec(raw_delay, default_sec=0.8):
+    m = re.search(r"([\\d.]+)", str(raw_delay or ""))
+    if not m:
+        return default_sec
+    val = float(m.group(1))
+    if "ms" in str(raw_delay).lower():
+        return max(0.05, val / 1000.0)
+    return max(0.05, val)
+
+
+def sleep_interruptible(seconds):
+    deadline = time.monotonic() + max(0.0, seconds)
+    while time.monotonic() < deadline:
+        if STOP_EVENT.is_set():
+            return False
+        time.sleep(min(0.1, deadline - time.monotonic()))
     return not STOP_EVENT.is_set()
 
-def resolve_p(raw):
-    s = str(raw or "").strip().strip('"').strip("'")
-    if s.lower().startswith("desktop\\\\") or s.lower().startswith("desktop/"):
-        s = os.path.join(os.path.expanduser("~"), "Desktop", s[8:])
-    return os.path.expandvars(os.path.expanduser(s))
 
-def upload_xlsx(url, sheet_id, mode, xlsx_path):
-    if not url or not openpyxl or not os.path.exists(xlsx_path): return
+def resolve_user_path(raw_path):
+    p = str(raw_path or "").strip().strip('"').strip("'")
+    if not p:
+        return ""
+    if p.lower().startswith("desktop\\\\") or p.lower().startswith("desktop/"):
+        p = os.path.join(os.path.expanduser("~"), "Desktop", p[8:])
+    return os.path.expandvars(os.path.expanduser(p))
+
+
+def extract_sheet_id(raw):
+    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", str(raw or ""))
+    return m.group(1) if m else str(raw or "").strip()
+
+
+def read_excel_rows(xlsx_path, skip_header=True):
+    if not openpyxl:
+        raise RuntimeError("Thiếu thư viện openpyxl (chạy: pip install openpyxl)")
+    if not os.path.exists(xlsx_path):
+        raise FileNotFoundError(f"Không thấy file Excel: {xlsx_path}")
     wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
     try:
-        rows = [["" if c is None else c for c in r] for i, r in enumerate(wb.active.iter_rows(values_only=True)) if i > 0 and any(x is not None for x in r)]
+        ws = wb.active
+        rows = []
+        for idx, row in enumerate(ws.iter_rows(values_only=True)):
+            if skip_header and idx == 0:
+                continue
+            if row and any(cell is not None and str(cell).strip() != "" for cell in row):
+                rows.append(["" if c is None else c for c in row])
+        return rows
     finally:
         wb.close()
-    req = urllib.request.Request(url, data=json.dumps({"sheetId": sheet_id, "mode": mode, "rows": rows}, default=str).encode(), headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        push_log("GGS: " + resp.read().decode("utf-8", "replace"), "ok")
 
-def run_steps(p):
-    steps = p.get("steps") or []
-    with STATE_LOCK: WORKER.update({"running": True, "current_step": 0, "total_steps": len(steps), "last_error": ""})
+
+def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", secret=""):
+    if not webapp_url:
+        push_log("Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.", "warn")
+        return
+    rows = read_excel_rows(xlsx_path, skip_header=(mode != "replace_all"))
+    body = json.dumps({
+        "sheetId": extract_sheet_id(sheet_id),
+        "sheetName": str(sheet_name or "").strip(),
+        "mode": mode or "clear_keep_header",
+        "secret": secret or "",
+        "rows": rows,
+    }, default=str).encode("utf-8")
+    req = urllib.request.Request(
+        webapp_url,
+        data=body,
+        headers={"Content-Type": "text/plain; charset=utf-8"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        res_text = resp.read().decode("utf-8", errors="replace")
+    res_json = json.loads(res_text)
+    if not res_json.get("ok"):
+        raise RuntimeError(f"Apps Script trả lỗi: {res_json.get('error', res_text)}")
+    push_log(f"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})", "ok")
+    return res_json
+
+
+def normalize_key_token(tok):
+    t = tok.strip().lower()
+    t = re.sub(r"\\s*\\(.*?\\)\\s*", "", t).strip()
+    if t in KEY_ALIASES:
+        return KEY_ALIASES[t]
+    return t
+
+
+def press_combo_or_key(detail, qty):
+    raw = re.sub(r"\\([^)]*\\)", "", str(detail or "")).strip()
+    raw_lower = raw.lower()
+    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...
+    if "+" in raw_lower:
+        parts = [normalize_key_token(p) for p in raw_lower.split("+") if p.strip()]
+        if parts:
+            for _ in range(qty):
+                if STOP_EVENT.is_set():
+                    return
+                pyautogui.hotkey(*parts)
+            return
+
+    for k, v in KEY_ALIASES.items():
+        if k in raw_lower:
+            for _ in range(qty):
+                if STOP_EVENT.is_set():
+                    return
+                pyautogui.press(v)
+            return
+
+    m_fn = re.search(r"\\b(f1[0-2]|f[1-9])\\b", raw_lower)
+    key_name = m_fn.group(1) if m_fn else raw_lower
+    if key_name:
+        for _ in range(qty):
+            if STOP_EVENT.is_set():
+                return
+            pyautogui.press(key_name)
+
+
+def open_app_target(target_raw):
+    t = str(target_raw or "").strip()
+    low = t.lower()
+    resolved = APP_ALIASES.get(low, "")
+    if not resolved:
+        for alias, exe_path in APP_ALIASES.items():
+            if alias in low:
+                resolved = exe_path
+                break
+    target = resolve_user_path(resolved or t)
+    if resolved and resolved.endswith(".exe") and os.path.isabs(resolved) and not os.path.exists(resolved):
+        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)
+        os.startfile(os.path.basename(resolved))
+        return
     try:
-        for i, s in enumerate(steps, 1):
-            if STOP_EVENT.is_set(): break
-            with STATE_LOCK: WORKER["current_step"] = i
-            t, d, val, qty = s.get("type", ""), str(s.get("detail", "")), str(s.get("value", "")), max(1, int(s.get("qty") or 1))
-            m = re.search(r"([\\d.]+)", str(s.get("delay", "0.8")))
-            sec = float(m.group(1)) if m else 0.8
-            push_log(f"Bước {i}/{len(steps)}: [{t}] {d}")
-            if t == "Đăng nhập" and os.path.exists(p.get("sapPath", "")):
-                subprocess.Popen([p["sapPath"]])
-            elif t in ("Chọn phím", "Phím", "Phím tắt"):
-                raw = re.sub(r"\\([^)]*\\)", "", val or d).strip().lower()
-                if "+" in raw:
-                    parts = [KEYS.get(x.strip(), x.strip()) for x in raw.split("+") if x.strip()]
-                    for _ in range(qty): pyautogui.hotkey(*parts)
+        if os.path.exists(target):
+            os.startfile(target)
+        else:
+            subprocess.Popen([target])
+    except OSError:
+        os.startfile(target)
+
+
+def run_steps(payload):
+    sap_path = payload.get("sapPath") or r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe"
+    steps = payload.get("steps") or []
+    user = str(payload.get("user") or "").strip()
+    password = str(payload.get("pass") or "")
+    list1 = str(payload.get("list1") or "")
+    excel_path = resolve_user_path(payload.get("excelPath") or r"D:\\SAP\\TEST.xlsx")
+    ggs_url = str(payload.get("ggsWebAppUrl") or "").strip()
+    ggs_id = str(payload.get("ggsSheetId") or "").strip()
+    ggs_sheet_name = str(payload.get("ggsSheetName") or "").strip()
+    ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
+    ggs_secret = str(payload.get("ggsSecret") or "")
+
+    with STATE_LOCK:
+        WORKER_STATE["running"] = True
+        WORKER_STATE["current_step"] = 0
+        WORKER_STATE["total_steps"] = len(steps)
+        WORKER_STATE["last_error"] = ""
+
+    push_log(f"Bắt đầu thực thi {len(steps)} bước trên Windows...", "ok")
+    try:
+        for idx, step in enumerate(steps, start=1):
+            if STOP_EVENT.is_set():
+                push_log("Đã dừng theo lệnh người dùng.", "warn")
+                break
+            with STATE_LOCK:
+                WORKER_STATE["current_step"] = idx
+
+            stype = step.get("type", "")
+            detail = str(step.get("detail", ""))
+            value = str(step.get("value", ""))
+            qty = max(1, int(step.get("qty") or 1))
+            sec = parse_delay_sec(step.get("delay"), 0.8)
+            push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})")
+
+            if stype == "Đăng nhập":
+                if os.path.exists(sap_path):
+                    try:
+                        subprocess.Popen([sap_path])
+                    except OSError:
+                        os.startfile(sap_path)
                 else:
-                    k = next((v for kk, v in KEYS.items() if kk in raw), raw)
-                    for _ in range(qty): pyautogui.press(k)
-            elif t == "Mở ứng dụng":
-                tgt = APPS.get((val or d).strip().lower(), val or d)
-                try: os.startfile(resolve_p(tgt))
-                except OSError: os.startfile(os.path.basename(tgt))
-            elif t == "Mở trang web":
-                u = (val or d).strip()
-                webbrowser.open(u if re.match(r"^https?://", u, re.I) else "https://" + u)
-            elif t == "Mở file / thư mục":
-                os.startfile(resolve_p(val or d))
-            elif t == "Gõ văn bản":
-                for _ in range(qty): pyperclip.copy(val or d); pyautogui.hotkey("ctrl", "v")
-            elif t == "Chụp màn hình":
-                out_img = resolve_p(val or d)
-                if not re.search(r"\\.(png|jpg|jpeg)$", out_img, re.I):
-                    out_img = os.path.join(os.path.expanduser("~"), "Desktop", f"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png")
-                pyautogui.screenshot(out_img); push_log(f"Đã chụp: {out_img}", "ok")
-            elif t == "Chạy lệnh Windows":
-                r = subprocess.run(["cmd.exe", "/c", (val or d).strip()], capture_output=True, text=True, timeout=30)
-                if (r.stdout or r.stderr).strip(): push_log((r.stdout or r.stderr).strip()[:300], "ok")
-            elif t == "Rê / Click chuột":
-                txt = (val or d).lower()
-                if "cuộn xuống" in txt: pyautogui.scroll(-400 * qty)
-                elif "cuộn lên" in txt: pyautogui.scroll(400 * qty)
+                    push_log(f"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.", "warn")
+                if not sleep_interruptible(sec):
+                    break
+                if user:
+                    pyperclip.copy(user)
+                    pyautogui.hotkey("ctrl", "v")
+                    pyautogui.press("tab")
+                if password:
+                    pyperclip.copy(password)
+                    pyautogui.hotkey("ctrl", "v")
+                    pyautogui.press("enter")
+            elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
+                press_combo_or_key(value or detail, qty)
+            elif stype in ("Mở ứng dụng", "open_app"):
+                open_app_target(value or detail)
+            elif stype in ("Mở trang web", "open_url"):
+                url = (value or detail).strip()
+                if not re.match(r"^https?://", url, re.I):
+                    url = "https://" + url
+                webbrowser.open(url)
+            elif stype in ("Mở file / thư mục", "open_path"):
+                target = resolve_user_path(value or detail)
+                if not os.path.exists(target):
+                    raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
+                os.startfile(target)
+            elif stype in ("Gõ văn bản", "type_text"):
+                txt = value if value != "" else detail
+                for _ in range(qty):
+                    if STOP_EVENT.is_set():
+                        break
+                    pyperclip.copy(txt)
+                    pyautogui.hotkey("ctrl", "v")
+            elif stype in ("Sao chép Clipboard", "copy_text"):
+                pyperclip.copy(value if value != "" else detail)
+            elif stype in ("Chụp màn hình", "screenshot"):
+                out_img = resolve_user_path(value or detail)
+                if not out_img or not re.search(r"\\.(png|jpg|jpeg)$", out_img, re.I):
+                    fname = f"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png"
+                    out_img = os.path.join(os.path.expanduser("~"), "Desktop", fname)
+                os.makedirs(os.path.dirname(out_img), exist_ok=True)
+                pyautogui.screenshot(out_img)
+                push_log(f"Đã lưu ảnh chụp màn hình: {out_img}", "ok")
+            elif stype in ("Chạy lệnh Windows", "run_cmd"):
+                cmd_str = (value or detail).strip()
+                proc = subprocess.run(["cmd.exe", "/c", cmd_str], capture_output=True, text=True, timeout=30)
+                out_txt = (proc.stdout or proc.stderr or "").strip()
+                if out_txt:
+                    push_log(f"CMD output: {out_txt[:300]}", "ok" if proc.returncode == 0 else "warn")
+            elif stype == "Dán List":
+                pyperclip.copy(list1)
+                pyautogui.hotkey("ctrl", "v")
+            elif stype in ("Rê / Click chuột", "Click / Tọa độ", "mouse"):
+                target_txt = value or detail
+                if "cuộn xuống" in target_txt.lower() or "scroll down" in target_txt.lower():
+                    pyautogui.scroll(-400 * qty)
+                elif "cuộn lên" in target_txt.lower() or "scroll up" in target_txt.lower():
+                    pyautogui.scroll(400 * qty)
                 else:
-                    mc = re.search(r"(\\d+)\\s*,\\s*(\\d+)", txt)
-                    x, y = (int(mc.group(1)), int(mc.group(2))) if mc else (540, 320)
-                    if "rê" in txt: pyautogui.moveTo(x, y, duration=0.2)
-                    elif "phải" in txt: pyautogui.rightClick(x, y)
-                    elif "đúp" in txt: pyautogui.doubleClick(x, y)
-                    else: pyautogui.click(x, y)
-            elif t == "Dán List":
-                pyperclip.copy(p.get("list1", "")); pyautogui.hotkey("ctrl", "v")
-            elif t == "Xuất Excel":
+                    m = re.search(r"(\\d+)\\s*,\\s*(\\d+)", target_txt)
+                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)
+                    if "rê chuột" in target_txt.lower():
+                        pyautogui.moveTo(x, y, duration=0.2)
+                    elif "phải" in target_txt.lower():
+                        pyautogui.rightClick(x, y)
+                    elif "đúp" in target_txt.lower():
+                        pyautogui.doubleClick(x, y)
+                    else:
+                        pyautogui.click(x, y)
+            elif stype in ("Chờ màn hình", "wait"):
+                pass
+            elif stype == "Xuất Excel":
                 pyautogui.hotkey("ctrl", "shift", "f7")
-            elif t == "Up Google Sheets":
-                upload_xlsx(p.get("ggsWebAppUrl", ""), p.get("ggsSheetId", ""), p.get("ggsMode", "clear_keep_header"), resolve_p(p.get("excelPath", "")))
-            elif t != "Chờ màn hình":
-                pyperclip.copy((val or d).split("→")[0].strip()); pyautogui.hotkey("ctrl", "v")
-            if not sleep_int(sec): break
-    except Exception as e:
-        push_log(f"Lỗi: {e}", "error")
+                if not sleep_interruptible(1.0):
+                    break
+                m_path = re.search(r"([A-Za-z]:\\\\[^\\s]+|Desktop\\\\[^\\s]+)", detail)
+                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
+                if payload.get("deleteOldBeforeExport") and target_path and os.path.exists(target_path):
+                    try:
+                        os.remove(target_path)
+                    except OSError:
+                        pass
+                pyperclip.copy(target_path)
+                pyautogui.hotkey("ctrl", "v")
+                pyautogui.press("enter")
+            elif stype == "Up Google Sheets":
+                m_path = re.search(r"([A-Za-z]:\\\\[^\\s]+|Desktop\\\\[^\\s]+)", detail)
+                src_excel = resolve_user_path(m_path.group(1) if m_path else excel_path)
+                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)
+            else:
+                text = (value or detail).split("→")[0].strip()
+                pyperclip.copy(text)
+                pyautogui.hotkey("ctrl", "v")
+
+            if not sleep_interruptible(sec):
+                push_log("Đã dừng giữa bước chờ.", "warn")
+                break
+        else:
+            push_log("Hoàn tất toàn bộ tác vụ trên Windows!", "ok")
+    except Exception as exc:
+        push_log(f"Lỗi thực thi: {exc}", "error")
     finally:
-        with STATE_LOCK: WORKER["running"] = False
+        with STATE_LOCK:
+            WORKER_STATE["running"] = False
         STOP_EVENT.clear()
 
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, *a): return
-    def _send(self, code, data):
-        b = json.dumps(data, ensure_ascii=False).encode()
-        self.send_response(code); self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Private-Network", "true"); self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network"); self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
-        if code != 204: self.wfile.write(b)
-    def do_OPTIONS(self): self._send(204, {})
-    def do_GET(self):
-        with STATE_LOCK: snap = dict(WORKER)
-        self._send(200, {"ok": True, "agent": "duongkaka-auto", **snap})
-    def do_POST(self):
-        p = json.loads((self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}").decode())
-        if self.path == "/stop": STOP_EVENT.set(); return self._send(200, {"ok": True})
-        STOP_EVENT.clear(); threading.Thread(target=run_steps, args=(p,), daemon=True).start()
-        self._send(200, {"ok": True, "stepsCount": len(p.get("steps", []))})
 
-ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, format, *args):
+        return
+
+    def _send_json(self, code, data):
+        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Private-Network", "true")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        if code != 204:
+            self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self._send_json(204, {})
+
+    def do_GET(self):
+        path = self.path.split("?", 1)[0].rstrip("/")
+        if path == "/status":
+            with STATE_LOCK:
+                snap = dict(WORKER_STATE)
+                snap["logs"] = list(WORKER_STATE["logs"][-40:])
+            self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", **snap})
+            return
+        self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", "port": PORT})
+
+    def do_POST(self):
+        path = self.path.split("?", 1)[0].rstrip("/")
+        try:
+            length = int(self.headers.get("Content-Length", 0) or 0)
+            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
+            payload = json.loads(raw or "{}")
+        except (ValueError, json.JSONDecodeError) as exc:
+            self._send_json(400, {"ok": False, "error": f"JSON không hợp lệ: {exc}"})
+            return
+
+        if path == "/stop":
+            STOP_EVENT.set()
+            push_log("Nhận lệnh dừng khẩn cấp từ Web Console.", "warn")
+            self._send_json(200, {"ok": True, "stopping": True})
+            return
+
+        if path == "/upload-excel":
+            try:
+                src_excel = resolve_user_path(payload.get("excelPath") or r"D:\\SAP\\TEST.xlsx")
+                res = upload_excel_to_ggs(
+                    str(payload.get("webappUrl") or payload.get("ggsWebAppUrl") or "").strip(),
+                    str(payload.get("sheetId") or payload.get("ggsSheetId") or "").strip(),
+                    str(payload.get("mode") or payload.get("ggsMode") or "clear_keep_header"),
+                    src_excel,
+                    sheet_name=str(payload.get("sheetName") or payload.get("ggsSheetName") or "").strip(),
+                    secret=str(payload.get("secret") or payload.get("ggsSecret") or ""),
+                )
+                self._send_json(200, {"ok": True, **(res or {})})
+            except Exception as exc:
+                push_log(f"Lỗi upload-excel: {exc}", "error")
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+
+        with STATE_LOCK:
+            already_running = WORKER_STATE["running"]
+        if already_running:
+            self._send_json(409, {"ok": False, "error": "Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới."})
+            return
+
+        STOP_EVENT.clear()
+        steps = payload.get("steps") or []
+        threading.Thread(target=run_steps, args=(payload,), daemon=True).start()
+        self._send_json(200, {"ok": True, "stepsCount": len(steps)})
+
+
+if __name__ == "__main__":
+    print(f"duongkaka auto Local Agent đang lắng nghe tại http://{HOST}:{PORT}", flush=True)
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
+`;
 
       document.getElementById('agent-code').textContent = AGENT_PY_SOURCE;
 
@@ -2106,6 +2799,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
       const quickPathEl = document.getElementById('quick-sap-path');
       const quickGgsEl = document.getElementById('quick-ggs-link');
       const quickModeEl = document.getElementById('quick-ggs-mode');
+      const quickTabEl = document.getElementById('quick-ggs-tab');
       const quickWebAppEl = document.getElementById('quick-ggs-webapp');
       const quickWaitEl = document.getElementById('quick-wait-ms');
       const accPathEl = document.getElementById('acc-sap-path');
@@ -2118,6 +2812,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
         quickPathEl.value = state.sapPath;
         quickGgsEl.value = state.ggsLink;
         quickModeEl.value = state.ggsMode;
+        if (quickTabEl) quickTabEl.value = state.ggsSheetName || '';
         quickWebAppEl.value = state.ggsWebAppUrl;
         quickWaitEl.value = state.waitMs;
         accPathEl.value = state.sapPath;
@@ -2134,6 +2829,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
         state.sapPath = quickPathEl.value.trim() || 'saplogon.exe';
         state.ggsLink = quickGgsEl.value.trim();
         state.ggsMode = quickModeEl.value;
+        state.ggsSheetName = quickTabEl ? quickTabEl.value.trim() : '';
         state.ggsWebAppUrl = quickWebAppEl.value.trim();
         state.waitMs = Math.max(200, parseInt(quickWaitEl.value, 10) || 2000);
         accPathEl.value = state.sapPath;
@@ -2149,7 +2845,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
         }
       }
 
-      [quickUserEl, quickPathEl, quickGgsEl, quickModeEl, quickWebAppEl, quickWaitEl].forEach((el) => {
+      [quickUserEl, quickPathEl, quickGgsEl, quickModeEl, quickTabEl, quickWebAppEl, quickWaitEl].filter(Boolean).forEach((el) => {
         el.addEventListener('change', () => persistQuickConfig('auto'));
       });
       quickGgsEl.addEventListener('paste', () => setTimeout(() => persistQuickConfig('auto'), 20));
@@ -2168,7 +2864,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
       document.getElementById('btn-run-quick').addEventListener('click', () => {
         persistQuickConfig('manual');
         const { labels, steps } = getJobRunData(state.currentJobKey);
-        startRun(labels, steps, 'D:\\SAP\\TEST.xlsx');
+        startRun(labels, steps, getJobExcelPath(state.currentJobKey));
       });
 
       // Job Login & I/O Apply
@@ -2436,6 +3132,13 @@ if exist "%SCRIPT_DIR%agent.ps1" (
             .replace(/\btrái\b/gi, 'Mũi tên ←')
             .replace(/\bwindows\b/gi, 'Win');
           return { type: 'Chọn phím', detail: keyPart, value: keyPart, qty, delay: '0.5 giây' };
+        }
+
+        // 10. Sao chép vào Clipboard
+        m = raw.match(/^(?:sao chép|chép|copy)\s+(?:chữ|văn bản|nội dung)?\s*["“]?(.+?)["”]?$/i);
+        if (m) {
+          const txt = m[1].trim();
+          return { type: 'Sao chép Clipboard', detail: txt, value: txt, qty: 1, delay: '0.4 giây' };
         }
 
         // Fallback: coi như gõ chữ hoặc chọn phím
