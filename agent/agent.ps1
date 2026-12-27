@@ -11,10 +11,34 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.6.0'
+$AgentVersion = '2.7.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
+
+function Get-LanIps {
+    $out = @()
+    try {
+        $addrs = [System.Net.Dns]::GetHostAddresses([System.Net.Dns]::GetHostName())
+        foreach ($a in $addrs) {
+            if ($a.AddressFamily -eq [System.Net.Sockets.AddressFamily]::InterNetwork) {
+                $ip = $a.IPAddressToString
+                if ($ip -and ($ip -notlike '127.*') -and ($ip -notlike '169.254.*') -and ($out -notcontains $ip)) {
+                    $out += $ip
+                }
+            }
+        }
+    } catch {}
+    if ($out.Count -eq 0) {
+        try {
+            $ni = Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }
+            foreach ($x in $ni) {
+                if ($x.IPAddress -and ($out -notcontains $x.IPAddress)) { $out += [string]$x.IPAddress }
+            }
+        } catch {}
+    }
+    return @($out)
+}
 
 function Write-AgentFileLog([string]$Text) {
     try {
@@ -822,11 +846,12 @@ namespace DuongKaka {
                     if ($p.credentialsByMode -and $p.credentialsByMode.$stepMode) {
                         $prof = $p.credentialsByMode.$stepMode
                     }
-                    $loginPath = [string]$(if ($s.sapPath) { $s.sapPath } elseif ($prof -and $prof.sapPath) { $prof.sapPath } else { $sapPath })
-                    $loginUser = [string]$(if ($s.user) { $s.user } elseif ($prof -and $prof.user) { $prof.user } else { $p.user })
+                    $overrideProf = [bool]$s.overrideProfile
+                    $loginPath = [string]$(if ($overrideProf -and $s.sapPath) { $s.sapPath } elseif ($prof -and $prof.sapPath) { $prof.sapPath } elseif ($s.sapPath) { $s.sapPath } else { $sapPath })
+                    $loginUser = [string]$(if ($overrideProf -and $s.user) { $s.user } elseif ($prof -and $prof.user) { $prof.user } elseif ($s.user) { $s.user } else { $p.user })
                     $loginPass = [string]$(if ($prof -and $prof.pass) { $prof.pass } else { $p.pass })
-                    $loginConn = [string]$(if ($s.connection) { $s.connection } elseif ($prof -and $prof.connection) { $prof.connection } else { $p.connection })
-                    $loginClient = [string]$(if ($s.client) { $s.client } elseif ($prof -and $prof.client) { $prof.client } else { $p.client })
+                    $loginConn = [string]$(if ($overrideProf -and $s.connection) { $s.connection } elseif ($prof -and $null -ne $prof.connection -and ([string]$prof.connection -ne '')) { $prof.connection } elseif ($s.connection) { $s.connection } else { $p.connection })
+                    $loginClient = [string]$(if ($overrideProf -and $s.client) { $s.client } elseif ($prof -and $null -ne $prof.client -and ([string]$prof.client -ne '')) { $prof.client } elseif ($s.client) { $s.client } else { $p.client })
                     $modeLabel = if ($stepMode -eq 'zwms') { 'ZWMS' } else { 'SAP chuan' }
                     WLog "Dang nhap thong minh [$modeLabel] User=$loginUser$(if ($loginConn) { " | Conn=$loginConn" })$(if ($loginClient) { " | Client=$loginClient" })" 'info'
 
@@ -1240,7 +1265,12 @@ namespace DuongKaka {
                     if ($ExcelCtx.Wb) { try { [void](Save-ExcelWorkbook $ExcelCtx.Wb) } catch {} }
                     $srcX = if ($ExcelCtx.Path) { $ExcelCtx.Path } else { $excelPath }
                     if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $srcX = $Matches[1] }
-                    [void](Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret) ([string]$p.ggsSheetName))
+                    $gModeKey = ([string]$(if ($s.mode) { $s.mode } elseif ($p.mode) { $p.mode } else { 'sap' })).Trim().ToLower()
+                    $gProf = if ($p.credentialsByMode -and $p.credentialsByMode.$gModeKey) { $p.credentialsByMode.$gModeKey } else { $null }
+                    $effGgsId = [string]$(if ($s.ggsSheetId) { $s.ggsSheetId } elseif ($gProf -and $gProf.ggsSheetId) { $gProf.ggsSheetId } else { $p.ggsSheetId })
+                    $effGgsTab = [string]$(if ($s.ggsSheetName) { $s.ggsSheetName } elseif ($gProf -and $gProf.ggsSheetName) { $gProf.ggsSheetName } else { $p.ggsSheetName })
+                    $effGgsMode = [string]$(if ($s.ggsMode) { $s.ggsMode } elseif ($gProf -and $gProf.ggsMode) { $gProf.ggsMode } elseif ($p.ggsMode) { $p.ggsMode } else { 'clear_keep_header' })
+                    [void](Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) $effGgsId $effGgsMode $srcX ([string]$p.ggsSecret) $effGgsTab)
                 }
                 default {
                     $txt = ($(if ($val) { $val } else { $detail }) -split '→')[0].Trim()
@@ -1404,6 +1434,7 @@ try {
 
             $path = $req.Url.AbsolutePath.TrimEnd('/')
             if ($req.HttpMethod -eq 'GET') {
+                $lanList = @(Get-LanIps)
                 $meta = @{
                     ok           = $true
                     agent        = 'duongkaka-auto-ps'
@@ -1411,6 +1442,7 @@ try {
                     hostname     = $ComputerName
                     username     = $env:USERNAME
                     port         = $Port
+                    lanIps       = $lanList
                     authRequired = [bool]$Token
                 }
                 if ($path -eq '/status') {

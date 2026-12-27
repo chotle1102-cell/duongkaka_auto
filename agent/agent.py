@@ -40,9 +40,32 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.6.0"
+AGENT_VERSION = "2.7.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
+
+
+def get_lan_ips():
+    ips = []
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ip = info[4][0]
+            if ip and not ip.startswith("127.") and not ip.startswith("169.254.") and ip not in ips:
+                ips.append(ip)
+    except OSError:
+        pass
+    try:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sock.connect(("8.8.8.8", 80))
+        primary = sock.getsockname()[0]
+        sock.close()
+        if primary and not primary.startswith("127.") and not primary.startswith("169.254."):
+            if primary in ips:
+                ips.remove(primary)
+            ips.insert(0, primary)
+    except OSError:
+        pass
+    return ips
 
 STATE_LOCK = threading.Lock()
 STOP_EVENT = threading.Event()
@@ -711,11 +734,12 @@ def run_steps(payload):
                 step_mode = str(step.get("mode") or payload.get("mode") or "sap").strip().lower()
                 prof = creds_map.get(step_mode) if isinstance(creds_map, dict) else None
                 prof = prof if isinstance(prof, dict) else {}
-                login_path = str(step.get("sapPath") or prof.get("sapPath") or sap_path).strip()
-                login_user = str(step.get("user") or prof.get("user") or user).strip()
+                override_prof = bool(step.get("overrideProfile"))
+                login_path = str((step.get("sapPath") if override_prof and step.get("sapPath") else None) or prof.get("sapPath") or step.get("sapPath") or sap_path).strip()
+                login_user = str((step.get("user") if override_prof and step.get("user") else None) or prof.get("user") or step.get("user") or user).strip()
                 login_pass = str(prof.get("pass") if prof.get("pass") else password)
-                login_conn = str(step.get("connection") or prof.get("connection") or payload.get("connection") or "").strip()
-                login_client = str(step.get("client") or prof.get("client") or payload.get("client") or "").strip()
+                login_conn = str((step.get("connection") if override_prof and step.get("connection") else None) or (prof.get("connection") if prof.get("connection") else None) or step.get("connection") or payload.get("connection") or "").strip()
+                login_client = str((step.get("client") if override_prof and step.get("client") else None) or (prof.get("client") if prof.get("client") else None) or step.get("client") or payload.get("client") or "").strip()
                 mode_lbl = "ZWMS" if step_mode == "zwms" else "SAP chuẩn"
                 push_log(f"Đăng nhập thông minh [{mode_lbl}] User={login_user}" + (f" | Conn={login_conn}" if login_conn else "") + (f" | Client={login_client}" if login_client else ""), "info")
 
@@ -1143,7 +1167,14 @@ def run_steps(payload):
                     excel_ctx["dirty"] = False
                 m_path = re.search(r"([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)", detail)
                 src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get("path") or excel_path))
-                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)
+                g_creds = payload.get("credentialsByMode") or {}
+                g_mode_key = str(step.get("mode") or payload.get("mode") or "sap").strip().lower()
+                g_prof = g_creds.get(g_mode_key) if isinstance(g_creds, dict) else {}
+                g_prof = g_prof if isinstance(g_prof, dict) else {}
+                eff_ggs_id = str(step.get("ggsSheetId") or g_prof.get("ggsSheetId") or ggs_id).strip()
+                eff_ggs_tab = str(step.get("ggsSheetName") or g_prof.get("ggsSheetName") or ggs_sheet_name).strip()
+                eff_ggs_mode = str(step.get("ggsMode") or g_prof.get("ggsMode") or ggs_mode or "clear_keep_header").strip()
+                upload_excel_to_ggs(ggs_url, eff_ggs_id, eff_ggs_mode, src_excel, sheet_name=eff_ggs_tab, secret=ggs_secret)
             else:
                 text = (value or detail).split("→")[0].strip()
                 pyperclip.copy(text)
@@ -1211,6 +1242,7 @@ class Handler(BaseHTTPRequestHandler):
             "hostname": HOSTNAME,
             "username": USERNAME,
             "port": PORT,
+            "lanIps": get_lan_ips(),
             "authRequired": bool(AGENT_TOKEN),
         }
         if path == "/status":
