@@ -1,0 +1,497 @@
+﻿# duongkaka auto - Windows Local Agent (PowerShell 5.1, khong can cai Python)
+# Lắng nghe tai http://127.0.0.1:8765/ (ho tro CORS + Private Network Access cho GitHub Pages)
+
+$ErrorActionPreference = 'Stop'
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+$Port = 8765
+$Prefix = "http://127.0.0.1:$Port/"
+
+$State = [hashtable]::Synchronized(@{
+    Running     = $false
+    Stop        = $false
+    CurrentStep = 0
+    TotalSteps  = 0
+    LastMessage = 'San sang'
+    LastError   = ''
+    Logs        = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
+})
+
+function Add-AgentLog {
+    param([string]$Message, [string]$Level = 'info')
+    $ts = (Get-Date).ToString('HH:mm:ss')
+    Write-Host "[$ts] $Message"
+    $State.LastMessage = $Message
+    if ($Level -eq 'error') { $State.LastError = $Message }
+    [void]$State.Logs.Add(@{ ts = $ts; level = $Level; msg = $Message })
+    while ($State.Logs.Count -gt 200) { $State.Logs.RemoveAt(0) }
+}
+
+$WorkerScript = {
+    param($PayloadJson, $State)
+
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -AssemblyName System.Drawing
+
+    if (-not ('DuongKaka.Win32' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+namespace DuongKaka {
+    public static class Win32 {
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool SetCursorPos(int X, int Y);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, UIntPtr dwExtraInfo);
+
+        public const uint KEYEVENTF_KEYUP = 0x0002;
+        public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
+        public const uint MOUSEEVENTF_LEFTUP = 0x0004;
+        public const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
+        public const uint MOUSEEVENTF_RIGHTUP = 0x0010;
+        public const uint MOUSEEVENTF_WHEEL = 0x0800;
+
+        public static void PressVk(byte vk) {
+            keybd_event(vk, 0, 0, UIntPtr.Zero);
+            System.Threading.Thread.Sleep(25);
+            keybd_event(vk, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+        }
+
+        public static void Hotkey(byte[] vks) {
+            for (int i = 0; i < vks.Length; i++) {
+                keybd_event(vks[i], 0, 0, UIntPtr.Zero);
+                System.Threading.Thread.Sleep(15);
+            }
+            for (int i = vks.Length - 1; i >= 0; i--) {
+                keybd_event(vks[i], 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                System.Threading.Thread.Sleep(15);
+            }
+        }
+    }
+}
+'@
+    }
+
+    function WLog([string]$Msg, [string]$Lvl = 'info') {
+        $ts = (Get-Date).ToString('HH:mm:ss')
+        Write-Host "[$ts] $Msg"
+        $State.LastMessage = $Msg
+        if ($Lvl -eq 'error') { $State.LastError = $Msg }
+        [void]$State.Logs.Add(@{ ts = $ts; level = $Lvl; msg = $Msg })
+        while ($State.Logs.Count -gt 200) { $State.Logs.RemoveAt(0) }
+    }
+
+    function Sleep-Interruptible([double]$Seconds) {
+        $msTotal = [int][Math]::Max(50, $Seconds * 1000)
+        $elapsed = 0
+        while ($elapsed -lt $msTotal) {
+            if ($State.Stop) { return $false }
+            $chunk = [Math]::Min(100, $msTotal - $elapsed)
+            Start-Sleep -Milliseconds $chunk
+            $elapsed += $chunk
+        }
+        return (-not $State.Stop)
+    }
+
+    function Resolve-WinPath([string]$Raw) {
+        $p = ([string]$Raw).Trim().Trim('"').Trim("'")
+        if (-not $p) { return '' }
+        if ($p -match '^(?i)desktop[\\/](.+)$') {
+            $desk = [Environment]::GetFolderPath('Desktop')
+            $p = Join-Path $desk $Matches[1]
+        }
+        return [Environment]::ExpandEnvironmentVariables($p)
+    }
+
+    function Set-ClipUnicode([string]$Text) {
+        if ($null -eq $Text -or $Text -eq '') { return }
+        [System.Windows.Forms.Clipboard]::SetText([string]$Text)
+    }
+
+    function Paste-Text([string]$Text) {
+        if ($null -eq $Text -or $Text -eq '') { return }
+        Set-ClipUnicode $Text
+        Start-Sleep -Milliseconds 40
+        [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x56)) # Ctrl+V
+    }
+
+    function Get-VkCode([string]$Tok) {
+        $k = ($Tok -replace '\([^)]*\)', '').Trim().ToLower()
+        $map = @{
+            'ctrl' = 0x11; 'control' = 0x11
+            'alt' = 0x12; 'shift' = 0x10; 'win' = 0x5B; 'windows' = 0x5B
+            'tab' = 0x09; 'enter' = 0x0D; 'return' = 0x0D; 'esc' = 0x1B; 'escape' = 0x1B
+            'space' = 0x20; 'del' = 0x2E; 'delete' = 0x2E; 'backspace' = 0x08
+            'home' = 0x24; 'end' = 0x23; 'pgup' = 0x21; 'pageup' = 0x21; 'pgdn' = 0x22; 'pagedown' = 0x22
+            'up' = 0x26; 'down' = 0x28; 'left' = 0x25; 'right' = 0x27
+            'mũi tên lên' = 0x26; 'mũi tên ↓' = 0x28; 'mũi tên xuống' = 0x28
+            'mũi tên ↑' = 0x26; 'mũi tên trái' = 0x25; 'mũi tên ←' = 0x25
+            'mũi tên phải' = 0x27; 'mũi tên →' = 0x27
+            'f1' = 0x70; 'f2' = 0x71; 'f3' = 0x72; 'f4' = 0x73; 'f5' = 0x74; 'f6' = 0x75
+            'f7' = 0x76; 'f8' = 0x77; 'f9' = 0x78; 'f10' = 0x79; 'f11' = 0x7A; 'f12' = 0x7B
+            'prtsc' = 0x2C; 'printscreen' = 0x2C
+        }
+        if ($map.ContainsKey($k)) { return [byte]$map[$k] }
+        if ($k.Length -eq 1) {
+            $ch = [char]::ToUpperInvariant($k[0])
+            $code = [int]$ch
+            if (($code -ge 48 -and $code -le 57) -or ($code -ge 65 -and $code -le 90)) {
+                return [byte]$code
+            }
+        }
+        return [byte]0
+    }
+
+    function Send-ParsedKey([string]$Detail, [int]$Qty) {
+        $raw = ($Detail -replace '\([^)]*\)', '').Trim()
+        if ($raw -match '\+') {
+            $parts = $raw -split '\+' | ForEach-Object { $_.Trim() } | Where-Object { $_ }
+            $vks = @()
+            foreach ($p in $parts) {
+                $vk = Get-VkCode $p
+                if ($vk -gt 0) { $vks += $vk }
+            }
+            if ($vks.Count -gt 0) {
+                for ($n = 0; $n -lt $Qty; $n++) {
+                    if ($State.Stop) { return }
+                    [DuongKaka.Win32]::Hotkey([byte[]]$vks)
+                    Start-Sleep -Milliseconds 40
+                }
+                return
+            }
+        }
+        $singleVk = Get-VkCode $raw
+        if ($singleVk -eq 0) {
+            if ($raw -match '(?i)(f1[0-2]|f[1-9])') { $singleVk = Get-VkCode $Matches[1] }
+        }
+        if ($singleVk -gt 0) {
+            for ($n = 0; $n -lt $Qty; $n++) {
+                if ($State.Stop) { return }
+                [DuongKaka.Win32]::PressVk($singleVk)
+                Start-Sleep -Milliseconds 40
+            }
+        }
+    }
+
+    function Open-AppTarget([string]$Target) {
+        $t = ([string]$Target).Trim()
+        $low = $t.ToLower()
+        $aliases = @{
+            'notepad' = 'notepad.exe'; 'ghi chú' = 'notepad.exe'; 'ghi chu' = 'notepad.exe'
+            'calc' = 'calc.exe'; 'calculator' = 'calc.exe'; 'máy tính' = 'calc.exe'; 'may tinh' = 'calc.exe'
+            'paint' = 'mspaint.exe'; 'mspaint' = 'mspaint.exe'; 'explorer' = 'explorer.exe'
+            'cmd' = 'cmd.exe'; 'powershell' = 'powershell.exe'; 'taskmgr' = 'taskmgr.exe'
+            'chrome' = 'chrome.exe'; 'google chrome' = 'chrome.exe'; 'edge' = 'msedge.exe'
+            'excel' = 'excel.exe'; 'word' = 'winword.exe'
+        }
+        $resolved = if ($aliases.ContainsKey($low)) { $aliases[$low] } else { Resolve-WinPath $t }
+        Start-Process -FilePath $resolved
+    }
+
+    function Upload-ExcelToGgs($Url, $SheetId, $Mode, $XlsxPath, $Secret) {
+        if (-not $Url) {
+            WLog 'Chua nhap URL Web App Apps Script - bo qua buoc day GGS.' 'warn'
+            return
+        }
+        $resolved = Resolve-WinPath $XlsxPath
+        if (-not (Test-Path $resolved)) {
+            throw "Khong tim thay file Excel: $resolved"
+        }
+        $rows = @()
+        $excel = $null
+        try {
+            $excel = New-Object -ComObject Excel.Application
+            $excel.Visible = $false
+            $excel.DisplayAlerts = $false
+            $wb = $excel.Workbooks.Open($resolved, $null, $true)
+            $ws = $wb.Worksheets.Item(1)
+            $used = $ws.UsedRange
+            $vals = $used.Value2
+            $rMax = $used.Rows.Count
+            $cMax = $used.Columns.Count
+            if ($rMax -gt 1) {
+                for ($r = 2; $r -le $rMax; $r++) {
+                    $rowArr = New-Object object[] $cMax
+                    $hasVal = $false
+                    for ($c = 1; $c -le $cMax; $c++) {
+                        $v = if ($vals -is [object[,]]) { $vals[$r, $c] } else { $vals }
+                        if ($null -ne $v -and ([string]$v).Trim() -ne '') { $hasVal = $true }
+                        $rowArr[$c - 1] = if ($null -eq $v) { '' } else { $v }
+                    }
+                    if ($hasVal) { $rows += ,$rowArr }
+                }
+            }
+            $wb.Close($false)
+        } finally {
+            if ($excel) {
+                $excel.Quit()
+                [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($excel)
+            }
+        }
+        $body = @{
+            sheetId = $SheetId
+            mode    = if ($Mode) { $Mode } else { 'clear_keep_header' }
+            secret  = [string]$Secret
+            rows    = $rows
+        } | ConvertTo-Json -Depth 6 -Compress
+        $resp = Invoke-RestMethod -Uri $Url -Method Post -ContentType 'application/json; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30
+        if (-not $resp.ok) {
+            throw "Apps Script tra loi: $($resp.error)"
+        }
+        WLog "Da ghi $($resp.written) dong len Google Sheet ($($resp.sheet))." 'ok'
+    }
+
+    $State.Running = $true
+    $State.CurrentStep = 0
+    $State.LastError = ''
+    try {
+        $p = $PayloadJson | ConvertFrom-Json
+        $steps = @($p.steps)
+        $State.TotalSteps = $steps.Count
+        WLog "Bat dau thuc thi $($steps.Count) buoc tren Windows..." 'ok'
+
+        $sapPath = if ($p.sapPath) { [string]$p.sapPath } else { 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe' }
+        $excelPath = if ($p.excelPath) { [string]$p.excelPath } else { 'D:\SAP\TEST.xlsx' }
+
+        for ($i = 0; $i -lt $steps.Count; $i++) {
+            if ($State.Stop) {
+                WLog 'Da dung theo lenh nguoi dung.' 'warn'
+                break
+            }
+            $State.CurrentStep = $i + 1
+            $s = $steps[$i]
+            $stype = [string]$s.type
+            $detail = [string]$s.detail
+            $val = [string]$s.value
+            $qty = if ($s.qty -and [int]$s.qty -gt 0) { [int]$s.qty } else { 1 }
+            $sec = 0.8
+            if ($s.delay -match '([\d.]+)') {
+                $sec = [double]$Matches[1]
+                if ($s.delay -match '(?i)ms') { $sec = $sec / 1000.0 }
+            }
+
+            WLog "Buoc $($i + 1)/$($steps.Count): [$stype] $detail (x$qty)"
+
+            switch -Wildcard ($stype) {
+                'Đăng nhập' {
+                    if (Test-Path $sapPath) { Start-Process -FilePath $sapPath }
+                    else { WLog "Khong thay $sapPath, tiep tuc neu SAP dang mo." 'warn' }
+                    if (-not (Sleep-Interruptible $sec)) { break }
+                    if ($p.user) {
+                        Paste-Text ([string]$p.user)
+                        [DuongKaka.Win32]::PressVk(0x09)
+                    }
+                    if ($p.pass) {
+                        Paste-Text ([string]$p.pass)
+                        [DuongKaka.Win32]::PressVk(0x0D)
+                    }
+                }
+                'Chọn phím*' { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
+                'Phím*'      { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
+                'Mở ứng dụng' { Open-AppTarget $(if ($val) { $val } else { $detail }) }
+                'Mở trang web' {
+                    $u = ($(if ($val) { $val } else { $detail })).Trim()
+                    if ($u -notmatch '^https?://') { $u = 'https://' + $u }
+                    Start-Process $u
+                }
+                'Mở file / thư mục' {
+                    $target = Resolve-WinPath $(if ($val) { $val } else { $detail })
+                    if (-not (Test-Path $target)) { throw "Khong tim thay: $target" }
+                    Start-Process -FilePath $target
+                }
+                'Gõ văn bản' {
+                    $txt = if ($val -ne '') { $val } else { $detail }
+                    for ($n = 0; $n -lt $qty; $n++) {
+                        if ($State.Stop) { break }
+                        Paste-Text $txt
+                    }
+                }
+                'Chụp màn hình' {
+                    $outImg = Resolve-WinPath $(if ($val) { $val } else { $detail })
+                    if (-not $outImg -or $outImg -notmatch '\.(png|jpg|jpeg)$') {
+                        $outImg = Join-Path ([Environment]::GetFolderPath('Desktop')) ("duongkaka_shot_{0}.png" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+                    }
+                    $bounds = [System.Windows.Forms.SystemInformation]::VirtualScreen
+                    $bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
+                    $g = [System.Drawing.Graphics]::FromImage($bmp)
+                    $g.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+                    $bmp.Save($outImg, [System.Drawing.Imaging.ImageFormat]::Png)
+                    $g.Dispose(); $bmp.Dispose()
+                    WLog "Da luu anh man hinh: $outImg" 'ok'
+                }
+                'Chạy lệnh Windows' {
+                    $cmdStr = ($(if ($val) { $val } else { $detail })).Trim()
+                    $outTxt = (& cmd.exe /c $cmdStr 2>&1 | Out-String).Trim()
+                    if ($outTxt) {
+                        $short = if ($outTxt.Length -gt 280) { $outTxt.Substring(0, 280) + '...' } else { $outTxt }
+                        WLog "CMD: $short" 'ok'
+                    }
+                }
+                'Rê / Click chuột' {
+                    $txt = if ($val) { $val } else { $detail }
+                    if ($txt -match '(?i)cuộn xuống') {
+                        [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_WHEEL, 0, 0, -400 * $qty, [UIntPtr]::Zero)
+                    } elseif ($txt -match '(?i)cuộn lên') {
+                        [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_WHEEL, 0, 0, 400 * $qty, [UIntPtr]::Zero)
+                    } else {
+                        $x = 540; $y = 320
+                        if ($txt -match '(\d+)\s*,\s*(\d+)') { $x = [int]$Matches[1]; $y = [int]$Matches[2] }
+                        [void][DuongKaka.Win32]::SetCursorPos($x, $y)
+                        if ($txt -notmatch '(?i)rê') {
+                            if ($txt -match '(?i)phải') {
+                                [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_RIGHTDOWN, 0, 0, 0, [UIntPtr]::Zero)
+                                [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_RIGHTUP, 0, 0, 0, [UIntPtr]::Zero)
+                            } else {
+                                $clicks = if ($txt -match '(?i)đúp') { 2 } else { 1 }
+                                for ($c = 0; $c -lt $clicks; $c++) {
+                                    [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_LEFTDOWN, 0, 0, 0, [UIntPtr]::Zero)
+                                    [DuongKaka.Win32]::mouse_event([DuongKaka.Win32]::MOUSEEVENTF_LEFTUP, 0, 0, 0, [UIntPtr]::Zero)
+                                    Start-Sleep -Milliseconds 60
+                                }
+                            }
+                        }
+                    }
+                }
+                'Dán List' { Paste-Text ([string]$p.list1) }
+                'Chờ màn hình' { }
+                'Xuất Excel' {
+                    [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x10, 0x76)) # Ctrl+Shift+F7
+                    if (-not (Sleep-Interruptible 1.0)) { break }
+                    $outX = $excelPath
+                    if ($detail -match '([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)') { $outX = $Matches[1] }
+                    $outX = Resolve-WinPath $outX
+                    if ($p.deleteOldBeforeExport -and (Test-Path $outX)) { Remove-Item -Force $outX -ErrorAction SilentlyContinue }
+                    Paste-Text $outX
+                    [DuongKaka.Win32]::PressVk(0x0D)
+                }
+                'Up Google Sheets' {
+                    $srcX = $excelPath
+                    if ($detail -match '([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)') { $srcX = $Matches[1] }
+                    Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret)
+                }
+                default {
+                    $txt = ($(if ($val) { $val } else { $detail }) -split '→')[0].Trim()
+                    Paste-Text $txt
+                }
+            }
+
+            if (-not (Sleep-Interruptible $sec)) {
+                WLog 'Da dung giua buoc cho.' 'warn'
+                break
+            }
+        }
+        if (-not $State.Stop) {
+            WLog 'Hoan tat toan bo tac vu tren Windows!' 'ok'
+        }
+    } catch {
+        WLog "Loi thuc thi: $($_.Exception.Message)" 'error'
+    } finally {
+        $State.Running = $false
+        $State.Stop = $false
+    }
+}
+
+function Send-JsonResponse {
+    param($Response, [int]$StatusCode, $DataObj)
+    $Response.StatusCode = $StatusCode
+    $Response.Headers['Access-Control-Allow-Origin'] = '*'
+    $Response.Headers['Access-Control-Allow-Private-Network'] = 'true'
+    $Response.Headers['Access-Control-Allow-Headers'] = 'Content-Type, Access-Control-Request-Private-Network'
+    $Response.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
+    $Response.ContentType = 'application/json; charset=utf-8'
+    if ($StatusCode -eq 204) {
+        $Response.Close()
+        return
+    }
+    $json = $DataObj | ConvertTo-Json -Depth 6 -Compress
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+    $Response.ContentLength64 = $bytes.Length
+    $Response.OutputStream.Write($bytes, 0, $bytes.Length)
+    $Response.Close()
+}
+
+$Listener = New-Object System.Net.HttpListener
+$Listener.Prefixes.Add($Prefix)
+$Listener.Start()
+
+Write-Host "============================================================" -ForegroundColor Green
+Write-Host " duongkaka auto Windows Local Agent (PowerShell Zero-Install)" -ForegroundColor Green
+Write-Host " Dang lang nghe tai: $Prefix" -ForegroundColor Cyan
+Write-Host " Giu cua so nay mo khi bam RUN tren trinh duyet!" -ForegroundColor Yellow
+Write-Host "============================================================" -ForegroundColor Green
+
+try {
+    while ($Listener.IsListening) {
+        $ctx = $Listener.GetContext()
+        $req = $ctx.Request
+        $res = $ctx.Response
+
+        if ($req.HttpMethod -eq 'OPTIONS') {
+            Send-JsonResponse $res 204 @{}
+            continue
+        }
+
+        $path = $req.Url.AbsolutePath.TrimEnd('/')
+        if ($req.HttpMethod -eq 'GET') {
+            if ($path -eq '/status') {
+                $recent = @()
+                $count = $State.Logs.Count
+                $start = [Math]::Max(0, $count - 40)
+                for ($k = $start; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
+                Send-JsonResponse $res 200 @{
+                    ok           = $true
+                    agent        = 'duongkaka-auto-ps'
+                    running      = [bool]$State.Running
+                    current_step = [int]$State.CurrentStep
+                    total_steps  = [int]$State.TotalSteps
+                    last_message = [string]$State.LastMessage
+                    last_error   = [string]$State.LastError
+                    logs         = $recent
+                }
+            } else {
+                Send-JsonResponse $res 200 @{ ok = $true; agent = 'duongkaka-auto-ps'; port = $Port }
+            }
+            continue
+        }
+
+        if ($req.HttpMethod -eq 'POST') {
+            $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
+            $bodyText = $reader.ReadToEnd()
+            $reader.Close()
+
+            if ($path -eq '/stop') {
+                $State.Stop = $true
+                Add-AgentLog 'Nhan lenh dung khan cap tu Web.' 'warn'
+                Send-JsonResponse $res 200 @{ ok = $true; stopping = $true }
+                continue
+            }
+
+            if ($State.Running) {
+                Send-JsonResponse $res 409 @{ ok = $false; error = 'Agent dang chay luong khac. Hay dung truoc khi chay moi.' }
+                continue
+            }
+
+            $State.Stop = $false
+            $parsed = if ($bodyText) { $bodyText | ConvertFrom-Json } else { @{ steps = @() } }
+            $stepCnt = @($parsed.steps).Count
+
+            $rs = [RunspaceFactory]::CreateRunspace()
+            $rs.ApartmentState = [System.Threading.ApartmentState]::STA
+            $rs.ThreadOptions = [System.Management.Automation.Runspaces.PSThreadOptions]::ReuseThread
+            $rs.Open()
+            $ps = [PowerShell]::Create()
+            $ps.Runspace = $rs
+            [void]$ps.AddScript($WorkerScript).AddArgument($bodyText).AddArgument($State)
+            [void]$ps.BeginInvoke()
+
+            Send-JsonResponse $res 200 @{ ok = $true; stepsCount = $stepCnt }
+        }
+    }
+} finally {
+    if ($Listener) { $Listener.Stop(); $Listener.Close() }
+}
