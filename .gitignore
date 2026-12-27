@@ -1,0 +1,15 @@
+# Byte-compiled / Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+
+# Local config & exported SAP files
+*.xlsx
+*.xls
+*.csv
+*.exe
+*.log
+duongkaka_config.local.json
+.env
