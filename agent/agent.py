@@ -64,6 +64,7 @@ APP_ALIASES = {
     "chrome": r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     "edge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     "msedge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    "coccoc": r"C:\Program Files\CocCoc\Browser\Application\browser.exe",
     "excel": "excel.exe",
     "file excel": "excel.exe",
     "bảng tính": "excel.exe",
@@ -256,8 +257,16 @@ def open_app_target(target_raw):
                 break
     target = resolve_user_path(resolved or t)
     if resolved and resolved.endswith(".exe") and os.path.isabs(resolved) and not os.path.exists(resolved):
-        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)
-        os.startfile(os.path.basename(resolved))
+        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge / coccoc)
+        base_exe = os.path.basename(resolved)
+        try:
+            os.startfile(base_exe)
+        except OSError:
+            if base_exe.lower() in ("chrome.exe", "browser.exe"):
+                push_log(f"Không thấy {base_exe} — thử mở Microsoft Edge...", "warn")
+                os.startfile("msedge.exe")
+            else:
+                raise
         return
     try:
         if os.path.exists(target):
@@ -265,7 +274,14 @@ def open_app_target(target_raw):
         else:
             subprocess.Popen([target])
     except OSError:
-        os.startfile(target)
+        try:
+            os.startfile(target)
+        except OSError:
+            if os.path.basename(target).lower() in ("chrome.exe", "browser.exe"):
+                push_log(f"Không thấy {target} — thử mở Microsoft Edge...", "warn")
+                os.startfile("msedge.exe")
+            else:
+                raise
 
 
 def clean_sheet_name(name):
@@ -433,6 +449,7 @@ def run_steps(payload):
     ggs_secret = str(payload.get("ggsSecret") or "")
     has_excel_actions = any(s.get("type") == "Thao tác Excel" for s in steps)
     excel_ctx = {"wb": None, "path": "", "dirty": False, "open_after": False}
+    just_opened_browser = False
 
     with STATE_LOCK:
         WORKER_STATE["running"] = True
@@ -514,13 +531,16 @@ def run_steps(payload):
                     ensure_excel_wb(excel_ctx, "", excel_path)
                     excel_ctx["open_after"] = True
                     push_log(f"Đã nạp Excel để thao tác trước khi mở hiển thị: {excel_ctx['path']}", "ok")
+                    just_opened_browser = False
                 else:
                     open_app_target(app_target)
+                    just_opened_browser = app_target.lower() in ("chrome", "edge", "coccoc", "google chrome", "msedge")
             elif stype in ("Mở trang web", "open_url"):
                 url = (value or detail).strip()
                 if not re.match(r"^https?://", url, re.I):
                     url = "https://" + url
                 webbrowser.open(url)
+                just_opened_browser = False
             elif stype in ("Mở file / thư mục", "open_path"):
                 target = resolve_user_path(value or detail)
                 is_excel = bool(re.search(r"\.(xlsx|xls|xlsm)$", target, re.I))
@@ -532,8 +552,13 @@ def run_steps(payload):
                     if not os.path.exists(target):
                         raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
                     os.startfile(target)
+                just_opened_browser = False
             elif stype in ("Gõ văn bản", "type_text"):
                 txt = value if value != "" else detail
+                if just_opened_browser and re.match(r"^(https?://)?[a-z0-9-]+\.[a-z]{2,}", txt, re.I):
+                    pyautogui.hotkey("ctrl", "l")
+                    time.sleep(0.12)
+                just_opened_browser = False
                 for _ in range(qty):
                     if STOP_EVENT.is_set():
                         break

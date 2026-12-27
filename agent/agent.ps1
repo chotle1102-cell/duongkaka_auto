@@ -209,11 +209,20 @@ namespace DuongKaka {
             'calc' = 'calc.exe'; 'calculator' = 'calc.exe'; 'máy tính' = 'calc.exe'; 'may tinh' = 'calc.exe'
             'paint' = 'mspaint.exe'; 'mspaint' = 'mspaint.exe'; 'explorer' = 'explorer.exe'
             'cmd' = 'cmd.exe'; 'powershell' = 'powershell.exe'; 'taskmgr' = 'taskmgr.exe'
-            'chrome' = 'chrome.exe'; 'google chrome' = 'chrome.exe'; 'edge' = 'msedge.exe'
+            'chrome' = 'chrome.exe'; 'google chrome' = 'chrome.exe'; 'edge' = 'msedge.exe'; 'coccoc' = 'browser.exe'
             'excel' = 'excel.exe'; 'file excel' = 'excel.exe'; 'bảng tính' = 'excel.exe'; 'bang tinh' = 'excel.exe'; 'word' = 'winword.exe'
         }
         $resolved = if ($aliases.ContainsKey($low)) { $aliases[$low] } else { Resolve-WinPath $t }
-        Start-Process -FilePath $resolved
+        try {
+            Start-Process -FilePath $resolved
+        } catch {
+            if ($resolved -eq 'chrome.exe' -or $resolved -eq 'browser.exe') {
+                WLog "Khong thay $resolved - thu mo Microsoft Edge..." 'warn'
+                Start-Process -FilePath 'msedge.exe'
+            } else {
+                throw
+            }
+        }
     }
 
     function Upload-ExcelToGgs($Url, $SheetId, $Mode, $XlsxPath, $Secret, $SheetName = '') {
@@ -546,6 +555,7 @@ namespace DuongKaka {
         $sapPath = if ($p.sapPath) { [string]$p.sapPath } else { 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe' }
         $excelPath = if ($p.excelPath) { [string]$p.excelPath } else { 'D:\SAP\TEST.xlsx' }
         $hasExcelActions = (@($steps | Where-Object { [string]$_.type -eq 'Thao tác Excel' })).Count -gt 0
+        $justOpenedBrowser = $false
 
         for ($i = 0; $i -lt $steps.Count; $i++) {
             if ($State.Stop) {
@@ -625,14 +635,17 @@ namespace DuongKaka {
                     if ($hasExcelActions -and ($appLow -in @('excel', 'file excel', 'excel.exe', 'bảng tính', 'bang tinh'))) {
                         [void](Ensure-ExcelWorkbook -FilePath '' -ShowWindow $true)
                         WLog 'Da mo Excel qua COM (san sang thao tac sheet/o).' 'ok'
+                        $justOpenedBrowser = $false
                     } else {
                         Open-AppTarget $appTarget
+                        $justOpenedBrowser = ($appLow -in @('chrome', 'edge', 'coccoc', 'google chrome', 'msedge'))
                     }
                 }
                 'Mở trang web' {
                     $u = ($(if ($val) { $val } else { $detail })).Trim()
                     if ($u -notmatch '^https?://') { $u = 'https://' + $u }
                     Start-Process $u
+                    $justOpenedBrowser = $false
                 }
                 'Mở file / thư mục' {
                     $target = Resolve-WinPath $(if ($val) { $val } else { $detail })
@@ -644,9 +657,16 @@ namespace DuongKaka {
                         if (-not (Test-Path $target)) { throw "Khong tim thay: $target" }
                         Start-Process -FilePath $target
                     }
+                    $justOpenedBrowser = $false
                 }
                 'Gõ văn bản' {
                     $txt = if ($val -ne '') { $val } else { $detail }
+                    if ($justOpenedBrowser -and ($txt -match '^(?i)(https?://)?[a-z0-9-]+\.[a-z]{2,}')) {
+                        # Tap trung thanh dia chi trinh duyet (Ctrl+L) truoc khi dan URL/ten mien
+                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x4C))
+                        Start-Sleep -Milliseconds 120
+                    }
+                    $justOpenedBrowser = $false
                     for ($n = 0; $n -lt $qty; $n++) {
                         if ($State.Stop) { break }
                         Paste-Text $txt
