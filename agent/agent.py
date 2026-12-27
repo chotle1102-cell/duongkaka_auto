@@ -1,5 +1,6 @@
 """
 duongkaka auto — Windows Local Agent (agent.py)
+Hỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).
 Cài 1 lần: pip install -r requirements.txt
 Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
 """
@@ -10,8 +11,8 @@ import re
 import subprocess
 import threading
 import time
-import urllib.error
 import urllib.request
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pyautogui
@@ -39,6 +40,67 @@ WORKER_STATE = {
     "logs": [],
 }
 
+APP_ALIASES = {
+    "notepad": "notepad.exe",
+    "ghi chu": "notepad.exe",
+    "calc": "calc.exe",
+    "calculator": "calc.exe",
+    "may tinh": "calc.exe",
+    "mspaint": "mspaint.exe",
+    "paint": "mspaint.exe",
+    "explorer": "explorer.exe",
+    "cmd": "cmd.exe",
+    "powershell": "powershell.exe",
+    "chrome": r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "edge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    "msedge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    "excel": "excel.exe",
+    "word": "winword.exe",
+    "snipping": "snippingtool.exe",
+    "taskmgr": "taskmgr.exe",
+}
+
+KEY_ALIASES = {
+    "mui ten xuong": "down",
+    "mũi tên xuống": "down",
+    "mui ten ↓": "down",
+    "mũi tên ↓": "down",
+    "down": "down",
+    "mui ten len": "up",
+    "mũi tên lên": "up",
+    "mui ten ↑": "up",
+    "mũi tên ↑": "up",
+    "up": "up",
+    "mui ten phai": "right",
+    "mũi tên phải": "right",
+    "mui ten →": "right",
+    "mũi tên →": "right",
+    "right": "right",
+    "mui ten trai": "left",
+    "mũi tên trái": "left",
+    "mui ten ←": "left",
+    "mũi tên ←": "left",
+    "left": "left",
+    "win": "win",
+    "windows": "win",
+    "space": "space",
+    "dau cach": "space",
+    "del": "delete",
+    "delete": "delete",
+    "backspace": "backspace",
+    "pgdn": "pagedown",
+    "pagedown": "pagedown",
+    "pgup": "pageup",
+    "pageup": "pageup",
+    "esc": "esc",
+    "escape": "esc",
+    "enter": "enter",
+    "return": "enter",
+    "tab": "tab",
+    "home": "home",
+    "end": "end",
+}
+
 
 def push_log(msg, level="info"):
     ts = time.strftime("%H:%M:%S")
@@ -53,7 +115,7 @@ def push_log(msg, level="info"):
             WORKER_STATE["logs"] = WORKER_STATE["logs"][-200:]
 
 
-def parse_delay_sec(raw_delay, default_sec=1.0):
+def parse_delay_sec(raw_delay, default_sec=0.8):
     m = re.search(r"([\d.]+)", str(raw_delay or ""))
     if not m:
         return default_sec
@@ -70,6 +132,15 @@ def sleep_interruptible(seconds):
             return False
         time.sleep(min(0.1, deadline - time.monotonic()))
     return not STOP_EVENT.is_set()
+
+
+def resolve_user_path(raw_path):
+    p = str(raw_path or "").strip().strip('"').strip("'")
+    if not p:
+        return ""
+    if p.lower().startswith("desktop\\") or p.lower().startswith("desktop/"):
+        p = os.path.join(os.path.expanduser("~"), "Desktop", p[8:])
+    return os.path.expandvars(os.path.expanduser(p))
 
 
 def extract_sheet_id(raw):
@@ -122,48 +193,65 @@ def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", se
     push_log(f"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})", "ok")
 
 
+def normalize_key_token(tok):
+    t = tok.strip().lower()
+    t = re.sub(r"\s*\(.*?\)\s*", "", t).strip()
+    if t in KEY_ALIASES:
+        return KEY_ALIASES[t]
+    return t
+
+
 def press_combo_or_key(detail, qty):
-    d = detail.lower()
-    hotkey_map = [
-        ("ctrl + shift + f7", ("ctrl", "shift", "f7")),
-        ("ctrl+shift+f7", ("ctrl", "shift", "f7")),
-        ("ctrl + space", ("ctrl", "space")),
-        ("ctrl + f9", ("ctrl", "f9")),
-        ("shift + f5", ("shift", "f5")),
-        ("alt + f4", ("alt", "f4")),
-        ("ctrl + a", ("ctrl", "a")),
-        ("ctrl + c", ("ctrl", "c")),
-        ("ctrl + v", ("ctrl", "v")),
-    ]
-    for pattern, keys in hotkey_map:
-        if pattern in d:
+    raw = re.sub(r"\([^)]*\)", "", str(detail or "")).strip()
+    raw_lower = raw.lower()
+    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...
+    if "+" in raw_lower:
+        parts = [normalize_key_token(p) for p in raw_lower.split("+") if p.strip()]
+        if parts:
             for _ in range(qty):
                 if STOP_EVENT.is_set():
                     return
-                pyautogui.hotkey(*keys)
+                pyautogui.hotkey(*parts)
             return
 
-    single_map = [
-        ("tab", "tab"),
-        ("enter", "enter"),
-        ("esc", "esc"),
-        ("↓", "down"),
-        ("down", "down"),
-        ("↑", "up"),
-        ("up", "up"),
-        ("→", "right"),
-        ("right", "right"),
-        ("←", "left"),
-        ("left", "left"),
-        ("f8", "f8"),
-    ]
-    for pattern, key in single_map:
-        if pattern in d:
+    for k, v in KEY_ALIASES.items():
+        if k in raw_lower:
             for _ in range(qty):
                 if STOP_EVENT.is_set():
                     return
-                pyautogui.press(key)
+                pyautogui.press(v)
             return
+
+    m_fn = re.search(r"\b(f1[0-2]|f[1-9])\b", raw_lower)
+    key_name = m_fn.group(1) if m_fn else raw_lower
+    if key_name:
+        for _ in range(qty):
+            if STOP_EVENT.is_set():
+                return
+            pyautogui.press(key_name)
+
+
+def open_app_target(target_raw):
+    t = str(target_raw or "").strip()
+    low = t.lower()
+    resolved = APP_ALIASES.get(low, "")
+    if not resolved:
+        for alias, exe_path in APP_ALIASES.items():
+            if alias in low:
+                resolved = exe_path
+                break
+    target = resolve_user_path(resolved or t)
+    if resolved and resolved.endswith(".exe") and os.path.isabs(resolved) and not os.path.exists(resolved):
+        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)
+        os.startfile(os.path.basename(resolved))
+        return
+    try:
+        if os.path.exists(target):
+            os.startfile(target)
+        else:
+            subprocess.Popen([target])
+    except OSError:
+        os.startfile(target)
 
 
 def run_steps(payload):
@@ -172,7 +260,7 @@ def run_steps(payload):
     user = str(payload.get("user") or "").strip()
     password = str(payload.get("pass") or "")
     list1 = str(payload.get("list1") or "")
-    excel_path = str(payload.get("excelPath") or r"D:\SAP\TEST.xlsx")
+    excel_path = resolve_user_path(payload.get("excelPath") or r"D:\SAP\TEST.xlsx")
     ggs_url = str(payload.get("ggsWebAppUrl") or "").strip()
     ggs_id = str(payload.get("ggsSheetId") or "").strip()
     ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
@@ -184,7 +272,7 @@ def run_steps(payload):
         WORKER_STATE["total_steps"] = len(steps)
         WORKER_STATE["last_error"] = ""
 
-    push_log(f"Bắt đầu thực thi {len(steps)} bước...", "ok")
+    push_log(f"Bắt đầu thực thi {len(steps)} bước trên Windows...", "ok")
     try:
         for idx, step in enumerate(steps, start=1):
             if STOP_EVENT.is_set():
@@ -195,15 +283,16 @@ def run_steps(payload):
 
             stype = step.get("type", "")
             detail = str(step.get("detail", ""))
+            value = str(step.get("value", ""))
             qty = max(1, int(step.get("qty") or 1))
-            sec = parse_delay_sec(step.get("delay"), 1.0)
+            sec = parse_delay_sec(step.get("delay"), 0.8)
             push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})")
 
             if stype == "Đăng nhập":
                 if os.path.exists(sap_path):
                     subprocess.Popen([sap_path])
                 else:
-                    push_log(f"Cảnh báo: không tìm thấy {sap_path}, vẫn tiếp tục nếu SAP đang mở.", "warn")
+                    push_log(f"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.", "warn")
                 if not sleep_interruptible(sec):
                     break
                 if user:
@@ -214,31 +303,72 @@ def run_steps(payload):
                     pyperclip.copy(password)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("enter")
-            elif stype in ("Chọn phím", "Phím"):
-                press_combo_or_key(detail, qty)
+            elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
+                press_combo_or_key(value or detail, qty)
+            elif stype in ("Mở ứng dụng", "open_app"):
+                open_app_target(value or detail)
+            elif stype in ("Mở trang web", "open_url"):
+                url = (value or detail).strip()
+                if not re.match(r"^https?://", url, re.I):
+                    url = "https://" + url
+                webbrowser.open(url)
+            elif stype in ("Mở file / thư mục", "open_path"):
+                target = resolve_user_path(value or detail)
+                if not os.path.exists(target):
+                    raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
+                os.startfile(target)
+            elif stype in ("Gõ văn bản", "type_text"):
+                txt = value if value != "" else detail
+                for _ in range(qty):
+                    if STOP_EVENT.is_set():
+                        break
+                    pyperclip.copy(txt)
+                    pyautogui.hotkey("ctrl", "v")
+            elif stype in ("Sao chép Clipboard", "copy_text"):
+                pyperclip.copy(value if value != "" else detail)
+            elif stype in ("Chụp màn hình", "screenshot"):
+                out_img = resolve_user_path(value or detail)
+                if not out_img or not re.search(r"\.(png|jpg|jpeg)$", out_img, re.I):
+                    fname = f"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png"
+                    out_img = os.path.join(os.path.expanduser("~"), "Desktop", fname)
+                os.makedirs(os.path.dirname(out_img), exist_ok=True)
+                pyautogui.screenshot(out_img)
+                push_log(f"Đã lưu ảnh chụp màn hình: {out_img}", "ok")
+            elif stype in ("Chạy lệnh Windows", "run_cmd"):
+                cmd_str = (value or detail).strip()
+                proc = subprocess.run(["cmd.exe", "/c", cmd_str], capture_output=True, text=True, timeout=30)
+                out_txt = (proc.stdout or proc.stderr or "").strip()
+                if out_txt:
+                    push_log(f"CMD output: {out_txt[:300]}", "ok" if proc.returncode == 0 else "warn")
             elif stype == "Dán List":
                 pyperclip.copy(list1)
                 pyautogui.hotkey("ctrl", "v")
-            elif stype in ("Rê / Click chuột", "Click / Tọa độ"):
-                m = re.search(r"(\d+)\s*,\s*(\d+)", detail)
-                x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)
-                if "rê chuột" in detail.lower():
-                    pyautogui.moveTo(x, y, duration=0.2)
-                elif "đúp" in detail.lower():
-                    pyautogui.doubleClick(x, y)
+            elif stype in ("Rê / Click chuột", "Click / Tọa độ", "mouse"):
+                target_txt = value or detail
+                if "cuộn xuống" in target_txt.lower() or "scroll down" in target_txt.lower():
+                    pyautogui.scroll(-400 * qty)
+                elif "cuộn lên" in target_txt.lower() or "scroll up" in target_txt.lower():
+                    pyautogui.scroll(400 * qty)
                 else:
-                    pyautogui.click(x, y)
-            elif stype == "Chờ màn hình":
+                    m = re.search(r"(\d+)\s*,\s*(\d+)", target_txt)
+                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)
+                    if "rê chuột" in target_txt.lower():
+                        pyautogui.moveTo(x, y, duration=0.2)
+                    elif "phải" in target_txt.lower():
+                        pyautogui.rightClick(x, y)
+                    elif "đúp" in target_txt.lower():
+                        pyautogui.doubleClick(x, y)
+                    else:
+                        pyautogui.click(x, y)
+            elif stype in ("Chờ màn hình", "wait"):
                 pass
             elif stype == "Xuất Excel":
                 pyautogui.hotkey("ctrl", "shift", "f7")
                 if not sleep_interruptible(1.0):
                     break
                 m_path = re.search(r"([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)", detail)
-                target_path = m_path.group(1) if m_path else excel_path
-                if target_path.lower().startswith("desktop\\"):
-                    target_path = os.path.join(os.path.expanduser("~"), target_path)
-                if payload.get("deleteOldBeforeExport") and os.path.exists(target_path):
+                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
+                if payload.get("deleteOldBeforeExport") and target_path and os.path.exists(target_path):
                     try:
                         os.remove(target_path)
                     except OSError:
@@ -247,11 +377,11 @@ def run_steps(payload):
                 pyautogui.hotkey("ctrl", "v")
                 pyautogui.press("enter")
             elif stype == "Up Google Sheets":
-                m_path = re.search(r"([A-Za-z]:\\[^\s]+)", detail)
-                src_excel = m_path.group(1) if m_path else excel_path
+                m_path = re.search(r"([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)", detail)
+                src_excel = resolve_user_path(m_path.group(1) if m_path else excel_path)
                 upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, secret=ggs_secret)
             else:
-                text = detail.split("→")[0].strip()
+                text = (value or detail).split("→")[0].strip()
                 pyperclip.copy(text)
                 pyautogui.hotkey("ctrl", "v")
 
@@ -259,7 +389,7 @@ def run_steps(payload):
                 push_log("Đã dừng giữa bước chờ.", "warn")
                 break
         else:
-            push_log("Hoàn tất toàn bộ chu trình trên Windows!", "ok")
+            push_log("Hoàn tất toàn bộ tác vụ trên Windows!", "ok")
     except Exception as exc:
         push_log(f"Lỗi thực thi: {exc}", "error")
     finally:
