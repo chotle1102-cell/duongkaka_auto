@@ -328,95 +328,24 @@
         <!-- Workflow Queue + Live Trace -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
           <div class="lg:col-span-7 flex flex-col gap-gutter-md" id="workflow-cards-col">
-            <!-- Workflow 1 -->
-            <article data-wf-card="1" data-job-key="zwms" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-              <div class="flex items-start justify-between gap-gutter-md">
-                <div class="flex flex-col gap-gutter-xs">
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#01</span>
-                    <h2 class="font-headline text-title-lg text-light-on-surface">ZWMS</h2>
-                    <span id="wf-status-1" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
-                  </div>
-                  <p class="font-body text-body-sm text-light-on-surface-variant">
-                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">TK ZWMS (zwmstk)</span> · Job: <span class="font-semibold text-light-on-surface">Tồn kho ZWMS</span>
-                  </p>
-                </div>
-                <div class="flex items-center gap-gutter-sm">
-                  <button type="button" data-run-wf="1" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
-                    <span>Chạy luồng</span>
-                  </button>
-                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="1" aria-label="Bật luồng ZWMS" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
-                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
-                  </button>
-                </div>
+            <!-- Live Daily Scheduler Status Strip -->
+            <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant px-gutter-md py-gutter-sm flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs min-w-0">
+                <span class="material-symbols-outlined text-[18px] text-light-primary" aria-hidden="true">schedule</span>
+                <span id="dashboard-schedule-summary" class="font-body text-body-sm text-light-on-surface truncate">Chưa bật lịch chạy tự động nào.</span>
               </div>
-              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Vùng đệm</span><span class="font-mono text-mono-sm text-light-on-surface">Vùng đệm 1 (TBS)</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">File xuất Excel</span><span class="font-mono text-mono-sm text-light-on-surface truncate">D:\SAP\TEST.xlsx</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Sau khi xong</span><span class="font-mono text-mono-sm text-light-on-surface">Mở phiên mới (new)</span></div>
+              <div class="flex items-center gap-gutter-sm shrink-0">
+                <span id="dashboard-live-clock" class="font-mono text-mono-sm text-light-primary tabular-nums">--:--:--</span>
+                <button type="button" data-jump-tab="jobs" class="px-gutter-sm py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">+ Tạo / Hẹn giờ Job</button>
               </div>
-            </article>
+            </div>
 
-            <!-- Workflow 2 -->
-            <article data-wf-card="2" data-job-key="mb52" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-              <div class="flex items-start justify-between gap-gutter-md">
-                <div class="flex flex-col gap-gutter-xs">
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#02</span>
-                    <h2 class="font-headline text-title-lg text-light-on-surface">SAP chuẩn + MB52</h2>
-                    <span id="wf-status-2" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
-                  </div>
-                  <p class="font-body text-body-sm text-light-on-surface-variant">
-                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">SAP chuẩn (sap)</span> · Job: <span class="font-semibold text-light-on-surface">MB52</span>
-                  </p>
-                </div>
-                <div class="flex items-center gap-gutter-sm">
-                  <button type="button" data-run-wf="2" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
-                    <span>Chạy luồng</span>
-                  </button>
-                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="2" aria-label="Bật luồng SAP chuẩn + MB52" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
-                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
-                  </button>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Mã kho / Plant</span><span class="font-mono text-mono-sm text-light-on-surface">1300 / z001 / 1001</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">File xuất Excel</span><span class="font-mono text-mono-sm text-light-on-surface truncate">D:\SAP\VIP.xlsx</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Sau khi xong</span><span class="font-mono text-mono-sm text-light-on-surface">Đóng &amp; Thoát tool</span></div>
-              </div>
-            </article>
+            <!-- Dynamic Workflow Cards (auto-rendered from ALL Jobs pinned to dashboard) -->
+            <div id="workflow-cards-dynamic" class="flex flex-col gap-gutter-md"></div>
 
-            <!-- Workflow 3 -->
-            <article data-wf-card="3" data-job-key="zmb52_dk" class="rounded-md bg-light-surface-container-lowest border border-light-primary p-gutter-lg flex flex-col gap-gutter-md">
-              <div class="flex items-start justify-between gap-gutter-md">
-                <div class="flex flex-col gap-gutter-xs">
-                  <div class="flex items-center gap-gutter-sm">
-                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#03</span>
-                    <h2 class="font-headline text-title-lg text-light-on-surface truncate">ZMB52 — dươngkaka</h2>
-                    <span id="wf-status-3" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
-                  </div>
-                  <p class="font-body text-body-sm text-light-on-surface-variant">
-                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">SAP chuẩn (sap)</span> · T-Code: <span class="font-semibold text-light-on-surface">ZMB52</span>
-                  </p>
-                </div>
-                <div class="flex items-center gap-gutter-sm">
-                  <button type="button" data-run-wf="3" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
-                    <span>Chạy mẫu này</span>
-                  </button>
-                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="3" aria-label="Bật luồng ZMB52 dươngkaka" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
-                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
-                  </button>
-                </div>
-              </div>
-              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Layout SAP</span><span class="font-mono text-mono-sm text-light-on-surface">/dươngkaka</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Xuất ra Desktop</span><span class="font-mono text-mono-sm text-light-on-surface truncate">Desktop\ZMB52_duongkaka.xlsx</span></div>
-                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Phím thực thi</span><span class="font-mono text-mono-sm text-light-on-surface">F8 → Ctrl+Shift+F7</span></div>
-              </div>
-            </article>
+            <div class="font-body text-[12px] text-light-on-surface-variant px-1">
+              Mẹo lịch chạy: giữ tab trình duyệt này mở &amp; Agent Online để tự kích hoạt đúng giờ mỗi ngày (không chạy lặp lại trong cùng 1 phút).
+            </div>
 
             <!-- Summary Strip -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
@@ -742,7 +671,23 @@
 
             <!-- 2. Step Builder & Palette -->
             <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
-              <span class="font-title text-title-md text-light-primary font-semibold">2. Mô tả chọn phím, thao tác &amp; Up Google Sheets</span>
+              <span class="font-title text-title-md text-light-primary font-semibold">2. Thiết lập các bước auto (gõ mô tả 1 dòng hoặc chọn nút nhanh)</span>
+              <div class="p-gutter-sm rounded bg-light-surface-container-lowest border border-dashed border-light-primary flex flex-col gap-gutter-xs">
+                <div class="flex flex-wrap items-center justify-between gap-1">
+                  <span class="font-label text-label-sm text-light-primary">Gõ nhanh cả quy trình bằng tiếng Việt (tự tách thành từng bước, mật khẩu không lưu vào bước)</span>
+                  <div class="flex flex-wrap items-center gap-1">
+                    <button type="button" id="btn-job-quick-login-sap" class="px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm">+ Đăng nhập SAP</button>
+                    <button type="button" id="btn-job-quick-login-zwms" class="px-gutter-sm py-0.5 rounded bg-success-container text-on-success-container hover:opacity-90 font-label text-label-sm">+ Đăng nhập ZWMS</button>
+                    <button type="button" id="btn-job-quick-export" class="px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">+ Xuất Excel</button>
+                    <button type="button" id="btn-job-quick-ggs" class="px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">+ Up GGS</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <input id="job-quick-flow-input" type="text" placeholder="vd: đăng nhập sap, đăng nhập zwms, gõ zmb51, enter, ctrl+f9, gõ /layout, f8, chờ 10s, xuất excel D:\SAP\ZMB51.xlsx, up ggs" class="flex-1 min-w-[240px] rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
+                  <button type="button" id="btn-job-flow-append" class="px-gutter-sm py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">+ Nối vào cuối</button>
+                  <button type="button" id="btn-job-flow-replace" class="px-gutter-sm py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">Thay toàn bộ</button>
+                </div>
+              </div>
               <div class="grid grid-cols-12 gap-gutter-sm items-end">
                 <label class="col-span-12 md:col-span-3 flex flex-col gap-1">
                   <span class="font-label text-label-sm text-light-on-surface-variant">Hành động</span>
@@ -834,6 +779,48 @@
             </div>
 
             <div id="job-steps-list" class="flex flex-col gap-gutter-xs"></div>
+
+            <!-- 3. Đưa sang Bảng chạy luồng & Hẹn giờ chạy mỗi ngày -->
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-primary flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-md text-light-primary font-semibold">3. Đưa sang Bảng chạy luồng &amp; Hẹn giờ chạy mỗi ngày</span>
+                <button id="btn-save-send-dashboard" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">send</span>
+                  <span>Lưu &amp; Đưa sang Bảng chạy luồng</span>
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center">
+                <label class="md:col-span-4 inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input id="job-on-dashboard" type="checkbox" checked class="w-4 h-4 accent-light-primary rounded">
+                  <span class="font-body text-body-sm text-light-on-surface">Hiện trên <strong>Bảng chạy luồng</strong></span>
+                </label>
+                <label class="md:col-span-4 inline-flex items-center gap-gutter-xs cursor-pointer">
+                  <input id="job-sched-enabled" type="checkbox" class="w-4 h-4 accent-light-primary rounded">
+                  <span class="font-body text-body-sm text-light-on-surface"><strong>Hẹn giờ tự chạy</strong> mỗi ngày</span>
+                </label>
+                <label class="md:col-span-4 flex items-center gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant shrink-0">Giờ chạy:</span>
+                  <input id="job-sched-time" type="time" value="08:00" class="flex-1 rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface tabular-nums">
+                </label>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-1 border-t border-light-outline-variant">
+                <div class="flex flex-wrap items-center gap-1" id="job-sched-days" role="group" aria-label="Chọn ngày chạy trong tuần">
+                  <span class="font-label text-label-sm text-light-on-surface-variant mr-1">Ngày:</span>
+                  <button type="button" data-sched-day="1" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T2</button>
+                  <button type="button" data-sched-day="2" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T3</button>
+                  <button type="button" data-sched-day="3" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T4</button>
+                  <button type="button" data-sched-day="4" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T5</button>
+                  <button type="button" data-sched-day="5" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T6</button>
+                  <button type="button" data-sched-day="6" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">T7</button>
+                  <button type="button" data-sched-day="0" class="sched-day-btn px-2 py-0.5 rounded border font-label text-[12px]">CN</button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <button type="button" id="btn-sched-weekdays" class="px-2 py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-[11px]">T2–T6</button>
+                  <button type="button" id="btn-sched-everyday" class="px-2 py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-[11px]">Mỗi ngày</button>
+                </div>
+              </div>
+              <span id="job-sched-preview" class="font-mono text-[12px] text-light-on-surface-variant">Chưa bật lịch chạy tự động cho Job này.</span>
+            </div>
           </div>
         </div>
       </section>
@@ -1386,6 +1373,25 @@
         return txt.includes('zwms') || txt.includes('tbs') ? 'zwms' : 'sap';
       }
 
+      function ensureJobMeta(job, key) {
+        if (!job) return;
+        if (!job.mode) job.mode = inferJobMode(job, key);
+        if (typeof job.onDashboard !== 'boolean') job.onDashboard = true;
+        if (typeof job.enabledOnDashboard !== 'boolean') {
+          const legacyIdx = key === 'zwms' ? '1' : (key === 'mb52' ? '2' : (key === 'zmb52_dk' ? '3' : ''));
+          job.enabledOnDashboard = legacyIdx && state.wfEnabled && typeof state.wfEnabled[legacyIdx] === 'boolean'
+            ? state.wfEnabled[legacyIdx]
+            : true;
+        }
+        const s = job.schedule || {};
+        job.schedule = {
+          enabled: !!s.enabled,
+          time: /^\d{2}:\d{2}$/.test(String(s.time || '')) ? String(s.time) : '08:00',
+          days: Array.isArray(s.days) && s.days.length ? s.days.map(Number).filter((d) => d >= 0 && d <= 6) : [1, 2, 3, 4, 5],
+          lastRunKey: String(s.lastRunKey || '')
+        };
+      }
+
       function ensureLoginProfiles() {
         const defs = createDefaultLoginProfiles(state);
         state.loginProfiles = {
@@ -1396,7 +1402,7 @@
         delete state.loginProfiles.sap.pass;
         delete state.loginProfiles.zwms.pass;
         Object.keys(state.jobs || {}).forEach((k) => {
-          if (!state.jobs[k].mode) state.jobs[k].mode = inferJobMode(state.jobs[k], k);
+          ensureJobMeta(state.jobs[k], k);
         });
       }
 
@@ -1478,24 +1484,119 @@
         }
       }
 
+      const DAY_LABELS = { 0: 'CN', 1: 'T2', 2: 'T3', 3: 'T4', 4: 'T5', 5: 'T6', 6: 'T7' };
+
+      function formatScheduleDays(days) {
+        const arr = Array.from(new Set((days || []).map(Number))).sort((a, b) => ((a || 7) - (b || 7)));
+        if (arr.length === 7) return 'Mỗi ngày';
+        if (arr.length === 5 && arr.join(',') === '1,2,3,4,5') return 'T2–T6';
+        return arr.map((d) => DAY_LABELS[d] || d).join(', ') || 'Chưa chọn ngày';
+      }
+
+      function formatScheduleSummary(sched) {
+        if (!sched || !sched.enabled) return 'Chưa hẹn giờ';
+        return `${sched.time || '08:00'} · ${formatScheduleDays(sched.days)}`;
+      }
+
+      function detectJobLoginBadge(job, key) {
+        const loginSteps = (job.steps || []).filter((s) => s.type === 'Đăng nhập');
+        const hasSap = loginSteps.some((s) => (s.mode || '').toLowerCase() === 'sap');
+        const hasZwms = loginSteps.some((s) => (s.mode || '').toLowerCase() === 'zwms');
+        if (hasSap && hasZwms) return { text: 'SAP → ZWMS', cls: 'bg-light-primary text-light-on-primary' };
+        const m = inferJobMode(job, key);
+        return m === 'zwms'
+          ? { text: 'ZWMS riêng', cls: 'bg-success-container text-on-success-container' }
+          : { text: 'SAP chuẩn', cls: 'bg-light-surface-container text-light-primary' };
+      }
+
+      function renderDashboardWorkflowCards() {
+        const wrap = document.getElementById('workflow-cards-dynamic');
+        if (!wrap) return;
+        ensureLoginProfiles();
+        const pinnedKeys = Object.keys(state.jobs).filter((k) => state.jobs[k] && state.jobs[k].onDashboard !== false);
+        if (!pinnedKeys.length) {
+          wrap.innerHTML = `<div class="rounded-md bg-light-surface-container-lowest border border-dashed border-light-outline-variant p-gutter-lg text-center font-body text-body-sm text-light-on-surface-variant">Chưa có Job nào trên Bảng chạy luồng. Vào tab <strong>Job &amp; Bước thao tác</strong> → bấm <strong>Lưu &amp; Đưa sang Bảng chạy luồng</strong>!</div>`;
+          return;
+        }
+        wrap.innerHTML = pinnedKeys.map((k, idx) => {
+          const j = state.jobs[k];
+          ensureJobMeta(j, k);
+          const on = !!j.enabledOnDashboard;
+          const badge = detectJobLoginBadge(j, k);
+          const m = inferJobMode(j, k);
+          const prof = state.loginProfiles[m] || state.loginProfiles.sap;
+          const excelOut = getJobExcelPath(k);
+          const schedTxt = formatScheduleSummary(j.schedule);
+          const schedOn = !!(j.schedule && j.schedule.enabled);
+          const borderCls = schedOn ? 'border-light-primary' : 'border-light-outline-variant';
+          return `
+            <article data-wf-job-card="${escapeHtml(k)}" class="rounded-md bg-light-surface-container-lowest border ${borderCls} p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs min-w-0">
+                  <div class="flex flex-wrap items-center gap-gutter-xs">
+                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#${String(idx + 1).padStart(2, '0')}</span>
+                    <h2 class="font-headline text-title-lg text-light-on-surface truncate">${escapeHtml(j.label || j.title)}</h2>
+                    <span class="px-gutter-sm py-0.5 rounded-full text-[11px] font-label ${badge.cls}">${escapeHtml(badge.text)}</span>
+                    <span class="inline-flex items-center px-gutter-sm py-0.5 rounded-full font-label text-label-sm ${on ? 'bg-success-container text-on-success-container' : 'bg-light-surface-container text-light-on-surface-variant'}">${on ? 'Bật' : 'Tắt'}</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">
+                    User: <span class="font-mono text-mono-sm text-light-on-surface">${escapeHtml(prof.user || '')}</span> · ${j.steps.length} bước · Lịch: <span class="font-mono text-mono-sm ${schedOn ? 'text-light-primary font-semibold' : 'text-light-on-surface-variant'}">${escapeHtml(schedTxt)}</span>
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs shrink-0">
+                  <button type="button" data-run-job-card="${escapeHtml(k)}" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                    <span>Chạy luồng</span>
+                  </button>
+                  <button type="button" data-edit-job-card="${escapeHtml(k)}" class="px-gutter-sm py-gutter-xs rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface transition-colors" title="Sửa bước hoặc hẹn giờ chạy">Sửa / Hẹn giờ</button>
+                  <button type="button" data-hide-job-card="${escapeHtml(k)}" class="p-1.5 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-error" title="Ẩn khỏi Bảng chạy luồng (không xóa Job)">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">visibility_off</span>
+                  </button>
+                  <button type="button" role="switch" aria-checked="${on}" data-wf-toggle-job="${escapeHtml(k)}" aria-label="Bật luồng ${escapeHtml(j.label || k)}" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent ${on ? 'bg-light-primary' : 'bg-light-outline-variant'} transition-colors">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow ${on ? 'translate-x-5' : 'translate-x-0'} transition"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Hệ thống</span><span class="font-mono text-mono-sm text-light-on-surface truncate">${escapeHtml(prof.connection || badge.text)}</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">File xuất Excel</span><span class="font-mono text-mono-sm text-light-on-surface truncate" title="${escapeHtml(excelOut)}">${escapeHtml(excelOut)}</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Lịch chạy tự động</span><span class="font-mono text-mono-sm ${schedOn ? 'text-light-primary' : 'text-light-on-surface-variant'}">${schedOn ? '⏰ ' + escapeHtml(schedTxt) : 'Thủ công'}</span></div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
       function syncWorkflowStatusUI() {
-        let enabledCount = 0;
-        ['1', '2', '3'].forEach((id) => {
-          const on = !!state.wfEnabled[id];
-          if (on) enabledCount++;
-          const btn = document.querySelector(`[data-wf-toggle="${id}"]`);
-          const badge = document.getElementById(`wf-status-${id}`);
-          if (btn) setSwitchVisual(btn, on);
-          if (badge) {
-            badge.textContent = on ? 'Bật' : 'Tắt';
-            badge.className = on
-              ? 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm'
-              : 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm';
+        ensureLoginProfiles();
+        renderDashboardWorkflowCards();
+        const pinnedKeys = Object.keys(state.jobs).filter((k) => state.jobs[k] && state.jobs[k].onDashboard !== false);
+        const enabledKeys = pinnedKeys.filter((k) => state.jobs[k].enabledOnDashboard !== false);
+        const schedKeys = pinnedKeys.filter((k) => state.jobs[k].schedule && state.jobs[k].schedule.enabled);
+        // Giữ tương thích state.wfEnabled cũ
+        state.wfEnabled['1'] = !!(state.jobs.zwms && state.jobs.zwms.enabledOnDashboard);
+        state.wfEnabled['2'] = !!(state.jobs.mb52 && state.jobs.mb52.enabledOnDashboard);
+        state.wfEnabled['3'] = !!(state.jobs.zmb52_dk && state.jobs.zmb52_dk.enabledOnDashboard);
+
+        const navCnt = document.getElementById('nav-workflow-count');
+        if (navCnt) navCnt.textContent = String(enabledKeys.length);
+        const readySum = document.getElementById('wf-ready-summary');
+        if (readySum) readySum.textContent = `${enabledKeys.length}/${pinnedKeys.length} luồng sẵn sàng chạy tuần tự`;
+        const runAllLbl = document.getElementById('btn-run-all-label');
+        if (runAllLbl) runAllLbl.textContent = `Chạy tất cả (${enabledKeys.length} luồng)`;
+        const schedSum = document.getElementById('dashboard-schedule-summary');
+        if (schedSum) {
+          if (!schedKeys.length) {
+            schedSum.textContent = 'Chưa bật lịch chạy tự động nào.';
+          } else {
+            const listTxt = schedKeys
+              .map((k) => `${state.jobs[k].schedule.time} (${state.jobs[k].label || k})`)
+              .sort()
+              .slice(0, 3)
+              .join(', ');
+            schedSum.textContent = `Đang bật ${schedKeys.length} lịch tự động: ${listTxt}`;
           }
-        });
-        document.getElementById('nav-workflow-count').textContent = String(enabledCount);
-        document.getElementById('wf-ready-summary').textContent = `${enabledCount}/3 luồng sẵn sàng chạy tuần tự`;
-        document.getElementById('btn-run-all-label').textContent = `Chạy tất cả (${enabledCount} luồng)`;
+        }
 
         Object.keys(state.safety).forEach((k) => {
           const sBtn = document.querySelector(`[data-safety="${k}"]`);
@@ -1709,24 +1810,49 @@
         };
       }
 
-      document.querySelectorAll('[data-run-wf]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const wfId = btn.dataset.runWf;
-          const card = document.querySelector(`[data-wf-card="${wfId}"]`);
-          const jobKey = card ? card.dataset.jobKey : 'zwms';
-          const { labels, steps } = getJobRunData(jobKey);
-          const mode = inferJobMode(state.jobs[jobKey], jobKey);
-          const outPath = wfId === '2' ? 'D:\\SAP\\VIP.xlsx' : (wfId === '3' ? 'Desktop\\ZMB52_duongkaka.xlsx' : 'D:\\SAP\\TEST.xlsx');
-          startRun(labels, steps, outPath, mode);
+      const wfDynWrap = document.getElementById('workflow-cards-dynamic');
+      if (wfDynWrap) {
+        wfDynWrap.addEventListener('click', (e) => {
+          const runBtn = e.target.closest('[data-run-job-card]');
+          if (runBtn) {
+            const jobKey = runBtn.dataset.runJobCard;
+            const job = state.jobs[jobKey];
+            if (!job) return;
+            const { labels, steps } = getJobRunData(jobKey);
+            const mode = inferJobMode(job, jobKey);
+            startRun(labels, steps, getJobExcelPath(jobKey), mode);
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-job-card]');
+          if (editBtn) {
+            const jobKey = editBtn.dataset.editJobCard;
+            if (!state.jobs[jobKey]) return;
+            state.currentJobKey = jobKey;
+            refreshJobsUI();
+            if (typeof switchTab === 'function') switchTab('jobs');
+            return;
+          }
+          const hideBtn = e.target.closest('[data-hide-job-card]');
+          if (hideBtn) {
+            const jobKey = hideBtn.dataset.hideJobCard;
+            if (!state.jobs[jobKey]) return;
+            state.jobs[jobKey].onDashboard = false;
+            saveState();
+            syncWorkflowStatusUI();
+            if (typeof syncJobScheduleCardUI === 'function') syncJobScheduleCardUI();
+            appendLog(`Đã ẩn Job "${state.jobs[jobKey].label || jobKey}" khỏi Bảng chạy luồng (vẫn lưu trong tab Job).`, 'info');
+          }
         });
-      });
+      }
 
       document.getElementById('btn-run-all').addEventListener('click', () => {
+        ensureLoginProfiles();
         const labels = [], steps = [];
-        ['1', '2', '3'].forEach((id) => {
-          if (!state.wfEnabled[id]) return;
-          const card = document.querySelector(`[data-wf-card="${id}"]`);
-          const jobKey = card ? card.dataset.jobKey : 'zwms';
+        let firstMode = null;
+        Object.keys(state.jobs).forEach((jobKey) => {
+          const job = state.jobs[jobKey];
+          if (!job || job.onDashboard === false || job.enabledOnDashboard === false) return;
+          if (!firstMode) firstMode = inferJobMode(job, jobKey);
           const data = getJobRunData(jobKey);
           labels.push(...data.labels);
           steps.push(...data.steps);
@@ -1735,7 +1861,7 @@
           appendLog('Tất cả các luồng đang Tắt. Hãy bật ít nhất 1 luồng!', 'warn');
           return;
         }
-        startRun(labels, steps, 'D:\\SAP\\TEST.xlsx');
+        startRun(labels, steps, 'D:\\SAP\\TEST.xlsx', firstMode || 'zwms');
       });
 
       document.getElementById('btn-stop-all').addEventListener('click', async () => {
@@ -1777,6 +1903,16 @@
         const toggle = e.target.closest('.toggle-btn');
         if (!toggle) return;
         const next = toggle.getAttribute('aria-checked') !== 'true';
+        if (toggle.dataset.wfToggleJob) {
+          const jk = toggle.dataset.wfToggleJob;
+          if (state.jobs[jk]) {
+            state.jobs[jk].enabledOnDashboard = next;
+            saveState();
+            syncWorkflowStatusUI();
+            renderAutoItScript();
+          }
+          return;
+        }
         if (toggle.dataset.wfToggle) {
           state.wfEnabled[toggle.dataset.wfToggle] = next;
           syncWorkflowStatusUI();
@@ -1937,9 +2073,12 @@
       });
 
       function refreshJobsUI() {
+        ensureLoginProfiles();
         renderJobList();
         renderActiveJobSteps();
+        if (typeof syncJobScheduleCardUI === 'function') syncJobScheduleCardUI();
         saveState();
+        syncWorkflowStatusUI();
         renderAutoItScript();
       }
 
@@ -2819,6 +2958,226 @@ EndFunc`;
 
       document.getElementById('btn-apply-job-io').addEventListener('click', applyLoginProfileToCurrentJob);
 
+      // Step 2: Quick buttons (+ Đăng nhập SAP / ZWMS / Xuất Excel / Up GGS) & 1-line Vietnamese flow builder
+      function makeLoginStepForMode(m) {
+        ensureLoginProfiles();
+        const mode = m === 'zwms' ? 'zwms' : 'sap';
+        const prof = state.loginProfiles[mode];
+        const connNote = prof.connection ? ` · Conn: ${prof.connection}` : '';
+        const clientNote = prof.client ? ` · Client: ${prof.client}` : '';
+        const appLabel = /^https?:\/\//i.test(prof.exePath) ? prof.exePath : (prof.exePath.split('\\').pop() || 'saplogon.exe');
+        return {
+          type: 'Đăng nhập',
+          mode,
+          user: prof.user,
+          connection: prof.connection,
+          client: prof.client,
+          sapPath: prof.exePath,
+          detail: `Mở ${appLabel} & đăng nhập ${modeLabelText(mode)} · User: ${prof.user}${connNote}${clientNote}`,
+          qty: 1,
+          delay: '3 giây'
+        };
+      }
+
+      const quickLoginSapBtn = document.getElementById('btn-job-quick-login-sap');
+      if (quickLoginSapBtn) quickLoginSapBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        job.steps.push(makeLoginStepForMode('sap'));
+        refreshJobsUI();
+      });
+      const quickLoginZwmsBtn = document.getElementById('btn-job-quick-login-zwms');
+      if (quickLoginZwmsBtn) quickLoginZwmsBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        job.steps.push(makeLoginStepForMode('zwms'));
+        refreshJobsUI();
+      });
+      const quickExportBtn = document.getElementById('btn-job-quick-export');
+      if (quickExportBtn) quickExportBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        const outPath = getJobExcelPath(state.currentJobKey) || 'D:\\SAP\\TEST.xlsx';
+        job.steps.push({ type: 'Xuất Excel', detail: `Ctrl+Shift+F7 → ${outPath}`, value: outPath, qty: 1, delay: '2 giây' });
+        refreshJobsUI();
+      });
+      const quickGgsBtn = document.getElementById('btn-job-quick-ggs');
+      if (quickGgsBtn) quickGgsBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        const m = inferJobMode(job, state.currentJobKey);
+        const prof = state.loginProfiles[m];
+        const sid = extractSheetId(prof.ggsLink || state.ggsLink);
+        const tabNote = prof.ggsSheetName ? ` · Tab: ${prof.ggsSheetName}` : '';
+        job.steps.push({ type: 'Up Google Sheets', detail: `Gửi dữ liệu lên Google Sheets (${sid ? sid.slice(0, 12) + '...' : 'chưa có ID'}${tabNote}) · ${ggsModeLabelText(prof.ggsMode)}`, qty: 1, delay: '3 giây' });
+        refreshJobsUI();
+      });
+
+      function applyQuickFlowToJob(replaceAll) {
+        const inp = document.getElementById('job-quick-flow-input');
+        const job = state.jobs[state.currentJobKey];
+        if (!inp || !job) return;
+        const raw = inp.value.trim();
+        if (!raw) {
+          appendLog('Hãy nhập mô tả các bước trước (vd: đăng nhập sap, gõ zmb51, enter, ctrl+f9, f8, xuất excel, up ggs).', 'warn');
+          return;
+        }
+        const parsed = parseAdhocOffline(raw);
+        if (!parsed.length) return;
+        if (replaceAll && job.steps.length && !window.confirm(`Thay ${job.steps.length} bước hiện tại bằng ${parsed.length} bước vừa phân tích?`)) return;
+        if (replaceAll) job.steps = parsed;
+        else job.steps.push(...parsed);
+        // Nếu có cả SAP và ZWMS thì cập nhật phụ đề rõ ràng
+        const b = detectJobLoginBadge(job, state.currentJobKey);
+        job.sub = `${b.text} · ${job.steps.length} bước`;
+        inp.value = '';
+        syncJobLoginCardUI(activeJobMode);
+        refreshJobsUI();
+        appendLog(`Đã ${replaceAll ? 'thay thế' : 'nối thêm'} ${parsed.length} bước vào Job "${job.label || state.currentJobKey}" (mật khẩu chỉ giữ trên phiên hiện tại).`, 'ok');
+      }
+      const flowAppendBtn = document.getElementById('btn-job-flow-append');
+      if (flowAppendBtn) flowAppendBtn.addEventListener('click', () => applyQuickFlowToJob(false));
+      const flowReplaceBtn = document.getElementById('btn-job-flow-replace');
+      if (flowReplaceBtn) flowReplaceBtn.addEventListener('click', () => applyQuickFlowToJob(true));
+
+      // Step 3: Pin to Dashboard & Daily Scheduler
+      const jobOnDashEl = document.getElementById('job-on-dashboard');
+      const jobSchedEnEl = document.getElementById('job-sched-enabled');
+      const jobSchedTimeEl = document.getElementById('job-sched-time');
+      const jobSchedPrevEl = document.getElementById('job-sched-preview');
+
+      function syncJobScheduleCardUI() {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        ensureJobMeta(job, state.currentJobKey);
+        if (jobOnDashEl) jobOnDashEl.checked = job.onDashboard !== false;
+        if (jobSchedEnEl) jobSchedEnEl.checked = !!job.schedule.enabled;
+        if (jobSchedTimeEl) jobSchedTimeEl.value = job.schedule.time || '08:00';
+        const days = new Set(job.schedule.days || []);
+        document.querySelectorAll('.sched-day-btn').forEach((btn) => {
+          const d = Number(btn.dataset.schedDay);
+          const on = days.has(d);
+          btn.className = on
+            ? 'sched-day-btn px-2 py-0.5 rounded border border-light-primary bg-light-primary text-light-on-primary font-label text-[12px]'
+            : 'sched-day-btn px-2 py-0.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant font-label text-[12px]';
+          btn.setAttribute('aria-pressed', String(on));
+        });
+        if (jobSchedPrevEl) {
+          jobSchedPrevEl.textContent = job.schedule.enabled
+            ? `Sẽ tự chạy lúc ${formatScheduleSummary(job.schedule)} (khi tab trình duyệt đang mở & Agent Online).`
+            : 'Chưa bật lịch chạy tự động cho Job này.';
+        }
+      }
+
+      if (jobOnDashEl) jobOnDashEl.addEventListener('change', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        job.onDashboard = jobOnDashEl.checked;
+        saveState();
+        syncWorkflowStatusUI();
+      });
+      if (jobSchedEnEl) jobSchedEnEl.addEventListener('change', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        ensureJobMeta(job, state.currentJobKey);
+        job.schedule.enabled = jobSchedEnEl.checked;
+        if (jobSchedEnEl.checked) job.onDashboard = true;
+        saveState();
+        syncJobScheduleCardUI();
+        syncWorkflowStatusUI();
+      });
+      if (jobSchedTimeEl) jobSchedTimeEl.addEventListener('change', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        ensureJobMeta(job, state.currentJobKey);
+        job.schedule.time = jobSchedTimeEl.value || '08:00';
+        saveState();
+        syncJobScheduleCardUI();
+        syncWorkflowStatusUI();
+      });
+      document.querySelectorAll('.sched-day-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const job = state.jobs[state.currentJobKey];
+          if (!job) return;
+          ensureJobMeta(job, state.currentJobKey);
+          const d = Number(btn.dataset.schedDay);
+          const cur = new Set(job.schedule.days || []);
+          if (cur.has(d) && cur.size > 1) cur.delete(d);
+          else cur.add(d);
+          job.schedule.days = Array.from(cur);
+          saveState();
+          syncJobScheduleCardUI();
+          syncWorkflowStatusUI();
+        });
+      });
+      const wkBtn = document.getElementById('btn-sched-weekdays');
+      if (wkBtn) wkBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        ensureJobMeta(job, state.currentJobKey);
+        job.schedule.days = [1, 2, 3, 4, 5];
+        saveState();
+        syncJobScheduleCardUI();
+        syncWorkflowStatusUI();
+      });
+      const edBtn = document.getElementById('btn-sched-everyday');
+      if (edBtn) edBtn.addEventListener('click', () => {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        ensureJobMeta(job, state.currentJobKey);
+        job.schedule.days = [0, 1, 2, 3, 4, 5, 6];
+        saveState();
+        syncJobScheduleCardUI();
+        syncWorkflowStatusUI();
+      });
+
+      const sendDashBtn = document.getElementById('btn-save-send-dashboard');
+      if (sendDashBtn) {
+        sendDashBtn.addEventListener('click', () => {
+          persistJobLoginProfile();
+          const job = state.jobs[state.currentJobKey];
+          if (!job) return;
+          ensureJobMeta(job, state.currentJobKey);
+          job.onDashboard = true;
+          job.enabledOnDashboard = true;
+          if (jobSchedEnEl) job.schedule.enabled = jobSchedEnEl.checked;
+          if (jobSchedTimeEl) job.schedule.time = jobSchedTimeEl.value || '08:00';
+          saveState();
+          refreshJobsUI();
+          const schedNote = job.schedule.enabled ? ` · Hẹn giờ ${formatScheduleSummary(job.schedule)}` : '';
+          appendLog(`Đã lưu & đưa Job "${job.label || state.currentJobKey}" sang Bảng chạy luồng${schedNote}!`, 'ok');
+          if (typeof switchTab === 'function') switchTab('workflows');
+        });
+      }
+
+      // Live Clock & Daily Job Scheduler Engine
+      function checkJobSchedulesNow() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const ss = String(now.getSeconds()).padStart(2, '0');
+        const clockEl = document.getElementById('dashboard-live-clock');
+        if (clockEl) clockEl.textContent = `${hh}:${mm}:${ss}`;
+
+        const hhmm = `${hh}:${mm}`;
+        const day = now.getDay();
+        const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${hhmm}`;
+
+        Object.keys(state.jobs || {}).forEach((k) => {
+          const job = state.jobs[k];
+          if (!job || !job.schedule || !job.schedule.enabled) return;
+          if (job.schedule.time !== hhmm) return;
+          if (!Array.isArray(job.schedule.days) || !job.schedule.days.includes(day)) return;
+          if (job.schedule.lastRunKey === dateKey) return;
+          job.schedule.lastRunKey = dateKey;
+          saveState();
+          appendLog(`[Lịch tự động ${hhmm}] Bắt đầu chạy Job "${job.label || k}"!`, 'ok');
+          const { labels, steps } = getJobRunData(k);
+          const mode = inferJobMode(job, k);
+          startRun(labels, steps, getJobExcelPath(k), mode);
+        });
+      }
+
       // Setup auto mẫu theo chế độ SAP chuẩn hoặc ZWMS đang chọn
       const autoSetupBtn = document.getElementById('btn-auto-setup-job');
       if (autoSetupBtn) {
@@ -3374,6 +3733,46 @@ EndFunc`;
         const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
         let m;
 
+        // 0. Đăng nhập SAP chuẩn / ZWMS riêng (hỗ trợ "đăng nhập sap user X pas Y", "đăng nhập zwms user như sap")
+        // Bảo mật: mật khẩu chỉ nạp vào sessionPasswords trên bộ nhớ phiên, KHÔNG lưu vào bước/localStorage/Git
+        m = matchVN(raw, vnRe('^(?:dang\\s*nhap|login)\\s+(zwms|sap(?:\\s*chuan)?)(.*)$'));
+        if (m) {
+          const isZwms = m[1].toLowerCase().startsWith('zwms');
+          const mode = isZwms ? 'zwms' : 'sap';
+          const tailRaw = (m[2] || '').trim();
+          const tailFold = foldVN1to1(tailRaw);
+          ensureLoginProfiles();
+          let parsedUser = state.loginProfiles[mode].user || (isZwms ? 'zwmstk' : 'sap');
+          if (/user\s+(?:nhu|giong)\s+sap\b/.test(tailFold)) {
+            parsedUser = state.loginProfiles.sap.user || parsedUser;
+            if (isZwms && !sessionPasswords.zwms && sessionPasswords.sap) {
+              sessionPasswords.zwms = sessionPasswords.sap;
+            }
+          } else {
+            const um = matchVN(tailRaw, vnRe('\\b(?:user|tk|tai\\s*khoan)\\s+([^\\s,;]+)'));
+            if (um && um[1]) parsedUser = um[1];
+          }
+          const pm = matchVN(tailRaw, vnRe('\\b(?:pass(?:word)?|pas|mk|mat\\s*khau)\\s+([^\\s,;]+)'));
+          if (pm && pm[1] && typeof sessionPasswords === 'object') {
+            sessionPasswords[mode] = pm[1];
+          }
+          state.loginProfiles[mode].user = parsedUser;
+          const prof = state.loginProfiles[mode];
+          const connNote = prof.connection ? ` · Conn: ${prof.connection}` : '';
+          const pwNote = (pm && pm[1]) ? ' (đã nạp MK vào phiên)' : '';
+          return {
+            type: 'Đăng nhập',
+            mode,
+            user: parsedUser,
+            connection: prof.connection || '',
+            client: prof.client || '',
+            sapPath: prof.exePath || DEFAULT_SAP_PATH,
+            detail: `Đăng nhập ${isZwms ? 'ZWMS riêng' : 'SAP chuẩn'} · User: ${parsedUser}${connNote}${pwNote}`,
+            qty: 1,
+            delay: '3 giây'
+          };
+        }
+
         // 1. Chờ / Đợi N giây, ms hoặc phút
         m = f.match(/^(?:cho|doi|ngung|nghi|wait)\s+([\d.,]+)\s*(giay|s|sec|ms|phut|m)?$/);
         if (m) {
@@ -3602,6 +4001,13 @@ EndFunc`;
           return { type: 'Sao chép Clipboard', detail: txt, value: txt, qty: 1, delay: '0.4 giây' };
         }
 
+        // 17b. Xử lý "gõ enter", "gõ tab", "gõ f8", "gõ ctrl+f9" → Chọn phím
+        m = matchVN(raw, vnRe('^(?:go|nhap|bam|nhan)\\s+(enter|tab|esc|escape|space|delete|backspace|home|end|pgup|pgdn|f1[0-2]|f[1-9]|(?:ctrl|alt|shift|win)\\s*\\+\\s*[a-z0-9]+)$'));
+        if (m) {
+          const kp = m[1].replace(/\s*\+\s*/g, '+');
+          return { type: 'Chọn phím', detail: kp, value: kp, qty: 1, delay: '0.5 giây' };
+        }
+
         // 18. Gõ / Nhập / Viết / Điền văn bản
         m = matchVN(raw, vnRe('^(?:go|nhap|viet|dien|type|paste)\\s+(?:chu|van\\s*ban|noi\\s*dung|dong|ma)?\\s*["“]?(.+?)["”]?$'));
         if (m) {
@@ -3615,7 +4021,7 @@ EndFunc`;
       // Cắt các mệnh đề nói liền (hỗ trợ tiếng Việt có dấu & không dấu) mà không phá vỡ cấu trúc "tại A1 gõ ..."
       function splitImplicitVN(cleanPart) {
         const folded = foldVN1to1(cleanPart);
-        const startRe = /\s+(?=(?:cho|doi|ngung|nghi)\s+[\d.,]|(?:nhan|bam|am|an)\s+(?:ctrl|alt|shift|win|enter|tab|esc|space|delete|backspace|home|end|f\d{1,2}|mui ten|len|xuong|trai|phai)|(?:tai|o|vao)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s+(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:o|cell)\s+[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s*(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:go|nhap|viet|dien)\s+(?:chu|van ban|noi dung|ma|(?:o|cell)\s+[a-z]{1,3}\d|__qt_|\S)|(?:vao|truy cap)\s+(?:web|trang web|link|https?:|[a-z0-9-]+\.[a-z]{2,}|[a-z]:\\|sheet\s)|(?:mo|bat|khoi dong|tao)\s+(?:sap|notepad|ghi chu|excel|file\s+excel|word|chrome|edge|calc|calculator|may tinh|paint|explorer|cmd|powershell|thu muc|file|bang tinh|web|trang web|link|sheet\s|[a-z]:\\|__qt_)|(?:doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename)\s+(?:sheet|trang\s*tinh|tab)|(?:tao|them|xoa|bo|chon|chuyen(?:\s+sang)?|nhan\s*ban|copy|sao\s*chep)\s+(?:sheet|trang\s*tinh|tab)|ghi\s+(?:gia\s*tri\s*)?(?:o|cell)\s+[a-z]{1,3}\d|ghi\s+(?:gia\s*tri\s*)?(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|(?:xoa|clear)\s+(?:o|cell)\s+[a-z]{1,3}\d|(?:xoa|clear)\s+(?:het\s+|toan\s*bo\s+)?(?:noi\s*dung|du\s*lieu)\s+(?:sheet|trang\s*tinh)|(?:can|canh|tu\s*gian)\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|autofit\b|luu\s+(?:file|excel|lai|bang\s*tinh)\b|(?:dong|tat|thoat)\s+(?:file|excel|cua\s*so|ung\s*dung)|chup\s*(?:anh\s*)?man hinh|cuon\s*(?:chuot\s*)?(?:len|xuong)|(?:click|nhap|re chuot|di chuot)\s*(?:trai|phai|dup|tai|vao|o|\d)|sao chep\s+|dan list|xuat\s*(?:file\s*)?excel|(?:up|day|dong bo)\s*(?:len\s*)?(?:google\s*sheets?|ggs))/gi;
+        const startRe = /\s+(?=(?:dang\s*nhap|login)\s+(?:sap|zwms)|(?:cho|doi|ngung|nghi)\s+[\d.,]|(?:nhan|bam|am|an)\s+(?:ctrl|alt|shift|win|enter|tab|esc|space|delete|backspace|home|end|f\d{1,2}|mui ten|len|xuong|trai|phai)|(?:ctrl|alt|shift|win)\s*\+[a-z0-9]|(?:tai|o|vao)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s+(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:o|cell)\s+[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s*(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:go|nhap|viet|dien)\s+(?:chu|van ban|noi dung|ma|(?:o|cell)\s+[a-z]{1,3}\d|__qt_|\S)|(?:vao|truy cap)\s+(?:web|trang web|link|https?:|[a-z0-9-]+\.[a-z]{2,}|[a-z]:\\|sheet\s)|(?:mo|bat|khoi dong|tao)\s+(?:sap|zwms|notepad|ghi chu|excel|file\s+excel|word|chrome|edge|calc|calculator|may tinh|paint|explorer|cmd|powershell|thu muc|file|bang tinh|web|trang web|link|sheet\s|[a-z]:\\|__qt_)|(?:doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename)\s+(?:sheet|trang\s*tinh|tab)|(?:tao|them|xoa|bo|chon|chuyen(?:\s+sang)?|nhan\s*ban|copy|sao\s*chep)\s+(?:sheet|trang\s*tinh|tab)|ghi\s+(?:gia\s*tri\s*)?(?:o|cell)\s+[a-z]{1,3}\d|ghi\s+(?:gia\s*tri\s*)?(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|(?:xoa|clear)\s+(?:o|cell)\s+[a-z]{1,3}\d|(?:xoa|clear)\s+(?:het\s+|toan\s*bo\s+)?(?:noi\s*dung|du\s*lieu)\s+(?:sheet|trang\s*tinh)|(?:can|canh|tu\s*gian)\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|autofit\b|luu\s+(?:file|excel|lai|bang\s*tinh)\b|(?:dong|tat|thoat)\s+(?:file|excel|cua\s*so|ung\s*dụng|ung\s*dung)|chup\s*(?:anh\s*)?man hinh|cuon\s*(?:chuot\s*)?(?:len|xuong)|(?:click|nhap|re chuot|di chuot)\s*(?:trai|phai|dup|tai|vao|o|\d)|sao chep\s+|dan list|xuat\s*(?:file\s*)?excel|(?:up|day|dong bo)\s*(?:len\s*)?(?:google\s*sheets?|ggs))/gi;
 
         const splits = [];
         let m;
@@ -3625,6 +4031,10 @@ EndFunc`;
           if (cutPos === 0) continue;
           const tail = folded.slice(cutPos);
           const before = folded.slice(0, cutPos).trimEnd();
+          // Không cắt giữa "đăng" và "nhập" trong cụm "đăng nhập sap/zwms"
+          if (/^nhap\b/.test(tail) && /(?:^|\s)dang$/.test(before)) {
+            continue;
+          }
           // Không cắt ngay trước "ô/cell" nếu ngay trước nó là giới từ "tại/ở/vào" (vd "ở ô C1 điền Tổng", "tại ô A1 sheet TONGHOP gõ duonglv")
           if (/^(?:o|cell)\b/.test(tail) && /(?:^|\s)(?:tai|o|vao)$/.test(before)) {
             continue;
@@ -3675,7 +4085,7 @@ EndFunc`;
         s = s.replace(/(?:^|\s)(?=(?:bước|buoc)\s*\d+\s*[:.)\-]?)/gi, '|');
 
         // Tách từ nối tiếng Việt có dấu / không dấu bằng chỉ mục 1-1 trên bản không dấu
-        const connRe = /(?:^|\s+)(?:sau do|tiep theo|tiep do|ke tiep|roi thi|va roi|xong roi|xong thi|roi|xong)(?=\s|$)|(?:\s+va\s+)(?=mo|bat|khoi\s*dong|chay|vao|truy\s*cap|cho|doi|ngung|nghi|go|nhap|viet|dien|nhan|bam|am|an|chup|cuon|lan|click|nhap|re\s*chuot|di\s*chuot|sao\s*chep|chep|copy|dan|xuat|day|up|dong\s*bo|luu|dong|tat|thoat|doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename|tao\s*sheet|them\s*sheet|xoa\s*sheet|bo\s*sheet|chon\s*sheet|chuyen\s*(?:sang\s*)?sheet|nhan\s*ban\s*sheet|tai\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|ghi\s*(?:gia\s*tri\s*)?(?:o|cell)|ghi\s+(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|xoa\s*(?:o|cell)|xoa\s*(?:het\s*|toan\s*bo\s*)?(?:noi\s*dung|du\s*lieu)\s*sheet|can\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|canh\s*cot|tu\s*gian\s*cot|autofit)/gi;
+        const connRe = /(?:^|\s+)(?:sau do|tiep theo|tiep do|ke tiep|roi thi|va roi|xong roi|xong thi|roi|xong)(?=\s|$)|(?:\s+va\s+)(?=dang\s*nhap|login|mo|bat|khoi\s*dong|chay|vao|truy\s*cap|cho|doi|ngung|nghi|go|nhap|viet|dien|nhan|bam|am|an|ctrl|alt|shift|chup|cuon|lan|click|nhap|re\s*chuot|di\s*chuot|sao\s*chep|chep|copy|dan|xuat|day|up|dong\s*bo|luu|dong|tat|thoat|doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename|tao\s*sheet|them\s*sheet|xoa\s*sheet|bo\s*sheet|chon\s*sheet|chuyen\s*(?:sang\s*)?sheet|nhan\s*ban\s*sheet|tai\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|ghi\s*(?:gia\s*tri\s*)?(?:o|cell)|ghi\s+(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|xoa\s*(?:o|cell)|xoa\s*(?:het\s*|toan\s*bo\s*)?(?:noi\s*dung|du\s*lieu)\s*sheet|can\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|canh\s*cot|tu\s*gian\s*cot|autofit)/gi;
         const fS = foldVN1to1(s);
         let rebuilt = '';
         let cursor = 0;
@@ -4043,6 +4453,8 @@ EndFunc`;
       renderSyncTasks();
       renderAppsScript();
       refreshJobsUI();
+      checkJobSchedulesNow();
+      setInterval(checkJobSchedulesNow, 1000);
       checkLocalAgent(true).then((ok) => { if (!ok) autoDetectLocalFallback(); });
       setInterval(() => {
         if (!agentWasOnline && document.visibilityState === 'visible') checkLocalAgent(true);
