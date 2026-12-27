@@ -261,7 +261,7 @@
             <span class="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">devices</span>Máy chạy Agent:
             </span>
-            <select id="agent-preset-select" aria-label="Chọn máy tính chạy Agent" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+            <select id="agent-preset-select" aria-label="Chọn máy tính chạy Agent" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm pl-gutter-sm pr-8 py-1 text-light-on-surface">
               <option value="http://127.0.0.1:8765">Máy này (127.0.0.1:8765)</option>
             </select>
             <input id="quick-agent-url" type="url" value="http://127.0.0.1:8765" placeholder="http://192.168.1.x:8765" aria-label="URL Local Agent" class="flex-1 min-w-[190px] rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
@@ -518,7 +518,7 @@
               <div class="flex flex-wrap items-center gap-gutter-xs">
                 <span class="font-label text-label-sm text-light-on-surface-variant mr-1">Mẫu đa bước nhanh:</span>
                 <button type="button" data-adhoc-preset='1. Mở Notepad&#10;2. Chờ 1 giây&#10;3. Gõ "Báo cáo đã xử lý xong"&#10;4. Nhấn Enter&#10;5. Nhấn Ctrl+S' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Notepad → Gõ → Lưu</button>
-                <button type="button" data-adhoc-preset='Mở Chrome vào google.com đợi 2 giây bấm ctrl+l gõ duongkaka bấm enter' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Chrome tìm kiếm (5 bước)</button>
+                <button type="button" data-adhoc-preset='Mở Chrome vào google.com đợi 2 giây bấm ctrl+l gõ duongkaka bấm enter' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Chrome tìm kiếm (6 bước)</button>
                 <button type="button" data-adhoc-preset='Mở SAP sau đó nhập ZMB52 rồi bấm Enter chờ 2 giây nhấn Ctrl+F9 gõ /dươngkaka nhấn F8' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">SAP ZMB52 đa bước</button>
                 <button type="button" data-adhoc-preset='Mở thư mục D:\SAP xong chờ 1 giây xong chụp màn hình' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở D:\SAP &amp; chụp ảnh</button>
                 <button type="button" data-adhoc-preset='Chạy lệnh ipconfig' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Xem IP (CMD)</button>
@@ -3561,7 +3561,7 @@ pause
               <span class="font-body text-body-sm text-light-on-surface truncate" title="${escapeHtml(s.detail)}">${escapeHtml(s.detail)}</span>
             </div>
             <div class="col-span-1 text-center font-mono text-mono-sm text-light-primary tabular-nums">×${Number(s.qty) || 1}</div>
-            <div class="col-span-2 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${escapeHtml(s.delay || '0.8 giây')}</div>
+            <div class="col-span-2 pr-2 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${escapeHtml(s.delay || '0.8 giây')}</div>
             <div class="col-span-2 flex items-center justify-end gap-0.5">
               <button type="button" data-adhoc-up="${idx}" aria-label="Lên" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_upward</span></button>
               <button type="button" data-adhoc-down="${idx}" aria-label="Xuống" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_downward</span></button>
