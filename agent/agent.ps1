@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.1.0'
+$AgentVersion = '2.2.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"

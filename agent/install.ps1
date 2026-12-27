@@ -69,7 +69,21 @@ Set-ItemProperty -Path $protoKey -Name 'URL Protocol' -Value ''
 New-Item -Path $cmdKey -Force | Out-Null
 Set-ItemProperty -Path $cmdKey -Name '(Default)' -Value "wscript.exe `"$hiddenVbs`""
 
-Write-Host '[4/4] Dang khoi dong Agent ngam va kiem tra ket noi...'
+Write-Host '[4/4] Dang dong ban Agent cu (neu co) va khoi dong ban moi ngam...'
+try {
+    $oldConns = Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue
+    foreach ($c in $oldConns) {
+        if ($c.OwningProcess -and $c.OwningProcess -ne $PID) {
+            Stop-Process -Id $c.OwningProcess -Force -ErrorAction SilentlyContinue
+        }
+    }
+    Get-CimInstance Win32_Process -ErrorAction SilentlyContinue | Where-Object {
+        $_.ProcessId -ne $PID -and $_.CommandLine -and ($_.CommandLine -match 'agent\.ps1|DuongKakaAuto')
+    } | ForEach-Object {
+        Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+    }
+    Start-Sleep -Milliseconds 600
+} catch {}
 Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$hiddenVbs`""
 Start-Sleep -Seconds 3
 

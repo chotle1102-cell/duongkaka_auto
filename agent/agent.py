@@ -32,7 +32,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.1.0"
+AGENT_VERSION = "2.2.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
