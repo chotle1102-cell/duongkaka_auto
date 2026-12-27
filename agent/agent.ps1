@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.5.0'
+$AgentVersion = '2.6.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
@@ -1138,6 +1138,103 @@ namespace DuongKaka {
                     if ($afterT -match '(?i)SAP GUI Security') { [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x41)) }
                     [void](Wait-ForFileReady $outX $stepTimeoutSec)
                     $ExcelCtx.Path = $outX
+                }
+                'Chọn file upload' {
+                    $upDir = if ($s.uploadDir) { [string]$s.uploadDir } else { 'D:\SAP\UPLOAD\' }
+                    $upPat = if ($s.uploadFile) { ([string]$s.uploadFile).Trim() } else { '*.xlsx' }
+                    $upPick = if ($s.uploadPick) { ([string]$s.uploadPick).ToLower().Trim() } else { 'latest' }
+                    $upTrig = if ($s.uploadTrigger) { ([string]$s.uploadTrigger).ToLower().Trim() } else { 'none' }
+                    $upDir = Resolve-WinPath $upDir
+                    if (-not $upDir) { $upDir = 'D:\SAP\UPLOAD\' }
+                    if (-not $upDir.EndsWith('\')) { $upDir += '\' }
+                    if (-not $upPat) { $upPat = '*.*' }
+
+                    $chosenFull = ''
+                    $chosenName = ''
+                    if ($upPick -eq 'dialog') {
+                        $ofd = New-Object System.Windows.Forms.OpenFileDialog
+                        $ofd.Title = 'duongkaka auto - Chon file upload len ZWMS'
+                        if (Test-Path $upDir) { $ofd.InitialDirectory = $upDir }
+                        $ofd.Filter = "Files ($upPat)|$upPat|All Files (*.*)|*.*"
+                        if ($ofd.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK -or -not $ofd.FileName) {
+                            throw 'Nguoi dung da huy chon file upload.'
+                        }
+                        $chosenFull = $ofd.FileName
+                        $upDir = [System.IO.Path]::GetDirectoryName($chosenFull) + '\'
+                        $chosenName = [System.IO.Path]::GetFileName($chosenFull)
+                    } elseif ($upPat -match '[\*\?]' -or $upPick -eq 'latest' -or $upPick -eq 'first') {
+                        if (-not (Test-Path $upDir)) { throw "Khong tim thay thu muc upload: $upDir" }
+                        $files = @(Get-ChildItem -Path $upDir -Filter $upPat -File -ErrorAction Stop)
+                        if ($files.Count -eq 0) { throw "Khong co file nao khop mau '$upPat' trong: $upDir" }
+                        $picked = if ($upPick -eq 'first') {
+                            ($files | Sort-Object Name)[0]
+                        } else {
+                            ($files | Sort-Object LastWriteTime -Descending)[0]
+                        }
+                        $chosenFull = $picked.FullName
+                        $chosenName = $picked.Name
+                    } else {
+                        $chosenName = $upPat
+                        $chosenFull = Join-Path $upDir $upPat
+                        if (-not (Test-Path $chosenFull)) { throw "Khong tim thay file upload: $chosenFull" }
+                    }
+
+                    WLog "Da chon file upload ZWMS: $chosenFull" 'ok'
+                    $ExcelCtx.Path = $chosenFull
+
+                    if ($upTrig -eq 'f4') {
+                        [DuongKaka.Win32]::PressVk(0x73) # F4
+                        Start-Sleep -Milliseconds 700
+                    }
+
+                    $usedScripting = $false
+                    $sessUp = Find-SapSession ''
+                    if ($sessUp) {
+                        $oDyPath = $null; $oDyFile = $null
+                        try { $oDyPath = $sessUp.findById('wnd[1]/usr/ctxtDY_PATH', $false) } catch {}
+                        try { $oDyFile = $sessUp.findById('wnd[1]/usr/ctxtDY_FILENAME', $false) } catch {}
+                        if ($oDyPath -and $oDyFile) {
+                            $oDyPath.text = $upDir
+                            $oDyFile.text = $chosenName
+                            $oBtn = $null
+                            try { $oBtn = $sessUp.findById('wnd[1]/tbar[0]/btn[0]', $false) } catch {}
+                            if ($oBtn) { $oBtn.press() } else { [DuongKaka.Win32]::PressVk(0x0D) }
+                            $usedScripting = $true
+                        }
+                    }
+
+                    if (-not $usedScripting) {
+                        $foundDlg = $false
+                        $swDlg = [System.Diagnostics.Stopwatch]::StartNew()
+                        while ($swDlg.Elapsed.TotalSeconds -lt 6 -and -not $State.Stop) {
+                            $wt = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                            if ($wt -match '(?i)Open|Mở|Choose|Select|Browse|Upload') { $foundDlg = $true; break }
+                            if (-not (Sleep-Interruptible 0.2)) { break }
+                        }
+                        if ($foundDlg) {
+                            [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x44)) # Alt+D
+                            Start-Sleep -Milliseconds 250
+                            Paste-Text $upDir
+                            Start-Sleep -Milliseconds 200
+                            [DuongKaka.Win32]::PressVk(0x0D)
+                            Start-Sleep -Milliseconds 400
+                            [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x4E)) # Alt+N
+                            Start-Sleep -Milliseconds 200
+                            [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x41)) # Ctrl+A
+                            Start-Sleep -Milliseconds 100
+                            Paste-Text $chosenName
+                            Start-Sleep -Milliseconds 200
+                            [DuongKaka.Win32]::PressVk(0x0D)
+                        } else {
+                            [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x41))
+                            Start-Sleep -Milliseconds 80
+                            Paste-Text $chosenFull
+                        }
+                    }
+
+                    Start-Sleep -Milliseconds 600
+                    $afterUpT = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                    if ($afterUpT -match '(?i)SAP GUI Security') { [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x41)) }
                 }
                 'Up Google Sheets' {
                     if ($ExcelCtx.Wb) { try { [void](Save-ExcelWorkbook $ExcelCtx.Wb) } catch {} }

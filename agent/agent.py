@@ -7,6 +7,7 @@ Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
 
 import argparse
 import getpass
+import glob
 import json
 import os
 import re
@@ -39,7 +40,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.5.0"
+AGENT_VERSION = "2.6.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
@@ -1024,6 +1025,118 @@ def run_steps(payload):
                     pyautogui.hotkey("alt", "a")
                 wait_for_file_ready(target_path, step_timeout_sec)
                 excel_ctx["path"] = target_path
+            elif stype == "Chọn file upload":
+                up_dir = resolve_user_path(str(step.get("uploadDir") or r"D:\SAP\UPLOAD\\").strip()) or r"D:\SAP\UPLOAD"
+                if not up_dir.endswith(("\\", "/")):
+                    up_dir += os.sep
+                up_pat = str(step.get("uploadFile") or "*.xlsx").strip() or "*.*"
+                up_pick = str(step.get("uploadPick") or "latest").strip().lower()
+                up_trig = str(step.get("uploadTrigger") or "none").strip().lower()
+
+                chosen_full = ""
+                chosen_name = ""
+                if up_pick == "dialog":
+                    try:
+                        import tkinter as tk
+                        from tkinter import filedialog
+                        root = tk.Tk()
+                        root.withdraw()
+                        root.attributes("-topmost", True)
+                        chosen_full = filedialog.askopenfilename(
+                            title="duongkaka auto — Chọn file upload lên ZWMS",
+                            initialdir=up_dir if os.path.isdir(up_dir) else os.path.expanduser("~"),
+                            filetypes=[("Files", up_pat), ("All files", "*.*")],
+                        )
+                        root.destroy()
+                    except Exception as exc:
+                        raise RuntimeError(f"Không mở được hộp chọn file: {exc}")
+                    if not chosen_full:
+                        raise RuntimeError("Người dùng đã hủy chọn file upload.")
+                    up_dir = os.path.dirname(chosen_full) + os.sep
+                    chosen_name = os.path.basename(chosen_full)
+                elif ("*" in up_pat or "?" in up_pat or up_pick in ("latest", "first")):
+                    if not os.path.isdir(up_dir):
+                        raise FileNotFoundError(f"Không tìm thấy thư mục upload: {up_dir}")
+                    matches = [p for p in glob.glob(os.path.join(up_dir, up_pat)) if os.path.isfile(p)]
+                    if not matches:
+                        raise FileNotFoundError(f"Không có file nào khớp mẫu '{up_pat}' trong: {up_dir}")
+                    if up_pick == "first":
+                        matches.sort(key=lambda p: os.path.basename(p).lower())
+                    else:
+                        matches.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+                    chosen_full = matches[0]
+                    chosen_name = os.path.basename(chosen_full)
+                else:
+                    chosen_name = up_pat
+                    chosen_full = os.path.join(up_dir, up_pat)
+                    if not os.path.isfile(chosen_full):
+                        raise FileNotFoundError(f"Không tìm thấy file upload: {chosen_full}")
+
+                push_log(f"Đã chọn file upload ZWMS: {chosen_full}", "ok")
+                excel_ctx["path"] = chosen_full
+
+                if up_trig == "f4":
+                    pyautogui.press("f4")
+                    time.sleep(0.7)
+
+                used_scripting = False
+                sess_up = find_sap_session("")
+                if sess_up:
+                    o_dy_path = o_dy_file = None
+                    try:
+                        o_dy_path = sess_up.findById("wnd[1]/usr/ctxtDY_PATH", False)
+                        o_dy_file = sess_up.findById("wnd[1]/usr/ctxtDY_FILENAME", False)
+                    except Exception:
+                        pass
+                    if o_dy_path and o_dy_file:
+                        o_dy_path.text = up_dir
+                        o_dy_file.text = chosen_name
+                        try:
+                            o_btn = sess_up.findById("wnd[1]/tbar[0]/btn[0]", False)
+                            if o_btn:
+                                o_btn.press()
+                            else:
+                                pyautogui.press("enter")
+                        except Exception:
+                            pyautogui.press("enter")
+                        used_scripting = True
+
+                if not used_scripting:
+                    found_dlg = False
+                    dlg_deadline = time.monotonic() + 6.0
+                    while time.monotonic() < dlg_deadline and not STOP_EVENT.is_set():
+                        _h, wt, _hung = get_active_window_info()
+                        if wt and re.search(r"(open|mở|mo|choose|select|browse|upload)", wt, re.I):
+                            found_dlg = True
+                            break
+                        if not sleep_interruptible(0.2):
+                            break
+                    if found_dlg:
+                        pyautogui.hotkey("alt", "d")
+                        time.sleep(0.25)
+                        pyperclip.copy(up_dir)
+                        pyautogui.hotkey("ctrl", "v")
+                        time.sleep(0.2)
+                        pyautogui.press("enter")
+                        time.sleep(0.4)
+                        pyautogui.hotkey("alt", "n")
+                        time.sleep(0.2)
+                        pyautogui.hotkey("ctrl", "a")
+                        time.sleep(0.1)
+                        pyperclip.copy(chosen_name)
+                        pyautogui.hotkey("ctrl", "v")
+                        time.sleep(0.2)
+                        pyautogui.press("enter")
+                    else:
+                        pyautogui.hotkey("ctrl", "a")
+                        time.sleep(0.08)
+                        pyperclip.copy(chosen_full)
+                        pyautogui.hotkey("ctrl", "v")
+
+                time.sleep(0.6)
+                _h, after_up_t, _hung = get_active_window_info()
+                if after_up_t and "sap gui security" in after_up_t.lower():
+                    pyautogui.hotkey("alt", "a")
             elif stype == "Up Google Sheets":
                 if excel_ctx.get("wb") is not None and excel_ctx.get("dirty"):
                     excel_ctx["wb"].save(excel_ctx["path"])
