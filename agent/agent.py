@@ -22,6 +22,13 @@ import pyautogui
 import pyperclip
 
 try:
+    import ctypes
+    from ctypes import wintypes
+except ImportError:
+    ctypes = None
+    wintypes = None
+
+try:
     import openpyxl
 except ImportError:
     openpyxl = None
@@ -32,7 +39,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.3.0"
+AGENT_VERSION = "2.4.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
@@ -435,6 +442,193 @@ def run_excel_action(step, ctx, default_path):
         raise ValueError(f"Không hỗ trợ thao tác Excel: '{action}'.")
 
 
+def get_sap_scripting_state():
+    try:
+        import win32com.client  # optional
+        sap_gui = win32com.client.GetObject("SAPGUI")
+        if not sap_gui:
+            return None
+        engine = sap_gui.GetScriptingEngine
+        if not engine or engine.Children.Count < 1:
+            return None
+        conn = engine.Children(0)
+        if not conn or conn.Children.Count < 1:
+            return None
+        sess = conn.Children(0)
+        if not sess:
+            return None
+        sbar_type, sbar_text = "", ""
+        try:
+            sb = sess.findById("wnd[0]/sbar", False)
+            if sb:
+                sbar_type = str(sb.MessageType or "")
+                sbar_text = str(sb.Text or "")
+        except Exception:
+            pass
+        return {
+            "ok": True,
+            "busy": bool(sess.Busy),
+            "tx": str(sess.Info.Transaction or ""),
+            "title": str(sess.ActiveWindow.Text or ""),
+            "sbarType": sbar_type,
+            "sbarText": sbar_text,
+        }
+    except Exception:
+        return None
+
+
+def get_active_window_info():
+    if os.name != "nt" or ctypes is None:
+        return (0, "", False)
+    try:
+        user32 = ctypes.windll.user32
+        hwnd = int(user32.GetForegroundWindow() or 0)
+        if not hwnd:
+            return (0, "", False)
+        buf = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, buf, 512)
+        hung = bool(user32.IsHungAppWindow(hwnd))
+        return (hwnd, buf.value or "", hung)
+    except Exception:
+        return (0, "", False)
+
+
+def is_busy_cursor():
+    if os.name != "nt" or ctypes is None or wintypes is None:
+        return False
+    try:
+        class CURSORINFO(ctypes.Structure):
+            _fields_ = [
+                ("cbSize", wintypes.DWORD),
+                ("flags", wintypes.DWORD),
+                ("hCursor", wintypes.HANDLE),
+                ("ptScreenPos", wintypes.POINT),
+            ]
+        ci = CURSORINFO()
+        ci.cbSize = ctypes.sizeof(CURSORINFO)
+        user32 = ctypes.windll.user32
+        if not user32.GetCursorInfo(ctypes.byref(ci)) or not ci.hCursor:
+            return False
+        h_wait = user32.LoadCursorW(None, 32514)      # IDC_WAIT
+        h_app = user32.LoadCursorW(None, 32650)       # IDC_APPSTARTING
+        return ci.hCursor in (h_wait, h_app)
+    except Exception:
+        return False
+
+
+def get_wait_snapshot():
+    hwnd, title, _hung = get_active_window_info()
+    return {"hwnd": hwnd, "title": title, "sap": get_sap_scripting_state()}
+
+
+def should_smart_wait_step(stype, detail, value, wait_mode, global_smart):
+    wm = str(wait_mode or "auto").lower()
+    if wm == "fixed":
+        return False
+    if wm in ("smart", "title"):
+        return True
+    if not global_smart:
+        return False
+    if stype in ("Đăng nhập", "Xuất Excel"):
+        return True
+    if stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
+        return bool(re.search(r"\b(f8|enter|f3|f12|f9|f7|shift\+f5|alt\+f4|ctrl\+f9|ctrl\+shift\+f7)\b", f"{value} {detail}", re.I))
+    if stype in ("Chờ màn hình", "wait"):
+        return bool(re.search(r"(sap|chuyển|chuyen|load|xong|màn hình|man hinh|cửa sổ|cua so)", str(detail or ""), re.I))
+    return False
+
+
+def wait_for_sap_ready(before, timeout_sec=60.0, target_title="", min_sec=0.4):
+    timeout_sec = max(5.0, float(timeout_sec or 60.0))
+    min_sec = max(0.25, float(min_sec or 0.4))
+    start = time.monotonic()
+    saw_busy = False
+    saw_change = False
+    idle_streak = 0
+    if not sleep_interruptible(0.3):
+        return False
+
+    target_low = str(target_title or "").strip().lower()
+    while (time.monotonic() - start) < timeout_sec:
+        if STOP_EVENT.is_set():
+            return False
+        elapsed = time.monotonic() - start
+        hwnd, title, hung = get_active_window_info()
+        busy_cur = is_busy_cursor()
+        sap = get_sap_scripting_state()
+
+        if sap:
+            if sap.get("busy"):
+                saw_busy = True
+            prev_sap = (before or {}).get("sap") or {}
+            if prev_sap:
+                if sap.get("tx") != prev_sap.get("tx") or sap.get("title") != prev_sap.get("title"):
+                    saw_change = True
+                if sap.get("sbarText") and sap.get("sbarText") != prev_sap.get("sbarText") and sap.get("sbarType") in ("E", "A"):
+                    push_log(f"[CẢNH BÁO SAP] StatusBar {sap['sbarType']}: {sap['sbarText']}", "warn")
+                    return False
+            t_match = True
+            if target_low:
+                t_match = (target_low in sap.get("title", "").lower()) or (target_low in sap.get("tx", "").lower()) or (target_low in title.lower())
+            if not sap.get("busy") and not busy_cur and not hung and t_match:
+                idle_streak += 1
+                if elapsed >= min_sec and ((saw_busy and idle_streak >= 2) or (saw_change and idle_streak >= 2) or (target_low and idle_streak >= 2) or idle_streak >= 6):
+                    push_log(f"SAP sẵn sàng sau {elapsed:.1f}s [Tx={sap.get('tx', '')} | {sap.get('title', '')}]", "ok")
+                    return True
+            else:
+                idle_streak = 0
+        else:
+            if busy_cur or hung:
+                saw_busy = True
+            if before and (title != before.get("title") or hwnd != before.get("hwnd")):
+                saw_change = True
+            win_match = (not target_low) or (target_low in title.lower())
+            if not busy_cur and not hung and win_match:
+                idle_streak += 1
+                if elapsed >= min_sec and ((saw_change and idle_streak >= 3) or (saw_busy and idle_streak >= 3) or (target_low and idle_streak >= 2) or idle_streak >= 8):
+                    push_log(f"Màn hình sẵn sàng sau {elapsed:.1f}s [{title}]", "ok")
+                    return True
+            else:
+                idle_streak = 0
+        if not sleep_interruptible(0.18):
+            return False
+
+    push_log(f"[CẢNH BÁO] Hết thời gian chờ SAP ({timeout_sec:.0f}s) — tiếp tục bước kế tiếp.", "warn")
+    return False
+
+
+def wait_for_file_ready(file_path, timeout_sec=60.0):
+    if not file_path:
+        return False
+    timeout_sec = max(5.0, float(timeout_sec or 60.0))
+    start = time.monotonic()
+    last_size = -1
+    stable = 0
+    while (time.monotonic() - start) < timeout_sec:
+        if STOP_EVENT.is_set():
+            return False
+        if os.path.exists(file_path):
+            try:
+                sz = os.path.getsize(file_path)
+                if sz > 0:
+                    with open(file_path, "ab"):
+                        pass
+                    if sz == last_size:
+                        stable += 1
+                        if stable >= 2:
+                            push_log(f"File xuất đã sẵn sàng ({sz} byte) sau {time.monotonic() - start:.1f}s: {file_path}", "ok")
+                            return True
+                    else:
+                        last_size = sz
+                        stable = 0
+            except OSError:
+                stable = 0
+        if not sleep_interruptible(0.3):
+            return False
+    push_log(f"[CẢNH BÁO] Hết thời gian chờ file xuất: {file_path}", "warn")
+    return False
+
+
 def run_steps(payload):
     sap_path = payload.get("sapPath") or r"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe"
     steps = payload.get("steps") or []
@@ -447,6 +641,8 @@ def run_steps(payload):
     ggs_sheet_name = str(payload.get("ggsSheetName") or "").strip()
     ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
     ggs_secret = str(payload.get("ggsSecret") or "")
+    global_smart_wait = True if payload.get("smartWait") is None else bool(payload.get("smartWait"))
+    default_timeout_sec = max(10.0, float(payload.get("timeoutSec") or 60.0))
     has_excel_actions = any(s.get("type") == "Thao tác Excel" for s in steps)
     excel_ctx = {"wb": None, "path": "", "dirty": False, "open_after": False}
     just_opened_browser = False
@@ -469,9 +665,14 @@ def run_steps(payload):
             stype = step.get("type", "")
             detail = str(step.get("detail", ""))
             value = str(step.get("value", ""))
+            wait_mode = str(step.get("waitMode") or "auto").lower()
+            wait_title = str(step.get("waitTitle") or "").strip()
+            step_timeout_sec = max(5.0, float(step.get("maxWaitSec") or default_timeout_sec))
             qty = max(1, int(step.get("qty") or 1))
             sec = parse_delay_sec(step.get("delay"), 0.8)
-            push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})")
+            use_smart = should_smart_wait_step(stype, detail, value, wait_mode, global_smart_wait)
+            before_wait = get_wait_snapshot() if use_smart else None
+            push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})" + (" [SmartWait]" if use_smart else ""))
 
             if stype == "Đăng nhập":
                 creds_map = payload.get("credentialsByMode") or {}
@@ -603,8 +804,11 @@ def run_steps(payload):
             elif stype in ("Chờ màn hình", "wait"):
                 pass
             elif stype == "Xuất Excel":
+                export_before = get_wait_snapshot()
                 pyautogui.hotkey("ctrl", "shift", "f7")
-                if not sleep_interruptible(1.0):
+                if global_smart_wait:
+                    wait_for_sap_ready(export_before, 15.0, "", 0.6)
+                elif not sleep_interruptible(1.0):
                     break
                 m_path = re.search(r"([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)", detail)
                 target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
@@ -616,6 +820,7 @@ def run_steps(payload):
                 pyperclip.copy(target_path)
                 pyautogui.hotkey("ctrl", "v")
                 pyautogui.press("enter")
+                wait_for_file_ready(target_path, step_timeout_sec)
                 excel_ctx["path"] = target_path
             elif stype == "Up Google Sheets":
                 if excel_ctx.get("wb") is not None and excel_ctx.get("dirty"):
@@ -629,7 +834,9 @@ def run_steps(payload):
                 pyperclip.copy(text)
                 pyautogui.hotkey("ctrl", "v")
 
-            if not sleep_interruptible(sec):
+            if use_smart and stype != "Xuất Excel":
+                wait_for_sap_ready(before_wait, step_timeout_sec, wait_title, min(sec, 1.5))
+            elif not sleep_interruptible(min(sec, 1.0) if stype == "Xuất Excel" else sec):
                 push_log("Đã dừng giữa bước chờ.", "warn")
                 break
         else:

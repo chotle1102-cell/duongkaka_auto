@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.3.0'
+$AgentVersion = '2.4.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
@@ -50,14 +50,30 @@ $WorkerScript = {
 
     Add-Type -AssemblyName System.Windows.Forms
     Add-Type -AssemblyName System.Drawing
+    try { Add-Type -AssemblyName Microsoft.VisualBasic -ErrorAction SilentlyContinue } catch {}
 
     if (-not ('DuongKaka.Win32' -as [type])) {
         Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace DuongKaka {
     public static class Win32 {
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT {
+            public int x;
+            public int y;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct CURSORINFO {
+            public int cbSize;
+            public int flags;
+            public IntPtr hCursor;
+            public POINT ptScreenPos;
+        }
+
         [DllImport("user32.dll", SetLastError = true)]
         public static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
@@ -67,12 +83,47 @@ namespace DuongKaka {
         [DllImport("user32.dll", SetLastError = true)]
         public static extern void mouse_event(uint dwFlags, uint dx, uint dy, int dwData, UIntPtr dwExtraInfo);
 
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern int GetWindowText(IntPtr hWnd, StringBuilder lpString, int nMaxCount);
+
+        [DllImport("user32.dll")]
+        public static extern bool IsHungAppWindow(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetCursorInfo(ref CURSORINFO pci);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr LoadCursor(IntPtr hInstance, int lpCursorName);
+
         public const uint KEYEVENTF_KEYUP = 0x0002;
         public const uint MOUSEEVENTF_LEFTDOWN = 0x0002;
         public const uint MOUSEEVENTF_LEFTUP = 0x0004;
         public const uint MOUSEEVENTF_RIGHTDOWN = 0x0008;
         public const uint MOUSEEVENTF_RIGHTUP = 0x0010;
         public const uint MOUSEEVENTF_WHEEL = 0x0800;
+
+        public static string GetActiveTitle(IntPtr hWnd) {
+            if (hWnd == IntPtr.Zero) return "";
+            StringBuilder sb = new StringBuilder(512);
+            GetWindowText(hWnd, sb, sb.Capacity);
+            return sb.ToString();
+        }
+
+        public static bool IsBusyCursor() {
+            try {
+                CURSORINFO ci = new CURSORINFO();
+                ci.cbSize = Marshal.SizeOf(typeof(CURSORINFO));
+                if (!GetCursorInfo(ref ci) || ci.hCursor == IntPtr.Zero) return false;
+                IntPtr hWait = LoadCursor(IntPtr.Zero, 32514); // IDC_WAIT
+                IntPtr hAppStart = LoadCursor(IntPtr.Zero, 32650); // IDC_APPSTARTING
+                return (ci.hCursor == hWait || ci.hCursor == hAppStart);
+            } catch {
+                return false;
+            }
+        }
 
         public static void PressVk(byte vk) {
             keybd_event(vk, 0, 0, UIntPtr.Zero);
@@ -543,6 +594,162 @@ namespace DuongKaka {
         }
     }
 
+    function Get-SapScriptingState {
+        try {
+            $sapGui = [Microsoft.VisualBasic.Interaction]::GetObject('SAPGUI')
+            if (-not $sapGui) { return $null }
+            $engine = $sapGui.GetScriptingEngine()
+            if (-not $engine -or $engine.Children.Count -lt 1) { return $null }
+            $conn = $engine.Children(0)
+            if (-not $conn -or $conn.Children.Count -lt 1) { return $null }
+            $sess = $conn.Children(0)
+            if (-not $sess) { return $null }
+            $sbar = ''
+            $sbarType = ''
+            try {
+                $sb = $sess.findById('wnd[0]/sbar', $false)
+                if ($sb) {
+                    $sbarType = [string]$sb.MessageType
+                    $sbar = [string]$sb.Text
+                }
+            } catch {}
+            return @{
+                ok       = $true
+                busy     = [bool]$sess.Busy
+                tx       = [string]$sess.Info.Transaction
+                title    = [string]$sess.ActiveWindow.Text
+                sbarType = $sbarType
+                sbarText = $sbar
+            }
+        } catch {
+            return $null
+        }
+    }
+
+    function Get-WaitSnapshot {
+        $hwnd = [DuongKaka.Win32]::GetForegroundWindow()
+        $title = [DuongKaka.Win32]::GetActiveTitle($hwnd)
+        return @{
+            hwnd  = $hwnd
+            title = $title
+            sap   = (Get-SapScriptingState)
+        }
+    }
+
+    function Test-SmartWaitStep([string]$StepType, [string]$Detail, [string]$Val, [string]$WaitMode, [bool]$GlobalSmart) {
+        if ($WaitMode -eq 'fixed') { return $false }
+        if ($WaitMode -in @('smart', 'title')) { return $true }
+        if (-not $GlobalSmart) { return $false }
+        if ($StepType -in @('Đăng nhập', 'Xuất Excel')) { return $true }
+        if ($StepType -like 'Chọn phím*' -or $StepType -like 'Phím*') {
+            $k = "$Val $Detail"
+            return ($k -match '(?i)\b(f8|enter|f3|f12|f9|f7|shift\+f5|alt\+f4|ctrl\+f9|ctrl\+shift\+f7)\b')
+        }
+        if ($StepType -eq 'Chờ màn hình') {
+            return ($Detail -match '(?i)(sap|chuyển|chuyen|load|xong|màn hình|man hinh|cửa sổ|cua so)')
+        }
+        return $false
+    }
+
+    function Wait-ForSapReady($Before, [double]$TimeoutSec = 60, [string]$TargetTitle = '', [double]$MinSec = 0.4) {
+        if ($TimeoutSec -lt 5) { $TimeoutSec = 60 }
+        if ($MinSec -lt 0.25) { $MinSec = 0.25 }
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        $sawBusy = $false
+        $sawChange = $false
+        $idleStreak = 0
+        if (-not (Sleep-Interruptible 0.3)) { return $false }
+
+        while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
+            if ($State.Stop) { return $false }
+            $elapsed = $sw.Elapsed.TotalSeconds
+            $hwnd = [DuongKaka.Win32]::GetForegroundWindow()
+            $title = [DuongKaka.Win32]::GetActiveTitle($hwnd)
+            $busyCur = [DuongKaka.Win32]::IsBusyCursor()
+            $hung = $false
+            if ($hwnd -ne [IntPtr]::Zero) {
+                try { $hung = [DuongKaka.Win32]::IsHungAppWindow($hwnd) } catch {}
+            }
+            $sap = Get-SapScriptingState
+
+            if ($sap) {
+                if ($sap.busy) { $sawBusy = $true }
+                if ($Before -and $Before.sap) {
+                    if ($sap.tx -ne $Before.sap.tx -or $sap.title -ne $Before.sap.title) { $sawChange = $true }
+                    if ($sap.sbarText -and ($sap.sbarText -ne $Before.sap.sbarText) -and ($sap.sbarType -in @('E', 'A'))) {
+                        WLog "[CANH BAO SAP] StatusBar $($sap.sbarType): $($sap.sbarText)" 'warn'
+                        return $false
+                    }
+                }
+                $tMatch = $true
+                if ($TargetTitle) {
+                    $tMatch = ($sap.title -like "*$TargetTitle*" -or $sap.tx -like "*$TargetTitle*" -or $title -like "*$TargetTitle*")
+                }
+                if (-not $sap.busy -and -not $busyCur -and -not $hung -and $tMatch) {
+                    $idleStreak++
+                    if ($elapsed -ge $MinSec -and (($sawBusy -and $idleStreak -ge 2) -or ($sawChange -and $idleStreak -ge 2) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 6)) {
+                        WLog ("SAP san sang sau {0:N1}s [Tx={1} | {2}]" -f $elapsed, $sap.tx, $sap.title) 'ok'
+                        return $true
+                    }
+                } else {
+                    $idleStreak = 0
+                }
+            } else {
+                if ($busyCur -or $hung) { $sawBusy = $true }
+                if ($Before -and ($title -ne $Before.title -or $hwnd -ne $Before.hwnd)) { $sawChange = $true }
+                $winMatch = $true
+                if ($TargetTitle) { $winMatch = ($title -like "*$TargetTitle*") }
+                if (-not $busyCur -and -not $hung -and $winMatch) {
+                    $idleStreak++
+                    if ($elapsed -ge $MinSec -and (($sawChange -and $idleStreak -ge 3) -or ($sawBusy -and $idleStreak -ge 3) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 8)) {
+                        WLog ("Man hinh san sang sau {0:N1}s [{1}]" -f $elapsed, $title) 'ok'
+                        return $true
+                    }
+                } else {
+                    $idleStreak = 0
+                }
+            }
+            if (-not (Sleep-Interruptible 0.18)) { return $false }
+        }
+        WLog "[CANH BAO] Het thoi gian cho SAP ($TimeoutSec s) - tiep tuc buoc ke tiep." 'warn'
+        return $false
+    }
+
+    function Wait-ForFileReady([string]$FilePath, [double]$TimeoutSec = 60) {
+        if (-not $FilePath) { return $false }
+        if ($TimeoutSec -lt 5) { $TimeoutSec = 60 }
+        $sw = [System.Diagnostics.Stopwatch]::StartNew()
+        $lastSize = -1
+        $stable = 0
+        while ($sw.Elapsed.TotalSeconds -lt $TimeoutSec) {
+            if ($State.Stop) { return $false }
+            if (Test-Path $FilePath) {
+                try {
+                    $fi = Get-Item $FilePath -ErrorAction Stop
+                    if ($fi.Length -gt 0) {
+                        $fs = [System.IO.File]::Open($FilePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+                        $fs.Close()
+                        if ($fi.Length -eq $lastSize) {
+                            $stable++
+                            if ($stable -ge 2) {
+                                WLog ("File xuat da san sang ({0} byte) sau {1:N1}s: {2}" -f $fi.Length, $sw.Elapsed.TotalSeconds, $FilePath) 'ok'
+                                return $true
+                            }
+                        } else {
+                            $lastSize = $fi.Length
+                            $stable = 0
+                        }
+                    }
+                } catch {
+                    $stable = 0
+                }
+            }
+            if (-not (Sleep-Interruptible 0.3)) { return $false }
+        }
+        WLog "[CANH BAO] Het thoi gian cho file xuat: $FilePath" 'warn'
+        return $false
+    }
+
     $State.Running = $true
     $State.CurrentStep = 0
     $State.LastError = ''
@@ -554,6 +761,8 @@ namespace DuongKaka {
 
         $sapPath = if ($p.sapPath) { [string]$p.sapPath } else { 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe' }
         $excelPath = if ($p.excelPath) { [string]$p.excelPath } else { 'D:\SAP\TEST.xlsx' }
+        $globalSmartWait = if ($null -ne $p.smartWait) { [bool]$p.smartWait } else { $true }
+        $defaultTimeoutSec = if ($p.timeoutSec -and [double]$p.timeoutSec -ge 10) { [double]$p.timeoutSec } else { 60 }
         $hasExcelActions = (@($steps | Where-Object { [string]$_.type -eq 'Thao tác Excel' })).Count -gt 0
         $justOpenedBrowser = $false
 
@@ -567,14 +776,19 @@ namespace DuongKaka {
             $stype = [string]$s.type
             $detail = [string]$s.detail
             $val = [string]$s.value
+            $waitMode = if ($s.waitMode) { ([string]$s.waitMode).ToLower() } else { 'auto' }
+            $waitTitle = if ($s.waitTitle) { [string]$s.waitTitle } else { '' }
+            $stepTimeoutSec = if ($s.maxWaitSec -and [double]$s.maxWaitSec -ge 5) { [double]$s.maxWaitSec } else { $defaultTimeoutSec }
             $qty = if ($s.qty -and [int]$s.qty -gt 0) { [int]$s.qty } else { 1 }
             $sec = 0.8
             if ($s.delay -match '([\d.]+)') {
                 $sec = [double]$Matches[1]
                 if ($s.delay -match '(?i)ms') { $sec = $sec / 1000.0 }
             }
+            $useSmart = Test-SmartWaitStep $stype $detail $val $waitMode $globalSmartWait
+            $beforeWait = if ($useSmart) { Get-WaitSnapshot } else { $null }
 
-            WLog "Buoc $($i + 1)/$($steps.Count): [$stype] $detail (x$qty)"
+            WLog "Buoc $($i + 1)/$($steps.Count): [$stype] $detail (x$qty)$(if ($useSmart) { ' [SmartWait]' } else { '' })"
 
             switch -Wildcard ($stype) {
                 'Đăng nhập' {
@@ -737,14 +951,20 @@ namespace DuongKaka {
                 'Dán List' { Paste-Text ([string]$p.list1) }
                 'Chờ màn hình' { }
                 'Xuất Excel' {
+                    $exportBefore = Get-WaitSnapshot
                     [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x10, 0x76)) # Ctrl+Shift+F7
-                    if (-not (Sleep-Interruptible 1.0)) { break }
+                    if ($globalSmartWait) {
+                        [void](Wait-ForSapReady $exportBefore 15 '' 0.6)
+                    } else {
+                        if (-not (Sleep-Interruptible 1.0)) { break }
+                    }
                     $outX = $excelPath
                     if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $outX = $Matches[1] }
                     $outX = Resolve-WinPath $outX
                     if ($p.deleteOldBeforeExport -and (Test-Path $outX)) { Remove-Item -Force $outX -ErrorAction SilentlyContinue }
                     Paste-Text $outX
                     [DuongKaka.Win32]::PressVk(0x0D)
+                    [void](Wait-ForFileReady $outX $stepTimeoutSec)
                     $ExcelCtx.Path = $outX
                 }
                 'Up Google Sheets' {
@@ -759,7 +979,9 @@ namespace DuongKaka {
                 }
             }
 
-            if (-not (Sleep-Interruptible $sec)) {
+            if ($useSmart -and $stype -ne 'Xuất Excel') {
+                [void](Wait-ForSapReady $beforeWait $stepTimeoutSec $waitTitle ([Math]::Min($sec, 1.5)))
+            } elseif (-not (Sleep-Interruptible ([Math]::Min($sec, $(if ($stype -eq 'Xuất Excel') { 1.0 } else { 999 }))))) {
                 WLog 'Da dung giua buoc cho.' 'warn'
                 break
             }
