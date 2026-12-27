@@ -1,5 +1,4 @@
 @echo off
-chcp 65001 >nul
 setlocal
 title duongkaka auto - Windows Local Agent (Auto-Update)
 
