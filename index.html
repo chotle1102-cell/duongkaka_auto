@@ -1,0 +1,2106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>duongkaka auto — Tất cả trong một</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'success': '#15803D',
+            'on-success': '#FFFFFF',
+            'success-container': '#DCFCE7',
+            'on-success-container': '#166534',
+            'warning': '#B45309',
+            'on-warning': '#FFFFFF',
+            'warning-container': '#FEF3C7',
+            'on-warning-container': '#92400E',
+            'light-primary': '#3F6212',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#4D7C0F',
+            'light-on-primary-container': '#F7FEE7',
+            'light-secondary': '#15803D',
+            'light-on-secondary': '#FFFFFF',
+            'light-secondary-container': '#DCFCE7',
+            'light-on-secondary-container': '#14532D',
+            'light-tertiary': '#7F2500',
+            'light-on-tertiary': '#FFFFFF',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#FAFEF2',
+            'light-on-background': '#142608',
+            'light-surface': '#FAFEF2',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F3FBE3',
+            'light-surface-container': '#E9F7CE',
+            'light-surface-container-high': '#DCF0B5',
+            'light-surface-container-highest': '#CEE89E',
+            'light-on-surface': '#142608',
+            'light-on-surface-variant': '#3F522B',
+            'light-outline': '#6B7F54',
+            'light-outline-variant': '#C7D9AD',
+          },
+          borderRadius: {
+            'sm': '6px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '16px',
+            'gutter-xl': '24px',
+            'section': '32px',
+            'page-margin': '20px',
+          },
+          fontFamily: {
+            'display': ['"Public Sans"', 'sans-serif'],
+            'headline': ['"Public Sans"', 'sans-serif'],
+            'title': ['"Manrope"', 'sans-serif'],
+            'body': ['"Manrope"', 'sans-serif'],
+            'label': ['"Manrope"', 'sans-serif'],
+            'mono': ['"Reddit Mono"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.15px', fontWeight: '600' }],
+            'title-lg': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+            'title-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+            'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+            'body-sm': ['12px', { lineHeight: '18px', fontWeight: '400' }],
+            'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '400' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Reddit+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html.dark body,
+    html.dark .bg-light-surface { background-color: #071322 !important; color: #dbe7ff !important; }
+    html.dark .bg-light-surface-container-lowest { background-color: #0d1d31 !important; }
+    html.dark .bg-light-surface-container-low { background-color: #10243c !important; }
+    html.dark .bg-light-surface-container { background-color: #17304d !important; }
+    html.dark .bg-light-surface-container-high { background-color: #1f3c5e !important; }
+    html.dark .border-light-outline-variant { border-color: #29415f !important; }
+    html.dark .text-light-on-surface { color: #e2eeff !important; }
+    html.dark .text-light-on-surface-variant { color: #9eb7d8 !important; }
+    html.dark .text-light-primary { color: #bef264 !important; }
+    html.dark .bg-light-primary { background-color: #4d7c0f !important; }
+    html.dark .text-light-on-primary { color: #f7fee7 !important; }
+    html.dark input, html.dark select { background-color: #091829 !important; color: #e2eeff !important; border-color: #2d4766 !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col md:flex-row bg-light-surface">
+
+    <!-- Sidebar Navigation -->
+    <aside class="w-full md:w-64 shrink-0 bg-light-surface-container-low border-b md:border-b-0 md:border-r border-light-outline-variant flex flex-col justify-between p-gutter-lg gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xl">
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-sm">
+          <div class="flex items-center gap-gutter-md">
+            <div class="w-9 h-9 rounded bg-light-primary text-light-on-primary flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">account_tree</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-headline text-title-lg text-light-on-surface">duongkaka auto</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v1.1</span>
+            </div>
+          </div>
+          <button id="btn-theme-toggle" type="button" title="Chuyển sáng / tối" aria-label="Chuyển sáng tối" class="p-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface">
+            <span id="theme-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">dark_mode</span>
+          </button>
+        </div>
+
+        <nav aria-label="Điều hướng chính" class="flex flex-col gap-gutter-xs" id="main-nav">
+          <button type="button" data-tab="workflows" class="nav-tab flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors text-left w-full">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg nav-icon" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_circle</span>
+              <span>Bảng chạy luồng</span>
+            </span>
+            <span id="nav-workflow-count" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm tabular-nums">3</span>
+          </button>
+
+          <button type="button" data-tab="jobs" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">conversion_path</span>
+            <span>Job &amp; Bước thao tác</span>
+          </button>
+
+          <button type="button" data-tab="sync" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">table_view</span>
+            <span>Đồng bộ Google Sheets</span>
+          </button>
+
+          <button type="button" data-tab="accounts" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">manage_accounts</span>
+            <span>Tài khoản &amp; Popup</span>
+          </button>
+
+          <button type="button" data-tab="autoit" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">code</span>
+            <span>Mã chạy &amp; Agent</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <span class="font-label text-label-sm text-light-on-surface-variant">Môi trường SAP GUI</span>
+          <span class="inline-flex items-center gap-gutter-xs font-label text-label-sm text-on-success-container">
+            <span id="sidebar-agent-dot" class="inline-block w-2 h-2 rounded-full bg-warning"></span>
+            <span id="sidebar-agent-text">Chờ Agent</span>
+          </span>
+        </div>
+        <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+          <span id="sidebar-sap-path" class="font-mono text-mono-sm text-light-on-surface truncate">saplogon.exe (750)</span>
+          <span class="font-mono text-mono-sm text-light-on-surface-variant truncate">Xuất file: D:\SAP\</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col p-page-margin gap-gutter-lg min-w-0">
+
+      <!-- ========================================================= -->
+      <!-- PANEL 1: BẢNG CHẠY LUỒNG TỰ ĐỘNG                         -->
+      <!-- ========================================================= -->
+      <section id="panel-workflows" class="tab-panel flex flex-col gap-gutter-lg">
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Bảng chạy luồng tự động</h1>
+              <span id="global-run-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">
+                <span id="global-run-text">Chờ lệnh</span>
+              </span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Cấu hình <span class="font-mono text-mono-sm text-light-on-surface">SAP_GoogleSheets</span> · <span id="wf-ready-summary">3/3 luồng sẵn sàng chạy tuần tự</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-stop-all" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low transition-colors">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">stop_circle</span>
+              <span>Dừng khẩn cấp</span>
+            </button>
+
+            <button id="btn-run-all" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">play_arrow</span>
+              <span id="btn-run-all-label">Chạy tất cả (3 luồng)</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Quick Setup -->
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">tune</span>
+              <h2 class="font-headline text-title-lg text-light-on-surface">Khai báo nhanh: User, Path &amp; Link Google Sheets</h2>
+              <span id="quick-autosave-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Dán link tự lưu</span>
+              <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Chưa bật Local Agent</span>
+              <button id="btn-check-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant transition-colors">Kiểm tra Agent</button>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <button id="btn-save-quick" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+                <span id="save-quick-label">Lưu cấu hình</span>
+              </button>
+              <button id="btn-run-quick" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">bolt</span>
+                <span>RUN AUTO NGAY</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">User SAP</span>
+              <input id="quick-user" type="text" value="zwmstk" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu SAP (chỉ giữ trên phiên trình duyệt)</span>
+              <input id="quick-pass" type="password" value="" placeholder="Nhập mật khẩu khi chạy..." autocomplete="off" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Đường dẫn SAP (Path)</span>
+              <input id="quick-sap-path" type="text" value="C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Link / ID Google Sheets (dán là tự ghi)</span>
+              <input id="quick-ggs-link" type="text" value="https://docs.google.com/spreadsheets/d/1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570/edit" placeholder="Dán link Google Sheets vào đây..." class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Chế độ ghi Google Sheets</span>
+              <select id="quick-ggs-mode" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
+                <option value="clear_keep_header">Xóa cũ, giữ dòng tiêu đề (chỉ chép nội dung)</option>
+                <option value="append_last_row">Ghi nối tiếp vào dòng có giá trị cuối cùng</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-light-on-surface-variant">URL Web App Apps Script (nhận dữ liệu)</span>
+              <input id="quick-ggs-webapp" type="url" value="" placeholder="https://script.google.com/macros/s/.../exec" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+            </label>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-xs border-t border-light-outline-variant">
+            <label class="flex items-center gap-gutter-sm font-label text-label-sm text-light-on-surface-variant">
+              <span>Time chờ mặc định (ms):</span>
+              <input id="quick-wait-ms" type="number" value="2000" min="200" step="500" class="w-28 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface tabular-nums">
+            </label>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Mẹo: Mật khẩu không lưu xuống file `.au3`/Git để đảm bảo an toàn khi đẩy lên GitHub.</span>
+          </div>
+        </div>
+
+        <!-- Workflow Queue + Live Trace -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md" id="workflow-cards-col">
+            <!-- Workflow 1 -->
+            <article data-wf-card="1" data-job-key="zwms" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#01</span>
+                    <h2 class="font-headline text-title-lg text-light-on-surface">ZWMS</h2>
+                    <span id="wf-status-1" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">
+                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">TK ZWMS (zwmstk)</span> · Job: <span class="font-semibold text-light-on-surface">Tồn kho ZWMS</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" data-run-wf="1" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                    <span>Chạy luồng</span>
+                  </button>
+                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="1" aria-label="Bật luồng ZWMS" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Vùng đệm</span><span class="font-mono text-mono-sm text-light-on-surface">Vùng đệm 1 (TBS)</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">File xuất Excel</span><span class="font-mono text-mono-sm text-light-on-surface truncate">D:\SAP\TEST.xlsx</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Sau khi xong</span><span class="font-mono text-mono-sm text-light-on-surface">Mở phiên mới (new)</span></div>
+              </div>
+            </article>
+
+            <!-- Workflow 2 -->
+            <article data-wf-card="2" data-job-key="mb52" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#02</span>
+                    <h2 class="font-headline text-title-lg text-light-on-surface">SAP chuẩn + MB52</h2>
+                    <span id="wf-status-2" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">
+                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">SAP chuẩn (sap)</span> · Job: <span class="font-semibold text-light-on-surface">MB52</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" data-run-wf="2" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                    <span>Chạy luồng</span>
+                  </button>
+                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="2" aria-label="Bật luồng SAP chuẩn + MB52" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Mã kho / Plant</span><span class="font-mono text-mono-sm text-light-on-surface">1300 / z001 / 1001</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">File xuất Excel</span><span class="font-mono text-mono-sm text-light-on-surface truncate">D:\SAP\VIP.xlsx</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Sau khi xong</span><span class="font-mono text-mono-sm text-light-on-surface">Đóng &amp; Thoát tool</span></div>
+              </div>
+            </article>
+
+            <!-- Workflow 3 -->
+            <article data-wf-card="3" data-job-key="zmb52_dk" class="rounded-md bg-light-surface-container-lowest border border-light-primary p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-start justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center gap-gutter-sm">
+                    <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">#03</span>
+                    <h2 class="font-headline text-title-lg text-light-on-surface truncate">ZMB52 — dươngkaka</h2>
+                    <span id="wf-status-3" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Bật</span>
+                  </div>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">
+                    Tài khoản: <span class="font-mono text-mono-sm text-light-on-surface">SAP chuẩn (sap)</span> · T-Code: <span class="font-semibold text-light-on-surface">ZMB52</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" data-run-wf="3" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                    <span>Chạy mẫu này</span>
+                  </button>
+                  <button type="button" role="switch" aria-checked="true" data-wf-toggle="3" aria-label="Bật luồng ZMB52 dươngkaka" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Layout SAP</span><span class="font-mono text-mono-sm text-light-on-surface">/dươngkaka</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Xuất ra Desktop</span><span class="font-mono text-mono-sm text-light-on-surface truncate">Desktop\ZMB52_duongkaka.xlsx</span></div>
+                <div class="flex flex-col"><span class="font-label text-label-sm text-light-on-surface-variant">Phím thực thi</span><span class="font-mono text-mono-sm text-light-on-surface">F8 → Ctrl+Shift+F7</span></div>
+              </div>
+            </article>
+
+            <!-- Summary Strip -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Đồng bộ Google Sheets</span>
+                  <span id="summary-sync-text" class="font-title text-title-md text-light-on-surface">2 tác vụ tự động (tonkho, MB52)</span>
+                </div>
+                <button type="button" data-jump-tab="sync" class="text-light-primary font-label text-label-sm hover:underline">Mở tab</button>
+              </div>
+              <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant p-gutter-md flex items-center justify-between">
+                <div class="flex flex-col">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Quy tắc Popup SAP</span>
+                  <span class="font-title text-title-md text-light-on-surface">3 quy tắc đang bảo vệ</span>
+                </div>
+                <button type="button" data-jump-tab="accounts" class="text-light-primary font-label text-label-sm hover:underline">Mở tab</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Execution Log -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">terminal</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Nhật ký chạy tự động</h2>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <button type="button" id="btn-pause-resume" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
+                    <span id="pause-resume-label">Tạm dừng</span>
+                  </button>
+                  <button type="button" id="btn-next-step" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_next</span>
+                    <span>Bước tiếp</span>
+                  </button>
+                  <button type="button" id="btn-clear-log" class="px-gutter-sm py-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">Xóa log</button>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span id="run-step-label" class="font-label text-label-sm text-light-on-surface-variant">Sẵn sàng thực thi</span>
+                  <span id="run-step-pct" class="font-mono text-mono-sm text-light-primary tabular-nums">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="run-progress-bar" class="h-full bg-light-primary transition-all duration-300" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <div id="execution-log" class="flex-1 min-h-[280px] max-h-[380px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface flex flex-col gap-gutter-xs">
+                <div class="text-light-on-surface-variant">[duongkaka auto] Đã nạp cấu hình SAP_GoogleSheets.</div>
+                <div class="text-light-on-surface-variant">[duongkaka auto] Kiểm tra đường dẫn: saplogon.exe (750) · D:\SAP\</div>
+                <div class="text-light-on-surface-variant">[duongkaka auto] Nhấn "Chạy tất cả" hoặc "Chạy luồng" để bắt đầu.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANEL 2: THIẾT LẬP JOB & BƯỚC THAO TÁC                    -->
+      <!-- ========================================================= -->
+      <section id="panel-jobs" class="tab-panel flex flex-col gap-gutter-lg" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Thiết lập Job &amp; Bước thao tác</h1>
+              <span id="job-header-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">3 Job đã cấu hình</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Biên tập phím điều hướng, giá trị lọc SAP, danh sách mã dán nhanh và thời gian chờ màn hình (tự động lưu)
+            </p>
+          </div>
+          <button id="btn-reset-jobs" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span>
+            <span>Khôi phục mặc định</span>
+          </button>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <!-- Left: Job Selector & List 1 -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-lg text-light-on-surface">Chọn Job để chỉnh sửa</span>
+                <span class="font-mono text-mono-sm text-light-primary tabular-nums" id="job-count-label">3 quy trình</span>
+              </div>
+              <div id="job-selector-list" class="flex flex-col gap-gutter-sm"></div>
+              <div class="flex gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                <input id="new-job-name" type="text" placeholder="Tên quy trình mới..." class="flex-1 rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
+                <button id="btn-create-job" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                  <span>Tạo mới</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- List 1 Editor -->
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between">
+                <span class="font-title text-title-md text-light-on-surface">Danh sách dán nhanh: List 1</span>
+                <span class="font-mono text-mono-sm text-light-primary tabular-nums" id="list1-count">4 mã</span>
+              </div>
+              <div id="list1-tags" class="flex flex-wrap gap-gutter-xs"></div>
+              <div class="flex gap-gutter-xs pt-gutter-xs">
+                <input id="new-list1-input" type="text" placeholder="Thêm mã (vd: VT*)" class="flex-1 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                <button id="btn-add-list1" type="button" class="px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm">Thêm</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Step Sequence -->
+          <div class="lg:col-span-8 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+              <div class="flex flex-col">
+                <h2 id="active-job-title" class="font-headline text-title-lg text-light-on-surface">Chuỗi thao tác: Tồn kho ZWMS</h2>
+                <span id="active-job-sub" class="font-body text-body-sm text-light-on-surface-variant">Vùng đệm 1 (TBS System) · Thời gian chờ tính theo giây</span>
+              </div>
+              <button id="btn-clear-steps" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-on-surface-variant hover:text-light-error font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete_sweep</span>
+                <span>Xóa hết bước</span>
+              </button>
+            </div>
+
+            <!-- 1. Đăng nhập & Đích GGS -->
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span class="font-title text-title-md text-light-primary font-semibold">1. Đăng nhập SAP / ZWMS &amp; Đích Google Sheets</span>
+                <div class="flex items-center gap-gutter-sm">
+                  <span id="job-io-applied-badge" class="hidden px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Đã cập nhật Bước 01 &amp; Up GGS</span>
+                  <button id="btn-apply-job-io" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+                    <span>Áp dụng vào bước Đăng nhập &amp; Up GGS</span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+                <label class="md:col-span-3 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Hệ thống SAP</span>
+                  <select id="job-login-system" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm px-gutter-sm py-1.5 text-light-on-surface">
+                    <option value="ZWMS (TBS System)">ZWMS (TBS System)</option>
+                    <option value="SAP chuẩn">SAP chuẩn</option>
+                  </select>
+                </label>
+                <label class="md:col-span-2 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">User đăng nhập</span>
+                  <input id="job-login-user" type="text" value="zwmstk" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-2 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu</span>
+                  <input id="job-login-pass" type="password" value="" placeholder="••••••" autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-3 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Link / ID Google Sheets</span>
+                  <input id="job-ggs-link" type="text" value="1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570" placeholder="Dán link GGS hoặc ID..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-2 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Chế độ ghi GGS</span>
+                  <select id="job-ggs-mode" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm px-gutter-xs py-1.5 text-light-on-surface">
+                    <option value="clear_keep_header">Xóa cũ, giữ tiêu đề</option>
+                    <option value="append_last_row">Ghi nối tiếp dòng cuối</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. Step Builder & Palette -->
+            <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
+              <span class="font-title text-title-md text-light-primary font-semibold">2. Mô tả chọn phím, thao tác &amp; Up Google Sheets</span>
+              <div class="grid grid-cols-12 gap-gutter-sm items-end">
+                <label class="col-span-12 md:col-span-3 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Hành động</span>
+                  <select id="new-step-type" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm px-gutter-sm py-1.5 text-light-on-surface">
+                    <option value="Chọn phím">Chọn phím</option>
+                    <option value="Đăng nhập">Đăng nhập</option>
+                    <option value="Nhập mã">Nhập mã / Chữ</option>
+                    <option value="Rê / Click chuột">Rê / Click chuột</option>
+                    <option value="Dán List">Dán List</option>
+                    <option value="Chờ màn hình">Chờ màn hình</option>
+                    <option value="Xuất Excel">Xuất Excel</option>
+                    <option value="Up Google Sheets">Up Google Sheets</option>
+                  </select>
+                </label>
+                <label class="col-span-12 md:col-span-4 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Phím / Nội dung thao tác</span>
+                  <input id="new-step-detail" type="text" placeholder="vd: Tab, ZMB52, /dươngkaka..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-body text-body-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="col-span-4 md:col-span-2 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Số lượng (×)</span>
+                  <input id="new-step-repeat" type="number" value="1" min="1" max="99" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface tabular-nums">
+                </label>
+                <label class="col-span-4 md:col-span-1 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Chờ (s)</span>
+                  <input id="new-step-delay" type="number" value="1" min="0" step="0.5" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-1.5 py-1.5 text-light-on-surface tabular-nums">
+                </label>
+                <div class="col-span-4 md:col-span-2">
+                  <button id="btn-add-step" type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                    <span>Thêm bước</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                <span class="w-28 shrink-0 font-label text-label-sm text-light-primary font-semibold">1. Di chuyển (×)</span>
+                <button type="button" data-quick-key="Tab" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Tab</button>
+                <button type="button" data-quick-key="Enter" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Enter</button>
+                <button type="button" data-quick-key="Mũi tên ↓" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Mũi tên ↓</button>
+                <button type="button" data-quick-key="Mũi tên ↑" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Mũi tên ↑</button>
+                <button type="button" data-quick-key="Mũi tên →" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Mũi tên →</button>
+                <button type="button" data-quick-key="Mũi tên ←" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Mũi tên ←</button>
+                <button type="button" data-quick-key="Esc" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Esc</button>
+                <button type="button" data-quick-key="Ctrl + Space" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl + Space</button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span class="w-28 shrink-0 font-label text-label-sm text-light-primary font-semibold">2. Chọn &amp; Chép</span>
+                <button type="button" data-quick-key="Ctrl + A" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl + A</button>
+                <button type="button" data-quick-key="Ctrl + C" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl + C</button>
+                <button type="button" data-quick-key="Ctrl + V" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl + V</button>
+                <button type="button" id="btn-quick-paste-list1" class="px-gutter-sm py-1 rounded bg-light-surface-container border border-light-outline-variant hover:border-light-primary font-label text-label-sm text-light-primary">+ Dán List 1</button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span class="w-28 shrink-0 font-label text-label-sm text-light-primary font-semibold">3. Lệnh SAP</span>
+                <button type="button" data-quick-key="F8" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">F8 (Chạy)</button>
+                <button type="button" data-quick-key="Ctrl + F9" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl + F9 (Layout)</button>
+                <button type="button" data-quick-key="Shift + F5" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Shift + F5</button>
+                <button type="button" data-quick-key="Ctrl + Shift + F7" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Ctrl+Shift+F7 (Xuất)</button>
+                <button type="button" data-quick-key="Alt + F4" class="quick-key-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">Alt + F4 (Đóng)</button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span class="w-28 shrink-0 font-label text-label-sm text-light-primary font-semibold">4. Chuột &amp; Chờ</span>
+                <input id="quick-mouse-x" type="number" value="540" aria-label="Tọa độ X" class="w-16 rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-xs py-1 text-light-on-surface tabular-nums">
+                <input id="quick-mouse-y" type="number" value="320" aria-label="Tọa độ Y" class="w-16 rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-xs py-1 text-light-on-surface tabular-nums">
+                <button type="button" data-quick-mouse="move" class="quick-mouse-btn inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">open_with</span><span>+ Rê chuột</span>
+                </button>
+                <button type="button" data-quick-mouse="click" class="quick-mouse-btn inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">ads_click</span><span>+ Click trái</span>
+                </button>
+                <button type="button" data-quick-mouse="dblclick" class="quick-mouse-btn inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm">
+                  <span>+ Click đúp</span>
+                </button>
+                <button type="button" data-quick-wait="1" class="quick-wait-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">+ Chờ 1s</button>
+                <button type="button" data-quick-wait="3" class="quick-wait-btn px-gutter-sm py-1 rounded bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary font-mono text-mono-sm text-light-on-surface">+ Chờ 3s</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-12 gap-gutter-sm px-gutter-md py-1.5 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">
+              <div class="col-span-1">Bước</div>
+              <div class="col-span-6">Hành động · Phím / Nội dung</div>
+              <div class="col-span-1 text-center">SL</div>
+              <div class="col-span-2 text-right">Time chờ</div>
+              <div class="col-span-2 text-right">Điều chỉnh</div>
+            </div>
+
+            <div id="job-steps-list" class="flex flex-col gap-gutter-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANEL 3: ĐỒNG BỘ GOOGLE SHEETS                            -->
+      <!-- ========================================================= -->
+      <section id="panel-sync" class="tab-panel flex flex-col gap-gutter-lg" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Đồng bộ Google Sheets</h1>
+              <span id="sync-active-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">2 tác vụ đang bật</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Khai báo file Excel nguồn và ID bảng tính đích để tự động đẩy dữ liệu ngay sau khi SAP xuất xong
+            </p>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <div class="lg:col-span-8 flex flex-col gap-gutter-md">
+            <div id="sync-tasks-container" class="flex flex-col gap-gutter-md"></div>
+
+            <!-- Google Apps Script Receiver Code -->
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">integration_instructions</span>
+                  <h2 class="font-headline text-title-md text-light-on-surface">Mã Apps Script tự ghi vào Google Sheets (Code.gs)</h2>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <button id="btn-dl-gas" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Tải Code.gs</button>
+                  <button id="btn-copy-gas" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+                    <span id="copy-gas-label">Sao chép Apps Script</span>
+                  </button>
+                </div>
+              </div>
+              <p class="font-body text-body-sm text-light-on-surface-variant">
+                Dán mã này vào <span class="font-semibold text-light-on-surface">Tiện ích mở rộng → Apps Script</span> trong Google Sheets đích, Deploy dạng Web App rồi dán URL vào ô Web App.
+              </p>
+              <pre id="gas-code" class="overflow-x-auto max-h-[260px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface leading-relaxed"></pre>
+            </div>
+          </div>
+
+          <!-- Quick Add Sync Form -->
+          <div class="lg:col-span-4 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-fit">
+            <h2 class="font-headline text-title-lg text-light-on-surface">Thêm tác vụ đồng bộ</h2>
+            <div class="flex flex-col gap-gutter-sm">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Tên tác vụ</span>
+                <input id="sync-name" type="text" placeholder="vd: bao_cao_ngay" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-2">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Đường dẫn Excel</span>
+                <input id="sync-path" type="text" placeholder="D:\SAP\REPORT.xlsx" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Link hoặc ID Google Sheets (dán tự tách ID)</span>
+                <input id="sync-sheet-id" type="text" placeholder="Dán link Google Sheets vào đây..." class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2">
+              </label>
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant">Chế độ ghi dữ liệu</span>
+                <select id="sync-mode" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-2 text-light-on-surface">
+                  <option value="clear_keep_header">Xóa cũ, giữ tiêu đề (chỉ chép nội dung)</option>
+                  <option value="append_last_row">Ghi nối tiếp vào dòng cuối có giá trị</option>
+                </select>
+              </label>
+              <button id="btn-add-sync" type="button" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container transition-colors">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">add</span>
+                <span>Thêm vào danh sách</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANEL 4: TÀI KHOẢN & QUY TẮC POPUP                        -->
+      <!-- ========================================================= -->
+      <section id="panel-accounts" class="tab-panel flex flex-col gap-gutter-lg" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Tài khoản &amp; Quy tắc Popup</h1>
+              <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">3 tài khoản SAP</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Khai báo thông số SAP / ZWMS, tùy chọn an toàn và xuất / nhập file cấu hình JSON
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-export-cfg" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span><span>Xuất JSON</span>
+            </button>
+            <label class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm cursor-pointer">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">upload</span><span>Nhập JSON</span>
+              <input id="input-import-cfg" type="file" accept=".json" class="hidden">
+            </label>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Tài khoản đăng nhập SAP</h2>
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="grid grid-cols-12 gap-gutter-sm items-center p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+                  <div class="col-span-4 flex flex-col"><span class="font-title text-title-md text-light-on-surface">SAP chuẩn</span><span class="font-mono text-mono-sm text-light-on-surface-variant">User: sap</span></div>
+                  <div class="col-span-5"><input id="acc-pass-sap" type="password" placeholder="Nhập khi dùng phiên này..." autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5"></div>
+                  <div class="col-span-3 text-right"><span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Sẵn sàng</span></div>
+                </div>
+                <div class="grid grid-cols-12 gap-gutter-sm items-center p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+                  <div class="col-span-4 flex flex-col"><span class="font-title text-title-md text-light-on-surface">TK ZWMS</span><span class="font-mono text-mono-sm text-light-on-surface-variant">User: zwmstk</span></div>
+                  <div class="col-span-5"><input id="acc-pass-zwms" type="password" placeholder="Nhập khi dùng phiên này..." autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5"></div>
+                  <div class="col-span-3 text-right"><span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Sẵn sàng</span></div>
+                </div>
+                <div class="grid grid-cols-12 gap-gutter-sm items-center p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant">
+                  <div class="col-span-4 flex flex-col"><span class="font-title text-title-md text-light-on-surface">SAP_TIN</span><span class="font-mono text-mono-sm text-light-on-surface-variant">User: sap</span></div>
+                  <div class="col-span-5"><input id="acc-pass-saptin" type="password" placeholder="Nhập khi dùng phiên này..." autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5"></div>
+                  <div class="col-span-3 text-right"><span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Sẵn sàng</span></div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Đường dẫn saplogon.exe</span>
+                  <input id="acc-sap-path" type="text" value="C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5">
+                </label>
+                <div class="grid grid-cols-2 gap-gutter-sm">
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-sm text-light-on-surface-variant">Trễ bước (ms)</span>
+                    <input id="acc-wait-ms" type="number" value="2000" min="200" step="200" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 tabular-nums">
+                  </label>
+                  <label class="flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-sm text-light-on-surface-variant">Timeout xuất (s)</span>
+                    <input id="acc-timeout-sec" type="number" value="120" min="10" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5 tabular-nums">
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Quy tắc xử lý Popup</h2>
+              <div class="flex flex-col gap-gutter-sm">
+                <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant"><span class="font-body text-body-sm text-light-on-surface">Confirm Save As</span><span class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary">Alt+Y</span></div>
+                <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant"><span class="font-body text-body-sm text-light-on-surface">License Information for Multiple Logon</span><span class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded bg-warning-container text-on-warning-container">Tạm dừng</span></div>
+                <div class="flex items-center justify-between p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant"><span class="font-body text-body-sm text-light-on-surface">SAP GUI Security</span><span class="font-mono text-mono-sm px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary">Alt+A</span></div>
+              </div>
+
+              <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-sm text-light-on-surface">Khóa chuột/phím khi chạy (.au3)</span>
+                  <button type="button" role="switch" aria-checked="true" data-safety="lockInput" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors"><span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span></button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-sm text-light-on-surface">Phóng to cửa sổ SAP GUI</span>
+                  <button type="button" role="switch" aria-checked="true" data-safety="maximizeSap" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors"><span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span></button>
+                </div>
+                <div class="flex items-center justify-between">
+                  <span class="font-body text-body-sm text-light-on-surface">Xóa file cũ trước khi xuất</span>
+                  <button type="button" role="switch" aria-checked="true" data-safety="deleteOldExport" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-light-primary transition-colors"><span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow translate-x-5 transition"></span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANEL 5: MÃ CHẠY AUTOIT (.AU3) & AGENT                    -->
+      <!-- ========================================================= -->
+      <section id="panel-autoit" class="tab-panel flex flex-col gap-gutter-lg" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Mã chạy AutoIt (.au3) &amp; Agent</h1>
+              <span role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm">Sẵn sàng biên dịch .exe</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Tự động sinh script AutoIt v3 hoàn chỉnh (không lỗi hàm thiếu) từ toàn bộ Job, List 1 và quy tắc Popup
+            </p>
+          </div>
+
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-regen-autoit" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">refresh</span>
+              <span>Tạo lại mã</span>
+            </button>
+            <button id="btn-dl-autoit" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">download</span>
+              <span>Tải .au3</span>
+            </button>
+            <button id="btn-copy-autoit" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">content_copy</span>
+              <span id="copy-autoit-label">Sao chép mã .au3</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Local Agent Card -->
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-primary p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="font-title text-title-md text-light-on-surface">Local Agent — Bấm RUN trên web là chạy thật trên Windows</span>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">127.0.0.1:8765</span>
+              </div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Cài 1 lần: <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">pip install pyautogui pyperclip openpyxl</code> rồi chạy <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">python agent.py</code></span>
+            </div>
+            <div class="flex items-center gap-gutter-xs">
+              <button id="btn-dl-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Tải agent.py</button>
+              <button id="btn-copy-agent" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+                <span id="copy-agent-label">Sao chép agent.py</span>
+              </button>
+            </div>
+          </div>
+          <pre id="agent-code" class="overflow-x-auto max-h-[260px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface leading-relaxed"></pre>
+        </div>
+
+        <!-- Generated Script Box -->
+        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+            <span class="font-mono text-mono-sm text-light-primary">duongkaka_auto.au3 · AutoIt v3 Script</span>
+            <span class="font-label text-label-sm text-light-on-surface-variant">Tự động cập nhật theo cấu hình</span>
+          </div>
+          <pre id="autoit-code" class="overflow-x-auto max-h-[420px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface leading-relaxed"></pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'duongkaka_auto_state_v2';
+      const AGENT_URL = 'http://127.0.0.1:8765';
+
+      function escapeHtml(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+      }
+
+      function extractSheetId(val) {
+        const m = String(val || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+        return m ? m[1] : String(val || '').trim();
+      }
+
+      async function copyTextReliable(text) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            return true;
+          }
+        } catch (_) {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return !!ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      function downloadTextFile(filename, content) {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function createDefaultState() {
+        return {
+          dark: false,
+          user: 'zwmstk',
+          sapPath: 'C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe',
+          ggsLink: 'https://docs.google.com/spreadsheets/d/1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570/edit',
+          ggsMode: 'clear_keep_header',
+          ggsWebAppUrl: '',
+          waitMs: 2000,
+          timeoutSec: 120,
+          currentJobKey: 'zwms',
+          wfEnabled: { '1': true, '2': true, '3': true },
+          safety: { lockInput: true, maximizeSap: true, deleteOldExport: true },
+          list1: ['Ch*', 'Da*', 'PL*', 'TM*'],
+          syncTasks: [
+            { id: 'sync_tonkho', name: 'tonkho', path: 'D:\\SAP\\TEST.xlsx', sheetId: '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570', mode: 'clear_keep_header', enabled: true },
+            { id: 'sync_mb52', name: 'MB52', path: 'D:\\SAP\\VIP.xlsx', sheetId: '1qWLCtK1ZdZlN6dgLM5WyLKfqRD3nRgp1jS-AEmDN7eI', mode: 'append_last_row', enabled: true }
+          ],
+          jobs: {
+            zwms: {
+              title: 'Chuỗi thao tác: Tồn kho ZWMS',
+              label: 'Tồn kho ZWMS',
+              sub: 'Vùng đệm 1 (TBS System) · Thời gian chờ tính theo giây',
+              custom: false,
+              steps: [
+                { type: 'Đăng nhập', detail: 'Mở saplogon.exe & đăng nhập User SAP', qty: 1, delay: '2 giây' },
+                { type: 'Nhập mã', detail: 'C02', qty: 1, delay: '1 giây' },
+                { type: 'Dán List', detail: 'Dán List 1 (Ch*, Da*, PL*, TM*)', qty: 1, delay: '1 giây' },
+                { type: 'Chọn phím', detail: 'F8 (Thực thi truy vấn)', qty: 1, delay: '2 giây' },
+                { type: 'Chờ màn hình', detail: 'wait_change (chờ bảng dữ liệu tải xong)', qty: 1, delay: '15 giây' },
+                { type: 'Xuất Excel', detail: 'Ctrl+Shift+F7 → D:\\SAP\\TEST.xlsx', qty: 1, delay: '2 giây' },
+                { type: 'Up Google Sheets', detail: 'Đẩy D:\\SAP\\TEST.xlsx lên Google Sheets', qty: 1, delay: '3 giây' }
+              ]
+            },
+            mb52: {
+              title: 'Chuỗi thao tác: MB52',
+              label: 'MB52',
+              sub: 'SAP chuẩn · Thời gian chờ tính theo giây',
+              custom: false,
+              steps: [
+                { type: 'Đăng nhập', detail: 'Đăng nhập SAP & mở T-Code MB52', qty: 1, delay: '2 giây' },
+                { type: 'Nhập mã', detail: 'MB52', qty: 1, delay: '1 giây' },
+                { type: 'Chọn phím', detail: 'F8 (Thực thi MB52)', qty: 1, delay: '2 giây' },
+                { type: 'Chờ màn hình', detail: 'wait_change (chờ kết quả MB52)', qty: 1, delay: '15 giây' },
+                { type: 'Xuất Excel', detail: 'Ctrl+Shift+F7 → D:\\SAP\\VIP.xlsx', qty: 1, delay: '2 giây' },
+                { type: 'Up Google Sheets', detail: 'Đẩy D:\\SAP\\VIP.xlsx lên Google Sheets', qty: 1, delay: '3 giây' }
+              ]
+            },
+            zmb52_dk: {
+              title: 'ZMB52 (Đăng nhập → Up Google Sheets)',
+              label: 'ZMB52 → Google Sheets',
+              sub: 'Quy trình trọn gói: Đăng nhập SAP → ZMB52 → Chọn phím & Layout → Xuất Excel → Up Google Sheets',
+              custom: false,
+              steps: [
+                { type: 'Đăng nhập', detail: 'Mở saplogon.exe & đăng nhập User (sap)', qty: 1, delay: '3 giây' },
+                { type: 'Nhập mã', detail: 'ZMB52', qty: 1, delay: '0.5 giây' },
+                { type: 'Chọn phím', detail: 'Enter', qty: 1, delay: '1.5 giây' },
+                { type: 'Chọn phím', detail: 'Tab (di chuyển đến ô Layout)', qty: 2, delay: '0.5 giây' },
+                { type: 'Chọn phím', detail: 'Ctrl + F9 (Mở Layout)', qty: 1, delay: '1 giây' },
+                { type: 'Nhập mã', detail: '/dươngkaka', qty: 1, delay: '1 giây' },
+                { type: 'Chọn phím', detail: 'F8 (Thực thi báo cáo ZMB52)', qty: 1, delay: '2 giây' },
+                { type: 'Chờ màn hình', detail: 'wait_change (chờ bảng kết quả ZMB52 tải xong)', qty: 1, delay: '10 giây' },
+                { type: 'Xuất Excel', detail: 'Ctrl+Shift+F7 → Desktop\\ZMB52_duongkaka.xlsx', qty: 1, delay: '2 giây' },
+                { type: 'Up Google Sheets', detail: 'Gửi dữ liệu lên Google Sheets (Xóa cũ, giữ dòng tiêu đề)', qty: 1, delay: '3 giây' }
+              ]
+            }
+          }
+        };
+      }
+
+      let state = createDefaultState();
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = {
+            ...state,
+            ...parsed,
+            wfEnabled: { ...state.wfEnabled, ...(parsed.wfEnabled || {}) },
+            safety: { ...state.safety, ...(parsed.safety || {}) },
+            jobs: parsed.jobs && Object.keys(parsed.jobs).length ? parsed.jobs : state.jobs,
+            list1: Array.isArray(parsed.list1) ? parsed.list1 : state.list1,
+            syncTasks: Array.isArray(parsed.syncTasks) ? parsed.syncTasks : state.syncTasks
+          };
+        }
+      } catch (_) {}
+
+      if (!state.jobs[state.currentJobKey]) {
+        state.currentJobKey = Object.keys(state.jobs)[0] || 'zwms';
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+      }
+
+      function applyTheme() {
+        document.documentElement.classList.toggle('dark', !!state.dark);
+        const icon = document.getElementById('theme-icon');
+        if (icon) icon.textContent = state.dark ? 'light_mode' : 'dark_mode';
+      }
+      applyTheme();
+
+      document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+        state.dark = !state.dark;
+        applyTheme();
+        saveState();
+      });
+
+      // Tab Switching
+      const navButtons = document.querySelectorAll('.nav-tab');
+      const panels = {
+        workflows: document.getElementById('panel-workflows'),
+        jobs: document.getElementById('panel-jobs'),
+        sync: document.getElementById('panel-sync'),
+        accounts: document.getElementById('panel-accounts'),
+        autoit: document.getElementById('panel-autoit')
+      };
+
+      function switchTab(tabKey) {
+        Object.keys(panels).forEach((k) => { panels[k].hidden = (k !== tabKey); });
+        navButtons.forEach((btn) => {
+          const isActive = btn.dataset.tab === tabKey;
+          const icon = btn.querySelector('.nav-icon');
+          btn.classList.toggle('bg-light-primary', isActive);
+          btn.classList.toggle('text-light-on-primary', isActive);
+          btn.classList.toggle('text-light-on-surface-variant', !isActive);
+          btn.classList.toggle('hover:bg-light-surface-container', !isActive);
+          btn.classList.toggle('hover:text-light-on-surface', !isActive);
+          if (icon) icon.style.fontVariationSettings = isActive ? "'FILL' 1" : "'FILL' 0";
+        });
+        if (tabKey === 'autoit') renderAutoItScript();
+      }
+      navButtons.forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll('[data-jump-tab]').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.jumpTab)));
+
+      function setSwitchVisual(btn, checked) {
+        btn.setAttribute('aria-checked', String(checked));
+        const knob = btn.querySelector('span');
+        btn.classList.toggle('bg-light-primary', checked);
+        btn.classList.toggle('bg-light-outline-variant', !checked);
+        if (knob) {
+          knob.classList.toggle('translate-x-5', checked);
+          knob.classList.toggle('translate-x-0', !checked);
+        }
+      }
+
+      function syncWorkflowStatusUI() {
+        let enabledCount = 0;
+        ['1', '2', '3'].forEach((id) => {
+          const on = !!state.wfEnabled[id];
+          if (on) enabledCount++;
+          const btn = document.querySelector(`[data-wf-toggle="${id}"]`);
+          const badge = document.getElementById(`wf-status-${id}`);
+          if (btn) setSwitchVisual(btn, on);
+          if (badge) {
+            badge.textContent = on ? 'Bật' : 'Tắt';
+            badge.className = on
+              ? 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm'
+              : 'inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-label-sm';
+          }
+        });
+        document.getElementById('nav-workflow-count').textContent = String(enabledCount);
+        document.getElementById('wf-ready-summary').textContent = `${enabledCount}/3 luồng sẵn sàng chạy tuần tự`;
+        document.getElementById('btn-run-all-label').textContent = `Chạy tất cả (${enabledCount} luồng)`;
+
+        Object.keys(state.safety).forEach((k) => {
+          const sBtn = document.querySelector(`[data-safety="${k}"]`);
+          if (sBtn) setSwitchVisual(sBtn, !!state.safety[k]);
+        });
+      }
+
+      // Logging & Execution
+      const logEl = document.getElementById('execution-log');
+      const progressBar = document.getElementById('run-progress-bar');
+      const stepLabel = document.getElementById('run-step-label');
+      const stepPct = document.getElementById('run-step-pct');
+      const globalBadge = document.getElementById('global-run-text');
+      const pauseBtnLabel = document.getElementById('pause-resume-label');
+      let runTimer = null, pollTimer = null, currentSeq = [], currentIdx = 0, isPaused = false;
+
+      function appendLog(msg, tone) {
+        const div = document.createElement('div');
+        div.className = tone === 'ok' ? 'text-success' : tone === 'warn' ? 'text-warning' : tone === 'error' ? 'text-light-error' : 'text-light-on-surface';
+        const now = new Date().toTimeString().slice(0, 8);
+        div.textContent = `[${now}] ${msg}`;
+        logEl.appendChild(div);
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function stopAllPolling() {
+        if (runTimer) { clearInterval(runTimer); runTimer = null; }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      }
+
+      function executeNextSimStep() {
+        if (currentIdx >= currentSeq.length) {
+          stopAllPolling();
+          progressBar.style.width = '100%';
+          stepPct.textContent = '100%';
+          stepLabel.textContent = 'Hoàn tất chu trình (mô phỏng)';
+          globalBadge.textContent = 'Hoàn tất';
+          isPaused = false;
+          pauseBtnLabel.textContent = 'Tạm dừng';
+          appendLog('Hoàn tất toàn bộ các bước kiểm tra!', 'ok');
+          return;
+        }
+        const item = currentSeq[currentIdx];
+        const pct = Math.round(((currentIdx + 1) / currentSeq.length) * 100);
+        progressBar.style.width = `${pct}%`;
+        stepPct.textContent = `${pct}%`;
+        stepLabel.textContent = `Bước ${currentIdx + 1}/${currentSeq.length}: ${item}`;
+        appendLog(`[Bước ${currentIdx + 1}/${currentSeq.length}] ${item} → OK`);
+        currentIdx++;
+      }
+
+      function getActiveSessionPass() {
+        const qPass = document.getElementById('quick-pass').value;
+        const jPass = document.getElementById('job-login-pass').value;
+        const sPass = document.getElementById('acc-pass-sap').value;
+        const zPass = document.getElementById('acc-pass-zwms').value;
+        return qPass || jPass || zPass || sPass || '';
+      }
+
+      function buildRunPayload(steps, excelPathOverride) {
+        return {
+          user: state.user,
+          pass: getActiveSessionPass(),
+          sapPath: state.sapPath,
+          ggsSheetId: extractSheetId(state.ggsLink),
+          ggsMode: state.ggsMode,
+          ggsWebAppUrl: state.ggsWebAppUrl,
+          excelPath: excelPathOverride || 'D:\\SAP\\TEST.xlsx',
+          deleteOldBeforeExport: !!state.safety.deleteOldExport,
+          list1: state.list1.join('\r\n'),
+          steps: steps
+        };
+      }
+
+      function startAgentPolling(totalExpected) {
+        let seenLogs = 0;
+        pollTimer = setInterval(async () => {
+          try {
+            const res = await fetch(`${AGENT_URL}/status`);
+            if (!res.ok) return;
+            const st = await res.json();
+            const logs = st.logs || [];
+            if (logs.length > seenLogs) {
+              logs.slice(seenLogs).forEach((l) => appendLog(`[Agent] ${l.msg}`, l.level));
+              seenLogs = logs.length;
+            }
+            const tot = st.total_steps || totalExpected || 1;
+            const cur = st.current_step || 0;
+            const pct = st.running ? Math.min(99, Math.round((cur / tot) * 100)) : 100;
+            progressBar.style.width = `${pct}%`;
+            stepPct.textContent = `${pct}%`;
+            stepLabel.textContent = st.running ? `Agent bước ${cur}/${tot}: ${st.last_message}` : (st.last_error ? 'Agent gặp lỗi' : 'Agent hoàn tất');
+            if (!st.running) {
+              stopAllPolling();
+              globalBadge.textContent = st.last_error ? 'Lỗi Agent' : 'Hoàn tất';
+            }
+          } catch (_) {
+            stopAllPolling();
+          }
+        }, 700);
+      }
+
+      async function startRun(sequenceLabels, stepsPayload, excelPathOverride) {
+        stopAllPolling();
+        if (!sequenceLabels.length) {
+          appendLog('Không có bước nào được bật để chạy.', 'warn');
+          return;
+        }
+        currentSeq = sequenceLabels;
+        currentIdx = 0;
+        isPaused = false;
+        pauseBtnLabel.textContent = 'Tạm dừng';
+        progressBar.style.width = '5%';
+        stepPct.textContent = '5%';
+
+        const payload = buildRunPayload(stepsPayload, excelPathOverride);
+        appendLog('Đang kết nối Windows Local Agent (127.0.0.1:8765)...');
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 1400);
+          const res = await fetch(`${AGENT_URL}/run`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: ctrl.signal
+          });
+          clearTimeout(t);
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            globalBadge.textContent = 'Agent đang chạy';
+            stepLabel.textContent = `Đang chạy thật ${stepsPayload.length} bước trên Windows...`;
+            appendLog(`[Local Agent] Đã nhận ${stepsPayload.length} bước & đang thực thi trực tiếp trên SAP GUI!`, 'ok');
+            startAgentPolling(stepsPayload.length);
+            return;
+          }
+          appendLog(`Agent báo lỗi: ${data.error || res.status}`, 'error');
+          return;
+        } catch (_) {
+          appendLog('Chưa bật agent.py trên Windows → chuyển sang chạy mô phỏng kiểm tra luồng.', 'warn');
+        }
+
+        const tickMs = Math.min(Math.max(Number(state.waitMs) || 2000, 350), 2200);
+        globalBadge.textContent = 'Đang mô phỏng...';
+        runTimer = setInterval(() => {
+          if (!isPaused) executeNextSimStep();
+        }, tickMs);
+      }
+
+      // Bind Workflow run buttons & All-workflows run
+      function getJobRunData(jobKey) {
+        const job = state.jobs[jobKey];
+        if (!job) return { labels: [], steps: [] };
+        return {
+          labels: job.steps.map((s) => `[${job.label || jobKey}] ${s.type}: ${s.detail} (×${s.qty || 1})`),
+          steps: job.steps
+        };
+      }
+
+      document.querySelectorAll('[data-run-wf]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const wfId = btn.dataset.runWf;
+          const card = document.querySelector(`[data-wf-card="${wfId}"]`);
+          const jobKey = card ? card.dataset.jobKey : 'zwms';
+          const { labels, steps } = getJobRunData(jobKey);
+          const outPath = wfId === '2' ? 'D:\\SAP\\VIP.xlsx' : (wfId === '3' ? 'Desktop\\ZMB52_duongkaka.xlsx' : 'D:\\SAP\\TEST.xlsx');
+          startRun(labels, steps, outPath);
+        });
+      });
+
+      document.getElementById('btn-run-all').addEventListener('click', () => {
+        const labels = [], steps = [];
+        ['1', '2', '3'].forEach((id) => {
+          if (!state.wfEnabled[id]) return;
+          const card = document.querySelector(`[data-wf-card="${id}"]`);
+          const jobKey = card ? card.dataset.jobKey : 'zwms';
+          const data = getJobRunData(jobKey);
+          labels.push(...data.labels);
+          steps.push(...data.steps);
+        });
+        if (!steps.length) {
+          appendLog('Tất cả các luồng đang Tắt. Hãy bật ít nhất 1 luồng!', 'warn');
+          return;
+        }
+        startRun(labels, steps, 'D:\\SAP\\TEST.xlsx');
+      });
+
+      document.getElementById('btn-stop-all').addEventListener('click', async () => {
+        stopAllPolling();
+        globalBadge.textContent = 'Đã dừng';
+        stepLabel.textContent = 'Đã dừng khẩn cấp';
+        appendLog('Người dùng nhấn Dừng khẩn cấp.', 'warn');
+        try {
+          await fetch(`${AGENT_URL}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+        } catch (_) {}
+      });
+
+      document.getElementById('btn-pause-resume').addEventListener('click', () => {
+        if (!currentSeq.length || currentIdx >= currentSeq.length || !runTimer) return;
+        isPaused = !isPaused;
+        pauseBtnLabel.textContent = isPaused ? 'Chạy tiếp' : 'Tạm dừng';
+        globalBadge.textContent = isPaused ? 'Tạm dừng' : 'Đang mô phỏng...';
+        appendLog(isPaused ? 'Đã tạm dừng mô phỏng.' : 'Tiếp tục chạy mô phỏng.', isPaused ? 'warn' : 'ok');
+      });
+
+      document.getElementById('btn-next-step').addEventListener('click', () => {
+        if (!currentSeq.length || currentIdx >= currentSeq.length || !runTimer) return;
+        isPaused = true;
+        pauseBtnLabel.textContent = 'Chạy tiếp';
+        globalBadge.textContent = 'Tạm dừng';
+        executeNextSimStep();
+      });
+
+      document.getElementById('btn-clear-log').addEventListener('click', () => {
+        logEl.innerHTML = '';
+        progressBar.style.width = '0%';
+        stepPct.textContent = '0%';
+        stepLabel.textContent = 'Sẵn sàng thực thi';
+        globalBadge.textContent = 'Chờ lệnh';
+      });
+
+      // Unified Toggle Handler
+      document.addEventListener('click', (e) => {
+        const toggle = e.target.closest('.toggle-btn');
+        if (!toggle) return;
+        const next = toggle.getAttribute('aria-checked') !== 'true';
+        if (toggle.dataset.wfToggle) {
+          state.wfEnabled[toggle.dataset.wfToggle] = next;
+          syncWorkflowStatusUI();
+          saveState();
+          renderAutoItScript();
+          return;
+        }
+        if (toggle.dataset.safety) {
+          state.safety[toggle.dataset.safety] = next;
+          syncWorkflowStatusUI();
+          saveState();
+          renderAutoItScript();
+          return;
+        }
+        if (toggle.dataset.syncIdx !== undefined) {
+          const idx = Number(toggle.dataset.syncIdx);
+          if (state.syncTasks[idx]) {
+            state.syncTasks[idx].enabled = next;
+            saveState();
+            renderSyncTasks();
+          }
+          return;
+        }
+        setSwitchVisual(toggle, next);
+      });
+
+      // Jobs & Steps Rendering (XSS-safe)
+      const jobSelectorList = document.getElementById('job-selector-list');
+      const stepsListEl = document.getElementById('job-steps-list');
+      const jobTitleEl = document.getElementById('active-job-title');
+      const jobSubEl = document.getElementById('active-job-sub');
+
+      function renderJobList() {
+        const keys = Object.keys(state.jobs);
+        document.getElementById('job-count-label').textContent = `${keys.length} quy trình`;
+        document.getElementById('job-header-badge').textContent = `${keys.length} Job đã cấu hình`;
+        jobSelectorList.innerHTML = keys.map((k) => {
+          const j = state.jobs[k];
+          const active = k === state.currentJobKey;
+          const cls = active
+            ? 'border-light-primary bg-light-surface-container-low'
+            : 'border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low';
+          return `
+            <div class="flex items-center gap-gutter-xs">
+              <button type="button" data-select-job="${escapeHtml(k)}" class="job-select-btn flex-1 flex items-center justify-between p-gutter-md rounded border ${cls} text-left">
+                <div class="flex flex-col min-w-0">
+                  <span class="font-title text-title-md text-light-on-surface truncate">${escapeHtml(j.label || j.title)}</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant">${j.steps.length} bước</span>
+                </div>
+                <span class="material-symbols-outlined ${active ? 'text-light-primary' : 'text-light-on-surface-variant'}" aria-hidden="true">chevron_right</span>
+              </button>
+              ${j.custom ? `<button type="button" data-del-job="${escapeHtml(k)}" title="Xóa Job" class="p-2 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderActiveJobSteps() {
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        jobTitleEl.textContent = job.title;
+        jobSubEl.textContent = job.sub;
+        if (!job.steps.length) {
+          stepsListEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy chọn nhanh ở trên để thêm bước.</div>`;
+          return;
+        }
+        stepsListEl.innerHTML = job.steps.map((s, i) => `
+          <div class="grid grid-cols-12 items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
+            <div class="col-span-1">
+              <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">${String(i + 1).padStart(2, '0')}</span>
+            </div>
+            <div class="col-span-6 flex items-center gap-gutter-sm min-w-0">
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm shrink-0">${escapeHtml(s.type)}</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" title="${escapeHtml(s.detail)}">${escapeHtml(s.detail)}</span>
+            </div>
+            <div class="col-span-1 text-center">
+              <span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-primary tabular-nums">× ${Number(s.qty) || 1}</span>
+            </div>
+            <div class="col-span-2 text-right">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${escapeHtml(s.delay)}</span>
+            </div>
+            <div class="col-span-2 flex items-center justify-end gap-0.5">
+              <button type="button" data-step-up="${i}" aria-label="Lên" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_upward</span></button>
+              <button type="button" data-step-down="${i}" aria-label="Xuống" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_downward</span></button>
+              <button type="button" data-step-del="${i}" aria-label="Xóa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function refreshJobsUI() {
+        renderJobList();
+        renderActiveJobSteps();
+        saveState();
+        renderAutoItScript();
+      }
+
+      jobSelectorList.addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del-job]');
+        if (delBtn) {
+          const k = delBtn.dataset.delJob;
+          delete state.jobs[k];
+          if (state.currentJobKey === k) state.currentJobKey = Object.keys(state.jobs)[0];
+          refreshJobsUI();
+          return;
+        }
+        const selBtn = e.target.closest('[data-select-job]');
+        if (selBtn) {
+          state.currentJobKey = selBtn.dataset.selectJob;
+          refreshJobsUI();
+        }
+      });
+
+      stepsListEl.addEventListener('click', (e) => {
+        const upBtn = e.target.closest('[data-step-up]');
+        const downBtn = e.target.closest('[data-step-down]');
+        const delBtn = e.target.closest('[data-step-del]');
+        const steps = state.jobs[state.currentJobKey].steps;
+        if (upBtn) {
+          const i = Number(upBtn.dataset.stepUp);
+          if (i > 0) { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; refreshJobsUI(); }
+        } else if (downBtn) {
+          const i = Number(downBtn.dataset.stepDown);
+          if (i < steps.length - 1) { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; refreshJobsUI(); }
+        } else if (delBtn) {
+          steps.splice(Number(delBtn.dataset.stepDel), 1);
+          refreshJobsUI();
+        }
+      });
+
+      function addQuickStep(type, detail, qty, delaySec) {
+        const cleanQty = Math.max(1, parseInt(qty, 10) || 1);
+        const cleanSec = String(delaySec ?? '1').trim() || '1';
+        state.jobs[state.currentJobKey].steps.push({ type, detail, qty: cleanQty, delay: `${cleanSec} giây` });
+        refreshJobsUI();
+      }
+
+      document.getElementById('btn-add-step').addEventListener('click', () => {
+        const type = document.getElementById('new-step-type').value;
+        const detail = document.getElementById('new-step-detail').value.trim();
+        const repeat = document.getElementById('new-step-repeat').value;
+        const delaySec = document.getElementById('new-step-delay').value;
+        if (!detail) return;
+        addQuickStep(type, detail, repeat, delaySec);
+        document.getElementById('new-step-detail').value = '';
+        document.getElementById('new-step-repeat').value = '1';
+      });
+
+      document.querySelectorAll('.quick-key-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          addQuickStep('Chọn phím', btn.dataset.quickKey, document.getElementById('new-step-repeat').value, document.getElementById('new-step-delay').value);
+          document.getElementById('new-step-repeat').value = '1';
+        });
+      });
+
+      document.querySelectorAll('.quick-mouse-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const action = btn.dataset.quickMouse;
+          const mx = document.getElementById('quick-mouse-x').value.trim() || '540';
+          const my = document.getElementById('quick-mouse-y').value.trim() || '320';
+          const detail = action === 'move' ? `Rê chuột → (${mx}, ${my})` : action === 'dblclick' ? `Click đúp → (${mx}, ${my})` : `Click trái → (${mx}, ${my})`;
+          addQuickStep('Rê / Click chuột', detail, 1, document.getElementById('new-step-delay').value);
+        });
+      });
+
+      document.querySelectorAll('.quick-wait-btn').forEach((btn) => {
+        btn.addEventListener('click', () => addQuickStep('Chờ màn hình', `Chờ màn hình ${btn.dataset.quickWait} giây`, 1, btn.dataset.quickWait));
+      });
+
+      document.getElementById('btn-quick-paste-list1').addEventListener('click', () => {
+        addQuickStep('Dán List', 'Dán List 1 từ bộ nhớ đệm', 1, document.getElementById('new-step-delay').value);
+      });
+
+      document.getElementById('btn-clear-steps').addEventListener('click', () => {
+        state.jobs[state.currentJobKey].steps = [];
+        refreshJobsUI();
+      });
+
+      document.getElementById('btn-create-job').addEventListener('click', () => {
+        const inp = document.getElementById('new-job-name');
+        const name = inp.value.trim();
+        if (!name) return;
+        const key = 'custom_' + Date.now();
+        state.jobs[key] = { title: `Chuỗi thao tác: ${name}`, label: name, sub: 'Quy trình tự tạo · Tự động lưu', custom: true, steps: [] };
+        state.currentJobKey = key;
+        inp.value = '';
+        refreshJobsUI();
+      });
+
+      document.getElementById('btn-reset-jobs').addEventListener('click', () => {
+        const def = createDefaultState();
+        state.jobs = def.jobs;
+        state.currentJobKey = 'zwms';
+        state.list1 = def.list1;
+        renderList1();
+        refreshJobsUI();
+      });
+
+      // List 1 Tags
+      const list1Tags = document.getElementById('list1-tags');
+      function renderList1() {
+        document.getElementById('list1-count').textContent = `${state.list1.length} mã`;
+        list1Tags.innerHTML = state.list1.map((val, idx) => `
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-1 rounded bg-light-surface-container font-mono text-mono-sm text-light-on-surface">
+            ${escapeHtml(val)} <button type="button" data-del-tag="${idx}" class="text-light-on-surface-variant hover:text-light-error" aria-label="Xóa ${escapeHtml(val)}">×</button>
+          </span>
+        `).join('');
+      }
+      list1Tags.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-del-tag]');
+        if (!b) return;
+        state.list1.splice(Number(b.dataset.delTag), 1);
+        renderList1();
+        saveState();
+        renderAutoItScript();
+      });
+      document.getElementById('btn-add-list1').addEventListener('click', () => {
+        const inp = document.getElementById('new-list1-input');
+        const val = inp.value.trim();
+        if (!val) return;
+        state.list1.push(val);
+        inp.value = '';
+        renderList1();
+        saveState();
+        renderAutoItScript();
+      });
+
+      // Sync Tasks Rendering
+      const syncContainer = document.getElementById('sync-tasks-container');
+      function renderSyncTasks() {
+        const activeCnt = state.syncTasks.filter((t) => t.enabled).length;
+        document.getElementById('sync-active-badge').textContent = `${activeCnt} tác vụ đang bật`;
+        const names = state.syncTasks.filter((t) => t.enabled).map((t) => t.name).join(', ') || 'chưa có';
+        document.getElementById('summary-sync-text').textContent = `${activeCnt} tác vụ tự động (${names})`;
+
+        syncContainer.innerHTML = state.syncTasks.map((t, idx) => {
+          const modeLabel = t.mode === 'clear_keep_header' ? 'Xóa cũ, giữ tiêu đề' : 'Ghi nối tiếp dòng cuối';
+          return `
+            <article class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">table_view</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">${escapeHtml(t.name)}</h2>
+                  <span class="px-gutter-sm py-0.5 rounded-full ${t.enabled ? 'bg-success-container text-on-success-container' : 'bg-light-surface-container text-light-on-surface-variant'} font-label text-label-sm">${t.enabled ? 'Tự động chạy' : 'Tạm tắt'}</span>
+                  <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">${escapeHtml(modeLabel)}</span>
+                </div>
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" data-del-sync="${idx}" title="Xóa tác vụ" class="p-1 rounded text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
+                  <button type="button" role="switch" aria-checked="${t.enabled}" data-sync-idx="${idx}" aria-label="Bật đồng bộ ${escapeHtml(t.name)}" class="toggle-btn relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent ${t.enabled ? 'bg-light-primary' : 'bg-light-outline-variant'} transition-colors">
+                    <span class="pointer-events-none inline-block h-5 w-5 transform rounded-full bg-light-on-primary shadow ${t.enabled ? 'translate-x-5' : 'translate-x-0'} transition"></span>
+                  </button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+                <div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-sm text-light-on-surface-variant">File Excel nguồn</span><span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-low px-gutter-sm py-1.5 rounded border border-light-outline-variant truncate">${escapeHtml(t.path)}</span></div>
+                <div class="flex flex-col gap-gutter-xs"><span class="font-label text-label-sm text-light-on-surface-variant">Google Sheet ID đích</span><span class="font-mono text-mono-sm text-light-on-surface bg-light-surface-container-low px-gutter-sm py-1.5 rounded border border-light-outline-variant truncate">${escapeHtml(t.sheetId)}</span></div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      syncContainer.addEventListener('click', (e) => {
+        const dBtn = e.target.closest('[data-del-sync]');
+        if (!dBtn) return;
+        state.syncTasks.splice(Number(dBtn.dataset.delSync), 1);
+        saveState();
+        renderSyncTasks();
+      });
+
+      const syncSheetInput = document.getElementById('sync-sheet-id');
+      syncSheetInput.addEventListener('input', () => {
+        const ext = extractSheetId(syncSheetInput.value);
+        if (syncSheetInput.value.includes('/spreadsheets/d/') && ext) syncSheetInput.value = ext;
+      });
+      document.getElementById('btn-add-sync').addEventListener('click', () => {
+        const name = document.getElementById('sync-name').value.trim();
+        const path = document.getElementById('sync-path').value.trim();
+        const sheetId = extractSheetId(syncSheetInput.value);
+        const mode = document.getElementById('sync-mode').value;
+        if (!name || !path || !sheetId) return;
+        state.syncTasks.push({ id: 'sync_' + Date.now(), name, path, sheetId, mode, enabled: true });
+        document.getElementById('sync-name').value = '';
+        document.getElementById('sync-path').value = '';
+        syncSheetInput.value = '';
+        saveState();
+        renderSyncTasks();
+      });
+
+      // Apps Script Code Generator
+      function buildAppsScriptCode() {
+        const sheetId = extractSheetId(state.ggsLink) || '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570';
+        return `// duongkaka auto — Google Apps Script Receiver (Code.gs)
+var DEFAULT_SHEET_ID = "${sheetId}";
+
+function jsonOut_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function normalizeRows_(rawRows) {
+  if (!Array.isArray(rawRows) || !rawRows.length) return [];
+  var maxCols = 0;
+  for (var i = 0; i < rawRows.length; i++) maxCols = Math.max(maxCols, Array.isArray(rawRows[i]) ? rawRows[i].length : 1);
+  if (!maxCols) return [];
+  return rawRows.map(function (r) {
+    var src = Array.isArray(r) ? r : [r], row = new Array(maxCols);
+    for (var c = 0; c < maxCols; c++) row[c] = (src[c] === undefined || src[c] === null) ? "" : src[c];
+    return row;
+  });
+}
+
+function doGet() { return jsonOut_({ ok: true, service: "duongkaka-auto-ggs" }); }
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    lock.waitLock(20000);
+    var ss = SpreadsheetApp.openById(String(payload.sheetId || DEFAULT_SHEET_ID).trim());
+    var sheet = payload.sheetName ? (ss.getSheetByName(payload.sheetName) || ss.insertSheet(payload.sheetName)) : ss.getSheets()[0];
+    var rows = normalizeRows_(payload.rows || []);
+    var mode = payload.mode === "append_last_row" ? "append_last_row" : "clear_keep_header";
+
+    if (mode === "clear_keep_header") {
+      var lr = sheet.getLastRow();
+      if (lr > 1) sheet.getRange(2, 1, lr - 1, Math.max(sheet.getMaxColumns(), rows.length ? rows[0].length : 1)).clearContent();
+      if (rows.length) sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);
+      return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), written: rows.length });
+    }
+    var startRow = Math.max(2, sheet.getLastRow() + 1);
+    if (rows.length) sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);
+    return jsonOut_({ ok: true, mode: mode, sheet: sheet.getName(), startRow: startRow, written: rows.length });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err && err.message ? err.message : String(err) });
+  } finally {
+    try { lock.releaseLock(); } catch (_) {}
+  }
+}`;
+      }
+
+      function renderAppsScript() {
+        document.getElementById('gas-code').textContent = buildAppsScriptCode();
+      }
+
+      // Dynamic AutoIt v3 Generator (zero undefined functions!)
+      function stepToAutoIt(s) {
+        const delayStr = String(s.delay || '1 giây');
+        const ms = /ms/i.test(delayStr) ? (parseInt(delayStr, 10) || 1000) : Math.round((parseFloat(delayStr) || 1) * 1000);
+        const count = Math.max(1, Number(s.qty) || 1);
+
+        if (s.type === 'Đăng nhập') {
+          return `    ; Đăng nhập SAP: ${s.detail}\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Chọn phím' || s.type === 'Phím') {
+          const d = s.detail;
+          let key = '{F8}';
+          if (/Ctrl\s*\+\s*Shift\s*\+\s*F7/i.test(d)) key = '^+({F7})';
+          else if (/Ctrl\s*\+\s*F9/i.test(d)) key = '^{F9}';
+          else if (/Shift\s*\+\s*F5/i.test(d)) key = '+{F5}';
+          else if (/Alt\s*\+\s*F4/i.test(d)) key = '!{F4}';
+          else if (/Ctrl\s*\+\s*Space/i.test(d)) key = '^{SPACE}';
+          else if (/Ctrl\s*\+\s*A/i.test(d)) key = '^a';
+          else if (/Ctrl\s*\+\s*C/i.test(d)) key = '^c';
+          else if (/Ctrl\s*\+\s*V/i.test(d)) key = '^v';
+          else if (/Tab/i.test(d)) key = count > 1 ? `{TAB ${count}}` : '{TAB}';
+          else if (/Enter/i.test(d)) key = count > 1 ? `{ENTER ${count}}` : '{ENTER}';
+          else if (/↓|Down/i.test(d)) key = count > 1 ? `{DOWN ${count}}` : '{DOWN}';
+          else if (/↑|Up/i.test(d)) key = count > 1 ? `{UP ${count}}` : '{UP}';
+          else if (/→|Right/i.test(d)) key = count > 1 ? `{RIGHT ${count}}` : '{RIGHT}';
+          else if (/←|Left/i.test(d)) key = count > 1 ? `{LEFT ${count}}` : '{LEFT}';
+          else if (/Esc/i.test(d)) key = count > 1 ? `{ESC ${count}}` : '{ESC}';
+          else if (/F8/i.test(d)) key = '{F8}';
+          return `    Send("${key}") ; ${d}\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Dán List') {
+          return `    ClipPut($g_List1)\n    Send("^v")\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Rê / Click chuột') {
+          const m = s.detail.match(/(\d+)\s*,\s*(\d+)/);
+          const x = m ? m[1] : '540', y = m ? m[2] : '320';
+          if (/Rê chuột/i.test(s.detail)) return `    MouseMove(${x}, ${y}, 10)\n    Sleep(${ms})`;
+          const clicks = /đúp/i.test(s.detail) ? 2 : 1;
+          return `    MouseClick("left", ${x}, ${y}, ${clicks}, 10)\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Chờ màn hình') return `    Sleep(${ms}) ; ${s.detail}`;
+        if (s.type === 'Xuất Excel') {
+          const mPath = s.detail.match(/([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)/);
+          const p = mPath ? mPath[1] : 'D:\\SAP\\TEST.xlsx';
+          const au3Expr = p.toLowerCase().startsWith('desktop\\')
+            ? `@DesktopDir & "\\${p.slice(8).replace(/"/g, '""')}"`
+            : `"${p.replace(/"/g, '""')}"`;
+          return `    Local $fOut = ${au3Expr}\n    If $g_DeleteOldExport And FileExists($fOut) Then FileDelete($fOut)\n    Send("^+({F7})")\n    Sleep(1200)\n    Send($fOut & "{ENTER}")\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Up Google Sheets') {
+          const mPath = s.detail.match(/([A-Za-z]:\\[^\s]+)/);
+          const p = mPath ? mPath[1] : 'D:\\SAP\\TEST.xlsx';
+          return `    _UploadToGoogleSheets($g_GoogleSheetId, $g_GgsWriteMode, "${p.replace(/"/g, '""')}")\n    Sleep(${ms})`;
+        }
+        const safeText = s.detail.split('→')[0].trim().replace(/"/g, '""');
+        return `    ClipPut("${safeText}")\n    Send("^v")\n    Sleep(${ms})`;
+      }
+
+      function renderAutoItScript() {
+        const au3List = state.list1.map((x) => `"${x.replace(/"/g, '""')}"`).join(' & @CRLF & ') || '""';
+        const zwmsCode = (state.jobs.zwms?.steps || []).map(stepToAutoIt).join('\n');
+        const mb52Code = (state.jobs.mb52?.steps || []).map(stepToAutoIt).join('\n');
+        const zmb52Code = (state.jobs.zmb52_dk?.steps || []).map(stepToAutoIt).join('\n');
+        const callList = [
+          state.wfEnabled['1'] ? '_RunWorkflow_ZWMS()' : '; [Tắt] _RunWorkflow_ZWMS()',
+          state.wfEnabled['2'] ? '_RunWorkflow_MB52()' : '; [Tắt] _RunWorkflow_MB52()',
+          state.wfEnabled['3'] ? '_RunWorkflow_ZMB52_DuongKaka()' : '; [Tắt] _RunWorkflow_ZMB52_DuongKaka()'
+        ].join('\n');
+
+        const script = `; ============================================================================
+; duongkaka auto — AutoIt v3 Script (Tự động sinh từ cấu hình Web Console)
+; Nhấn F5 trong SciTE để chạy ngay | Nhấn Ctrl+F7 để đóng gói thành .exe
+; ============================================================================
+#RequireAdmin
+Opt("WinTitleMatchMode", 2)
+Opt("SendKeyDelay", 50)
+
+Global $g_SapPath = "${state.sapPath.replace(/"/g, '""')}"
+Global $g_SapUser = "${state.user.replace(/"/g, '""')}"
+Global $g_List1 = ${au3List}
+Global $g_GoogleSheetId = "${extractSheetId(state.ggsLink)}"
+Global $g_GgsWriteMode = "${state.ggsMode}"
+Global $g_GgsWebAppUrl = "${state.ggsWebAppUrl.replace(/"/g, '""')}"
+Global $g_LockInput = ${state.safety.lockInput ? 'True' : 'False'}
+Global $g_MaximizeSap = ${state.safety.maximizeSap ? 'True' : 'False'}
+Global $g_DeleteOldExport = ${state.safety.deleteOldExport ? 'True' : 'False'}
+
+AdlibRegister("_HandleSapPopups", 500)
+If $g_LockInput Then BlockInput(1)
+
+${callList}
+
+If $g_LockInput Then BlockInput(0)
+AdlibUnRegister("_HandleSapPopups")
+MsgBox(64, "duongkaka auto", "Đã hoàn tất toàn bộ luồng đã bật!")
+Exit
+
+Func _FocusAndMax($title)
+    Local $h = WinWaitActive($title, "", 15)
+    If $h And $g_MaximizeSap Then WinSetState($h, "", @SW_MAXIMIZE)
+EndFunc
+
+Func _RunWorkflow_ZWMS()
+    Run($g_SapPath)
+    _FocusAndMax("SAP Logon")
+    Sleep(${Number(state.waitMs) || 2000})
+${zwmsCode}
+EndFunc
+
+Func _RunWorkflow_MB52()
+    _FocusAndMax("SAP")
+    Sleep(${Number(state.waitMs) || 2000})
+${mb52Code}
+EndFunc
+
+Func _RunWorkflow_ZMB52_DuongKaka()
+    _FocusAndMax("SAP")
+    Sleep(${Number(state.waitMs) || 2000})
+${zmb52Code}
+EndFunc
+
+Func _UploadToGoogleSheets($sheetId, $mode, $excelPath)
+    If $g_GgsWebAppUrl = "" Or Not FileExists($excelPath) Then Return
+    Local $oHttp = ObjCreate("WinHttp.WinHttpRequest.5.1")
+    If @error Or Not IsObj($oHttp) Then Return
+    Local $payload = '{"sheetId":"' & $sheetId & '","mode":"' & $mode & '","excelPath":"' & StringReplace($excelPath, "\\", "\\\\") & '"}'
+    $oHttp.Open("POST", $g_GgsWebAppUrl, False)
+    $oHttp.SetRequestHeader("Content-Type", "application/json")
+    $oHttp.Send($payload)
+EndFunc
+
+Func _HandleSapPopups()
+    If WinActive("Confirm Save As") Then Send("!y")
+    If WinActive("SAP GUI Security") Then Send("!a")
+    If WinActive("License Information for Multiple Logon") Then
+        If $g_LockInput Then BlockInput(0)
+        AdlibUnRegister("_HandleSapPopups")
+        MsgBox(48, "duongkaka auto", "Phát hiện Multiple Logon — Vui lòng xử lý thủ công rồi nhấn OK.")
+        If $g_LockInput Then BlockInput(1)
+        AdlibRegister("_HandleSapPopups", 500)
+    EndIf
+EndFunc`;
+        document.getElementById('autoit-code').textContent = script;
+        return script;
+      }
+
+      const AGENT_PY_SOURCE = `"""duongkaka auto — Windows Local Agent (agent.py)
+Cài: pip install pyautogui pyperclip openpyxl
+Chạy: python agent.py  (http://127.0.0.1:8765)
+"""
+import json, os, re, subprocess, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import pyautogui, pyperclip
+
+try:
+    import openpyxl
+except ImportError:
+    openpyxl = None
+
+pyautogui.FAILSAFE = True
+STATE_LOCK, STOP_EVENT = threading.Lock(), threading.Event()
+WORKER = {"running": False, "current_step": 0, "total_steps": 0, "last_message": "Sẵn sàng", "last_error": "", "logs": []}
+
+def push_log(msg, level="info"):
+    ts = time.strftime("%H:%M:%S")
+    print(f"[{ts}] {msg}", flush=True)
+    with STATE_LOCK:
+        WORKER["last_message"] = msg
+        if level == "error": WORKER["last_error"] = msg
+        WORKER["logs"] = (WORKER["logs"] + [{"ts": ts, "level": level, "msg": msg}])[-200:]
+
+def sleep_int(sec):
+    end = time.monotonic() + max(0.05, sec)
+    while time.monotonic() < end:
+        if STOP_EVENT.is_set(): return False
+        time.sleep(0.1)
+    return not STOP_EVENT.is_set()
+
+def upload_xlsx(url, sheet_id, mode, xlsx_path):
+    if not url or not openpyxl or not os.path.exists(xlsx_path): return
+    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
+    try:
+        rows = [["" if c is None else c for c in r] for i, r in enumerate(wb.active.iter_rows(values_only=True)) if i > 0 and any(x is not None for x in r)]
+    finally:
+        wb.close()
+    req = urllib.request.Request(url, data=json.dumps({"sheetId": sheet_id, "mode": mode, "rows": rows}, default=str).encode(), headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        push_log("GGS: " + resp.read().decode("utf-8", "replace"), "ok")
+
+def run_steps(p):
+    steps = p.get("steps") or []
+    with STATE_LOCK: WORKER.update({"running": True, "current_step": 0, "total_steps": len(steps), "last_error": ""})
+    try:
+        for i, s in enumerate(steps, 1):
+            if STOP_EVENT.is_set(): break
+            with STATE_LOCK: WORKER["current_step"] = i
+            t, d, qty = s.get("type", ""), str(s.get("detail", "")), max(1, int(s.get("qty") or 1))
+            m = re.search(r"([\\d.]+)", str(s.get("delay", "1")))
+            sec = float(m.group(1)) if m else 1.0
+            push_log(f"Bước {i}/{len(steps)}: [{t}] {d}")
+            if t == "Đăng nhập" and os.path.exists(p.get("sapPath", "")):
+                subprocess.Popen([p["sapPath"]])
+            elif t in ("Chọn phím", "Phím"):
+                dl = d.lower()
+                if "ctrl + shift + f7" in dl: pyautogui.hotkey("ctrl", "shift", "f7")
+                elif "ctrl + f9" in dl: pyautogui.hotkey("ctrl", "f9")
+                elif "ctrl + a" in dl: pyautogui.hotkey("ctrl", "a")
+                elif "ctrl + c" in dl: pyautogui.hotkey("ctrl", "c")
+                elif "ctrl + v" in dl: pyautogui.hotkey("ctrl", "v")
+                elif "tab" in dl: pyautogui.press("tab", presses=qty)
+                elif "enter" in dl: pyautogui.press("enter", presses=qty)
+                elif "f8" in dl: pyautogui.press("f8")
+            elif t == "Dán List":
+                pyperclip.copy(p.get("list1", "")); pyautogui.hotkey("ctrl", "v")
+            elif t == "Xuất Excel":
+                pyautogui.hotkey("ctrl", "shift", "f7")
+            elif t == "Up Google Sheets":
+                upload_xlsx(p.get("ggsWebAppUrl", ""), p.get("ggsSheetId", ""), p.get("ggsMode", "clear_keep_header"), p.get("excelPath", ""))
+            elif t != "Chờ màn hình":
+                pyperclip.copy(d.split("→")[0].strip()); pyautogui.hotkey("ctrl", "v")
+            if not sleep_int(sec): break
+    except Exception as e:
+        push_log(f"Lỗi: {e}", "error")
+    finally:
+        with STATE_LOCK: WORKER["running"] = False
+        STOP_EVENT.clear()
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *a): return
+    def _send(self, code, data):
+        b = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(code); self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Headers", "Content-Type"); self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
+    def do_OPTIONS(self): self._send(204, {})
+    def do_GET(self):
+        with STATE_LOCK: snap = dict(WORKER)
+        self._send(200, {"ok": True, "agent": "duongkaka-auto", **snap})
+    def do_POST(self):
+        p = json.loads((self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}").decode())
+        if self.path == "/stop": STOP_EVENT.set(); return self._send(200, {"ok": True})
+        STOP_EVENT.clear(); threading.Thread(target=run_steps, args=(p,), daemon=True).start()
+        self._send(200, {"ok": True, "stepsCount": len(p.get("steps", []))})
+
+ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
+
+      document.getElementById('agent-code').textContent = AGENT_PY_SOURCE;
+
+      // Sync Quick Inputs & Account Inputs
+      const quickUserEl = document.getElementById('quick-user');
+      const quickPathEl = document.getElementById('quick-sap-path');
+      const quickGgsEl = document.getElementById('quick-ggs-link');
+      const quickModeEl = document.getElementById('quick-ggs-mode');
+      const quickWebAppEl = document.getElementById('quick-ggs-webapp');
+      const quickWaitEl = document.getElementById('quick-wait-ms');
+      const accPathEl = document.getElementById('acc-sap-path');
+      const accWaitEl = document.getElementById('acc-wait-ms');
+      const accTimeoutEl = document.getElementById('acc-timeout-sec');
+      const autoSaveBadge = document.getElementById('quick-autosave-badge');
+
+      function hydrateInputsFromState() {
+        quickUserEl.value = state.user;
+        quickPathEl.value = state.sapPath;
+        quickGgsEl.value = state.ggsLink;
+        quickModeEl.value = state.ggsMode;
+        quickWebAppEl.value = state.ggsWebAppUrl;
+        quickWaitEl.value = state.waitMs;
+        accPathEl.value = state.sapPath;
+        accWaitEl.value = state.waitMs;
+        accTimeoutEl.value = state.timeoutSec;
+        document.getElementById('job-login-user').value = state.user;
+        document.getElementById('job-ggs-link').value = extractSheetId(state.ggsLink);
+        document.getElementById('job-ggs-mode').value = state.ggsMode;
+        document.getElementById('sidebar-sap-path').textContent = state.sapPath.split('\\').pop() || 'saplogon.exe';
+      }
+
+      function persistQuickConfig(reason) {
+        state.user = quickUserEl.value.trim() || 'zwmstk';
+        state.sapPath = quickPathEl.value.trim() || 'saplogon.exe';
+        state.ggsLink = quickGgsEl.value.trim();
+        state.ggsMode = quickModeEl.value;
+        state.ggsWebAppUrl = quickWebAppEl.value.trim();
+        state.waitMs = Math.max(200, parseInt(quickWaitEl.value, 10) || 2000);
+        accPathEl.value = state.sapPath;
+        accWaitEl.value = state.waitMs;
+        document.getElementById('sidebar-sap-path').textContent = state.sapPath.split('\\').pop() || 'saplogon.exe';
+        saveState();
+        renderAppsScript();
+        renderAutoItScript();
+        const sheetId = extractSheetId(state.ggsLink);
+        if (reason === 'auto' && autoSaveBadge) {
+          autoSaveBadge.textContent = sheetId ? `Đã tự ghi ID: ${sheetId.slice(0, 10)}...` : 'Đã tự lưu';
+          setTimeout(() => { autoSaveBadge.textContent = 'Dán link tự lưu'; }, 2400);
+        }
+      }
+
+      [quickUserEl, quickPathEl, quickGgsEl, quickModeEl, quickWebAppEl, quickWaitEl].forEach((el) => {
+        el.addEventListener('change', () => persistQuickConfig('auto'));
+      });
+      quickGgsEl.addEventListener('paste', () => setTimeout(() => persistQuickConfig('auto'), 20));
+      accPathEl.addEventListener('change', () => { quickPathEl.value = accPathEl.value; persistQuickConfig('auto'); });
+      accWaitEl.addEventListener('change', () => { quickWaitEl.value = accWaitEl.value; persistQuickConfig('auto'); });
+      accTimeoutEl.addEventListener('change', () => { state.timeoutSec = parseInt(accTimeoutEl.value, 10) || 120; saveState(); });
+
+      document.getElementById('btn-save-quick').addEventListener('click', () => {
+        persistQuickConfig('manual');
+        const lbl = document.getElementById('save-quick-label');
+        lbl.textContent = 'Đã lưu!';
+        appendLog(`Đã lưu cấu hình: User=${state.user}, SheetID=${extractSheetId(state.ggsLink)}`, 'ok');
+        setTimeout(() => { lbl.textContent = 'Lưu cấu hình'; }, 1800);
+      });
+
+      document.getElementById('btn-run-quick').addEventListener('click', () => {
+        persistQuickConfig('manual');
+        const { labels, steps } = getJobRunData(state.currentJobKey);
+        startRun(labels, steps, 'D:\\SAP\\TEST.xlsx');
+      });
+
+      // Job Login & I/O Apply
+      const jobLoginSystemEl = document.getElementById('job-login-system');
+      const jobLoginUserEl = document.getElementById('job-login-user');
+      const jobGgsLinkEl = document.getElementById('job-ggs-link');
+      const jobGgsModeEl = document.getElementById('job-ggs-mode');
+      const jobIoBadgeEl = document.getElementById('job-io-applied-badge');
+
+      jobLoginSystemEl.addEventListener('change', () => {
+        const v = jobLoginUserEl.value.trim();
+        if (!v || v === 'zwmstk' || v === 'sap') jobLoginUserEl.value = jobLoginSystemEl.value.includes('ZWMS') ? 'zwmstk' : 'sap';
+      });
+      jobGgsLinkEl.addEventListener('input', () => {
+        const ext = extractSheetId(jobGgsLinkEl.value);
+        if (jobGgsLinkEl.value.includes('/spreadsheets/d/') && ext) jobGgsLinkEl.value = ext;
+      });
+      document.getElementById('btn-apply-job-io').addEventListener('click', () => {
+        const sys = jobLoginSystemEl.value;
+        const user = jobLoginUserEl.value.trim() || 'zwmstk';
+        const sheetId = extractSheetId(jobGgsLinkEl.value);
+        const modeVal = jobGgsModeEl.value;
+        const modeLabel = modeVal === 'clear_keep_header' ? 'Xóa cũ, giữ tiêu đề' : 'Ghi nối tiếp dòng cuối';
+        const steps = state.jobs[state.currentJobKey].steps;
+        const loginDetail = `Mở saplogon.exe & đăng nhập ${sys} · User: ${user}`;
+        if (steps.length > 0 && steps[0].type === 'Đăng nhập') steps[0].detail = loginDetail;
+        else steps.unshift({ type: 'Đăng nhập', detail: loginDetail, qty: 1, delay: '3 giây' });
+
+        const ggsDetail = `Gửi dữ liệu lên Google Sheets (${sheetId ? sheetId.slice(0, 12) + '...' : 'chưa có ID'}) · ${modeLabel}`;
+        const gIdx = steps.findIndex((s) => s.type === 'Up Google Sheets');
+        if (gIdx >= 0) steps[gIdx].detail = ggsDetail;
+        else steps.push({ type: 'Up Google Sheets', detail: ggsDetail, qty: 1, delay: '3 giây' });
+
+        quickUserEl.value = user;
+        if (sheetId) quickGgsEl.value = sheetId;
+        quickModeEl.value = modeVal;
+        persistQuickConfig('auto');
+        refreshJobsUI();
+        jobIoBadgeEl.classList.remove('hidden');
+        setTimeout(() => jobIoBadgeEl.classList.add('hidden'), 2400);
+      });
+
+      // Copy & Download Buttons
+      document.getElementById('btn-regen-autoit').addEventListener('click', renderAutoItScript);
+      document.getElementById('btn-copy-autoit').addEventListener('click', async () => {
+        await copyTextReliable(document.getElementById('autoit-code').textContent);
+        const lbl = document.getElementById('copy-autoit-label');
+        lbl.textContent = 'Đã sao chép mã .au3!';
+        setTimeout(() => { lbl.textContent = 'Sao chép mã .au3'; }, 2000);
+      });
+      document.getElementById('btn-dl-autoit').addEventListener('click', () => {
+        downloadTextFile('duongkaka_auto.au3', document.getElementById('autoit-code').textContent);
+      });
+      document.getElementById('btn-copy-gas').addEventListener('click', async () => {
+        await copyTextReliable(document.getElementById('gas-code').textContent);
+        const lbl = document.getElementById('copy-gas-label');
+        lbl.textContent = 'Đã sao chép Apps Script!';
+        setTimeout(() => { lbl.textContent = 'Sao chép Apps Script'; }, 2000);
+      });
+      document.getElementById('btn-dl-gas').addEventListener('click', () => {
+        downloadTextFile('Code.gs', document.getElementById('gas-code').textContent);
+      });
+      document.getElementById('btn-copy-agent').addEventListener('click', async () => {
+        await copyTextReliable(document.getElementById('agent-code').textContent);
+        const lbl = document.getElementById('copy-agent-label');
+        lbl.textContent = 'Đã sao chép agent.py!';
+        setTimeout(() => { lbl.textContent = 'Sao chép agent.py'; }, 2000);
+      });
+      document.getElementById('btn-dl-agent').addEventListener('click', () => {
+        downloadTextFile('agent.py', document.getElementById('agent-code').textContent);
+      });
+
+      // Export / Import JSON Config
+      document.getElementById('btn-export-cfg').addEventListener('click', () => {
+        downloadTextFile('duongkaka_config.json', JSON.stringify(state, null, 2));
+      });
+      document.getElementById('input-import-cfg').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          state = { ...createDefaultState(), ...parsed };
+          saveState();
+          applyTheme();
+          hydrateInputsFromState();
+          syncWorkflowStatusUI();
+          renderList1();
+          renderSyncTasks();
+          renderAppsScript();
+          refreshJobsUI();
+          appendLog(`Đã nhập cấu hình từ ${file.name}.`, 'ok');
+        } catch (err) {
+          appendLog(`Lỗi đọc file JSON: ${err.message}`, 'error');
+        }
+        e.target.value = '';
+      });
+
+      // Agent Ping Check
+      async function checkLocalAgent() {
+        const badge = document.getElementById('agent-status-badge');
+        const sideDot = document.getElementById('sidebar-agent-dot');
+        const sideTxt = document.getElementById('sidebar-agent-text');
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 1000);
+          const res = await fetch(`${AGENT_URL}/ping`, { signal: ctrl.signal });
+          clearTimeout(t);
+          if (res.ok) {
+            badge.textContent = 'Đã kết nối Local Agent';
+            badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+            if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-success';
+            if (sideTxt) sideTxt.textContent = 'Agent Online';
+            appendLog('[Local Agent] Kết nối thành công tới Windows Agent (127.0.0.1:8765)!', 'ok');
+            return true;
+          }
+        } catch (_) {}
+        badge.textContent = 'Chưa bật Local Agent';
+        badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm';
+        if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-warning';
+        if (sideTxt) sideTxt.textContent = 'Chờ Agent';
+        return false;
+      }
+      document.getElementById('btn-check-agent').addEventListener('click', checkLocalAgent);
+
+      // Initial Boot
+      hydrateInputsFromState();
+      syncWorkflowStatusUI();
+      renderList1();
+      renderSyncTasks();
+      renderAppsScript();
+      refreshJobsUI();
+    })();
+  </script>
+</body>
+</html>
