@@ -28,7 +28,11 @@ duongkaka-auto/
 3. **Thực thi thật qua Local Agent cho TẤT CẢ luồng (`Chạy tất cả`, `Chạy luồng`, `RUN AUTO NGAY`)**
    - `agent.py` chạy tác vụ trong background thread (`GET /status`, `POST /run`, `POST /stop`) để UI cập nhật tiến độ thực tế và nút **Dừng khẩn cấp** dừng được cả Windows Agent lẫn chế độ mô phỏng.
    - Tích hợp đọc file `.xlsx` (`openpyxl`) và gửi thẳng lên Google Apps Script Web App (`POST`).
-4. **Sửa lỗi biên dịch AutoIt (`.au3`) & Apps Script (`Code.gs`)**
+4. **Tác vụ tự do ngoài luồng (Nói giọng nói / Mô tả thao tác)**
+   - Tab **Tác vụ tự do (Nói/Gõ)** cho phép bấm Mic nói tiếng Việt (`Web Speech API`) hoặc gõ mô tả tự nhiên (ví dụ: *Mở Notepad, chờ 1 giây, gõ "Xin chào", nhấn Enter*).
+   - Hỗ trợ: Mở ứng dụng (`Notepad`, `Calculator`, `Chrome`, `Edge`, `Excel`, `Word`, `Explorer`...), Mở URL, Mở file/thư mục, Gõ văn bản Unicode/tiếng Việt, Tổ hợp phím tắt (`Ctrl+S`, `Alt+F4`, `Win+D`...), Click/Cuộn chuột, Chụp màn hình ra Desktop, Chạy lệnh CMD, hoặc lưu thẳng thành Job tái sử dụng.
+   - Tùy chọn nhập Gemini API Key để phân tích câu mô tả phức tạp.
+5. **Sửa lỗi biên dịch AutoIt (`.au3`) & Apps Script (`Code.gs`)**
    - Bổ sung đầy đủ hàm `_UploadToGoogleSheets()`, `_FocusAndMax()`, hỗ trợ `BlockInput`, xóa file Excel cũ trước khi xuất.
    - `Code.gs` bổ sung `LockService`, chuẩn hóa độ dài dòng (`normalizeRows_`), tìm đúng dòng cuối có dữ liệu (`lastNonEmptyRow_`), và `try/catch` trả JSON lỗi rõ ràng.
 
