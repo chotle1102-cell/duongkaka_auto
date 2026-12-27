@@ -9,12 +9,101 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+try {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]([Net.ServicePointManager]::SecurityProtocol -bor 3072)
+} catch {
+    try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]3072 } catch {}
+}
 
-$AgentVersion = '2.7.0'
+$AgentVersion = '2.8.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
+
+function Convert-JsonObjToPsObject($Obj) {
+    if ($null -eq $Obj) { return $null }
+    if ($Obj -is [System.Collections.IDictionary]) {
+        $ht = @{}
+        foreach ($k in $Obj.Keys) {
+            $ht[[string]$k] = Convert-JsonObjToPsObject $Obj[$k]
+        }
+        return (New-Object PSObject -Property $ht)
+    }
+    if ($Obj -is [System.Collections.IEnumerable] -and -not ($Obj -is [string])) {
+        $arr = @()
+        foreach ($item in $Obj) {
+            $arr += ,(Convert-JsonObjToPsObject $item)
+        }
+        return $arr
+    }
+    return $Obj
+}
+
+function ConvertTo-JsonSafe($Obj) {
+    if (Get-Command ConvertTo-Json -ErrorAction SilentlyContinue) {
+        return ($Obj | ConvertTo-Json -Depth 6 -Compress)
+    }
+    Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = 16777216
+    return $ser.Serialize($Obj)
+}
+
+function ConvertFrom-JsonSafe([string]$JsonText) {
+    if (-not $JsonText) { return $null }
+    if (Get-Command ConvertFrom-Json -ErrorAction SilentlyContinue) {
+        return ($JsonText | ConvertFrom-Json)
+    }
+    Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+    $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+    $ser.MaxJsonLength = 16777216
+    return (Convert-JsonObjToPsObject ($ser.DeserializeObject($JsonText)))
+}
+
+function Invoke-HttpPostJson([string]$Url, [string]$BodyJson, [int]$TimeoutSec) {
+    if (Get-Command Invoke-RestMethod -ErrorAction SilentlyContinue) {
+        return (Invoke-RestMethod -Uri $Url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($BodyJson)) -TimeoutSec $TimeoutSec -MaximumRedirection 5)
+    }
+    $bytes = [System.Text.Encoding]::UTF8.GetBytes($BodyJson)
+    $req = [System.Net.HttpWebRequest]::Create($Url)
+    $req.Method = 'POST'
+    $req.ContentType = 'text/plain; charset=utf-8'
+    $req.ContentLength = $bytes.Length
+    $req.Timeout = $TimeoutSec * 1000
+    $req.ReadWriteTimeout = $TimeoutSec * 1000
+    $req.AllowAutoRedirect = $true
+    $req.MaximumAutomaticRedirections = 5
+    $reqStream = $req.GetRequestStream()
+    try { $reqStream.Write($bytes, 0, $bytes.Length) } finally { $reqStream.Close() }
+    $resp = $req.GetResponse()
+    try {
+        $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+        $txt = $sr.ReadToEnd()
+        $sr.Close()
+        try { return (ConvertFrom-JsonSafe $txt) } catch { return $txt }
+    } finally {
+        $resp.Close()
+    }
+}
+
+function Test-AgentPingLocal([int]$PortNum, [int]$TimeoutMs) {
+    try {
+        $req = [System.Net.WebRequest]::Create("http://127.0.0.1:${PortNum}/ping")
+        $req.Timeout = $TimeoutMs
+        $req.ReadWriteTimeout = $TimeoutMs
+        $resp = $req.GetResponse()
+        try {
+            $sr = New-Object System.IO.StreamReader($resp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+            $txt = $sr.ReadToEnd()
+            $sr.Close()
+            return ($txt -match '"ok"\s*:\s*true')
+        } finally {
+            $resp.Close()
+        }
+    } catch {
+        return $false
+    }
+}
 
 function Get-LanIps {
     $out = @()
@@ -177,6 +266,53 @@ namespace DuongKaka {
         if ($Lvl -eq 'error') { $State.LastError = $Msg }
         [void]$State.Logs.Add(@{ ts = $ts; level = $Lvl; msg = $Msg })
         while ($State.Logs.Count -gt 200) { $State.Logs.RemoveAt(0) }
+    }
+
+    function Convert-JsonObjToPsObject($Obj) {
+        if ($null -eq $Obj) { return $null }
+        if ($Obj -is [System.Collections.IDictionary]) {
+            $ht = @{}
+            foreach ($k in $Obj.Keys) { $ht[[string]$k] = Convert-JsonObjToPsObject $Obj[$k] }
+            return (New-Object PSObject -Property $ht)
+        }
+        if ($Obj -is [System.Collections.IEnumerable] -and -not ($Obj -is [string])) {
+            $arr = @()
+            foreach ($item in $Obj) { $arr += ,(Convert-JsonObjToPsObject $item) }
+            return $arr
+        }
+        return $Obj
+    }
+    function ConvertTo-JsonSafe($Obj) {
+        if (Get-Command ConvertTo-Json -ErrorAction SilentlyContinue) { return ($Obj | ConvertTo-Json -Depth 6 -Compress) }
+        Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+        $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+        $ser.MaxJsonLength = 16777216
+        return $ser.Serialize($Obj)
+    }
+    function ConvertFrom-JsonSafe([string]$JsonText) {
+        if (-not $JsonText) { return $null }
+        if (Get-Command ConvertFrom-Json -ErrorAction SilentlyContinue) { return ($JsonText | ConvertFrom-Json) }
+        Add-Type -AssemblyName System.Web.Extensions -ErrorAction SilentlyContinue
+        $ser = New-Object System.Web.Script.Serialization.JavaScriptSerializer
+        $ser.MaxJsonLength = 16777216
+        return (Convert-JsonObjToPsObject ($ser.DeserializeObject($JsonText)))
+    }
+    function Invoke-HttpPostJson([string]$Url, [string]$BodyJson, [int]$TimeoutSec) {
+        if (Get-Command Invoke-RestMethod -ErrorAction SilentlyContinue) {
+            return (Invoke-RestMethod -Uri $Url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($BodyJson)) -TimeoutSec $TimeoutSec -MaximumRedirection 5)
+        }
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($BodyJson)
+        $req = [System.Net.HttpWebRequest]::Create($Url)
+        $req.Method = 'POST'; $req.ContentType = 'text/plain; charset=utf-8'; $req.ContentLength = $bytes.Length
+        $req.Timeout = $TimeoutSec * 1000; $req.ReadWriteTimeout = $TimeoutSec * 1000
+        $req.AllowAutoRedirect = $true; $req.MaximumAutomaticRedirections = 5
+        $rs = $req.GetRequestStream(); try { $rs.Write($bytes, 0, $bytes.Length) } finally { $rs.Close() }
+        $rp = $req.GetResponse()
+        try {
+            $sr = New-Object System.IO.StreamReader($rp.GetResponseStream(), [System.Text.Encoding]::UTF8)
+            $t = $sr.ReadToEnd(); $sr.Close()
+            try { return (ConvertFrom-JsonSafe $t) } catch { return $t }
+        } finally { $rp.Close() }
     }
 
     function Sleep-Interruptible([double]$Seconds) {
@@ -357,14 +493,14 @@ namespace DuongKaka {
                 [GC]::Collect()
             }
         }
-        $body = @{
+        $body = ConvertTo-JsonSafe @{
             sheetId   = $SheetId
             sheetName = [string]$SheetName
             mode      = if ($Mode) { $Mode } else { 'clear_keep_header' }
             secret    = [string]$Secret
             rows      = $rows
-        } | ConvertTo-Json -Depth 6 -Compress
-        $resp = Invoke-RestMethod -Uri $Url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -MaximumRedirection 5
+        }
+        $resp = Invoke-HttpPostJson $Url $body 30
         if ($resp -is [string]) {
             throw "Apps Script khong tra ve JSON (kiem tra Deploy Web app: Execute as Me, Access Anyone)."
         }
@@ -803,7 +939,7 @@ namespace DuongKaka {
     $State.CurrentStep = 0
     $State.LastError = ''
     try {
-        $p = $PayloadJson | ConvertFrom-Json
+        $p = ConvertFrom-JsonSafe $PayloadJson
         $steps = @($p.steps)
         $State.TotalSteps = $steps.Count
         WLog "Bat dau thuc thi $($steps.Count) buoc tren Windows..." 'ok'
@@ -1356,8 +1492,8 @@ function Invoke-DirectExcelUpload {
             [GC]::Collect()
         }
     }
-    $body = @{ sheetId = $sheetId; sheetName = $sheetName; mode = $mode; secret = $secret; rows = $rows } | ConvertTo-Json -Depth 6 -Compress
-    $resp = Invoke-RestMethod -Uri $url -Method Post -ContentType 'text/plain; charset=utf-8' -Body ([System.Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 30 -MaximumRedirection 5
+    $body = ConvertTo-JsonSafe @{ sheetId = $sheetId; sheetName = $sheetName; mode = $mode; secret = $secret; rows = $rows }
+    $resp = Invoke-HttpPostJson $url $body 30
     if ($resp -is [string] -or -not $resp.ok) {
         $errTxt = if ($resp -is [string]) { 'Apps Script khong tra ve JSON' } else { [string]$resp.error }
         throw "Apps Script loi: $errTxt"
@@ -1378,7 +1514,7 @@ function Send-JsonResponse {
         $Response.Close()
         return
     }
-    $json = $DataObj | ConvertTo-Json -Depth 6 -Compress
+    $json = ConvertTo-JsonSafe $DataObj
     $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
     $Response.ContentLength64 = $bytes.Length
     $Response.OutputStream.Write($bytes, 0, $bytes.Length)
@@ -1386,15 +1522,12 @@ function Send-JsonResponse {
 }
 
 # Single-instance check: thoat em neu da co Agent dang chay tren port nay
-try {
-    $ping = Invoke-RestMethod -Uri "http://127.0.0.1:${Port}/ping" -Method Get -TimeoutSec 1 -ErrorAction Stop
-    if ($ping -and $ping.ok) {
-        if (-not $Quiet) {
-            Write-Host "duongkaka auto Agent da chay san tren may $ComputerName (port $Port)!" -ForegroundColor Green
-        }
-        exit 0
+if (Test-AgentPingLocal $Port 1000) {
+    if (-not $Quiet) {
+        Write-Host "duongkaka auto Agent da chay san tren may $ComputerName (port $Port)!" -ForegroundColor Green
     }
-} catch {}
+    exit 0
+}
 
 $Listener = New-Object System.Net.HttpListener
 $Listener.Prefixes.Add($Prefix)
@@ -1406,15 +1539,13 @@ $ActiveHandle = $null
 
 if (-not $Quiet) {
     Write-Host "============================================================" -ForegroundColor Green
-    Write-Host " duongkaka auto Windows Local Agent v$AgentVersion (PowerShell)" -ForegroundColor Green
-    Write-Host " May tinh (PC): $ComputerName | User: $env:USERNAME" -ForegroundColor White
+    Write-Host " duongkaka auto Windows Local Agent v$AgentVersion (Win 7/8/10/11)" -ForegroundColor Green
+    Write-Host " May tinh (PC): $ComputerName | User: $env:USERNAME | PS v$($PSVersionTable.PSVersion.Major)" -ForegroundColor White
     Write-Host " Dang lang nghe tai: $Prefix" -ForegroundColor Cyan
     if ($Token) { Write-Host " Bao ve X-Agent-Token: BAT" -ForegroundColor Yellow }
     if ($PrefixHost -eq '+') {
-        try {
-            $ips = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress
-            if ($ips) { Write-Host (" IP LAN de dan vao Web Console: " + (($ips | ForEach-Object { "http://${_}:${Port}" }) -join ', ')) -ForegroundColor Cyan }
-        } catch {}
+        $ips = @(Get-LanIps)
+        if ($ips.Count -gt 0) { Write-Host (" IP LAN de dan vao Web Console: " + (($ips | ForEach-Object { "http://${_}:${Port}" }) -join ', ')) -ForegroundColor Cyan }
     }
     Write-Host " Giu cua so nay mo khi bam RUN tren trinh duyet!" -ForegroundColor Yellow
     Write-Host "============================================================" -ForegroundColor Green
@@ -1476,7 +1607,7 @@ try {
                     continue
                 }
 
-                $parsed = if ($bodyText) { $bodyText | ConvertFrom-Json } else { @{ steps = @() } }
+                $parsed = if ($bodyText) { ConvertFrom-JsonSafe $bodyText } else { @{ steps = @() } }
 
                 if ($path -eq '/upload-excel') {
                     try {
