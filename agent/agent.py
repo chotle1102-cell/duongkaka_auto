@@ -5,9 +5,12 @@ Cài 1 lần: pip install -r requirements.txt
 Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
 """
 
+import argparse
+import getpass
 import json
 import os
 import re
+import socket
 import subprocess
 import threading
 import time
@@ -26,8 +29,12 @@ except ImportError:
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.05
 
-HOST = "127.0.0.1"
-PORT = 8765
+HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
+PORT = int(os.environ.get("AGENT_PORT", "8765"))
+AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
+AGENT_VERSION = "2.1.0"
+HOSTNAME = socket.gethostname()
+USERNAME = getpass.getuser()
 
 STATE_LOCK = threading.Lock()
 STOP_EVENT = threading.Event()
@@ -41,6 +48,9 @@ WORKER_STATE = {
 }
 
 APP_ALIASES = {
+    "sap": r"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe",
+    "saplogon": r"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe",
+    "sap gui": r"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe",
     "notepad": "notepad.exe",
     "ghi chu": "notepad.exe",
     "calc": "calc.exe",
@@ -412,7 +422,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Agent-Token, Access-Control-Request-Private-Network")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -420,20 +430,37 @@ class Handler(BaseHTTPRequestHandler):
         if code != 204:
             self.wfile.write(body)
 
+    def _is_authorized(self):
+        if not AGENT_TOKEN:
+            return True
+        return self.headers.get("X-Agent-Token", "") == AGENT_TOKEN
+
     def do_OPTIONS(self):
         self._send_json(204, {})
 
     def do_GET(self):
         path = self.path.split("?", 1)[0].rstrip("/")
+        meta = {
+            "ok": True,
+            "agent": "duongkaka-auto-py",
+            "version": AGENT_VERSION,
+            "hostname": HOSTNAME,
+            "username": USERNAME,
+            "port": PORT,
+            "authRequired": bool(AGENT_TOKEN),
+        }
         if path == "/status":
             with STATE_LOCK:
                 snap = dict(WORKER_STATE)
                 snap["logs"] = list(WORKER_STATE["logs"][-40:])
-            self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", **snap})
+            self._send_json(200, {**meta, **snap})
             return
-        self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", "port": PORT})
+        self._send_json(200, meta)
 
     def do_POST(self):
+        if not self._is_authorized():
+            self._send_json(401, {"ok": False, "error": "Sai hoặc thiếu X-Agent-Token."})
+            return
         path = self.path.split("?", 1)[0].rstrip("/")
         try:
             length = int(self.headers.get("Content-Length", 0) or 0)
@@ -479,5 +506,25 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"duongkaka auto Local Agent đang lắng nghe tại http://{HOST}:{PORT}", flush=True)
+    parser = argparse.ArgumentParser(description="duongkaka auto Windows Local Agent")
+    parser.add_argument("--host", default=HOST, help="Bind host (127.0.0.1 or 0.0.0.0 for LAN)")
+    parser.add_argument("--port", type=int, default=PORT, help="Listen port (default 8765)")
+    parser.add_argument("--token", default=AGENT_TOKEN, help="Optional X-Agent-Token for LAN security")
+    args = parser.parse_args()
+    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token
+
+    # Single-instance check
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/ping", timeout=1.0) as r:
+            if r.status == 200:
+                print(f"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).", flush=True)
+                raise SystemExit(0)
+    except SystemExit:
+        raise
+    except Exception:
+        pass
+
+    print(f"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}", flush=True)
+    if AGENT_TOKEN:
+        print("Đã bật bảo vệ X-Agent-Token.", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

@@ -1,11 +1,20 @@
 ﻿# duongkaka auto - Windows Local Agent (PowerShell 5.1, khong can cai Python)
 # Lắng nghe tai http://127.0.0.1:8765/ (ho tro CORS + Private Network Access cho GitHub Pages)
 
+param(
+    [int]$Port = 8765,
+    [string]$BindHost = '127.0.0.1',
+    [string]$Token = '',
+    [switch]$Quiet
+)
+
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$Port = 8765
-$Prefix = "http://127.0.0.1:$Port/"
+$AgentVersion = '2.1.0'
+$ComputerName = $env:COMPUTERNAME
+$PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
+$Prefix = "http://${PrefixHost}:${Port}/"
 
 $State = [hashtable]::Synchronized(@{
     Running     = $false
@@ -184,6 +193,9 @@ namespace DuongKaka {
         $t = ([string]$Target).Trim()
         $low = $t.ToLower()
         $aliases = @{
+            'sap' = 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe'
+            'saplogon' = 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe'
+            'sap gui' = 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe'
             'notepad' = 'notepad.exe'; 'ghi chú' = 'notepad.exe'; 'ghi chu' = 'notepad.exe'
             'calc' = 'calc.exe'; 'calculator' = 'calc.exe'; 'máy tính' = 'calc.exe'; 'may tinh' = 'calc.exe'
             'paint' = 'mspaint.exe'; 'mspaint' = 'mspaint.exe'; 'explorer' = 'explorer.exe'
@@ -510,7 +522,7 @@ function Send-JsonResponse {
     $Response.StatusCode = $StatusCode
     $Response.Headers['Access-Control-Allow-Origin'] = '*'
     $Response.Headers['Access-Control-Allow-Private-Network'] = 'true'
-    $Response.Headers['Access-Control-Allow-Headers'] = 'Content-Type, Access-Control-Request-Private-Network'
+    $Response.Headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Agent-Token, Access-Control-Request-Private-Network'
     $Response.Headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS'
     $Response.ContentType = 'application/json; charset=utf-8'
     if ($StatusCode -eq 204) {
@@ -524,6 +536,17 @@ function Send-JsonResponse {
     $Response.Close()
 }
 
+# Single-instance check: thoat em neu da co Agent dang chay tren port nay
+try {
+    $ping = Invoke-RestMethod -Uri "http://127.0.0.1:${Port}/ping" -Method Get -TimeoutSec 1 -ErrorAction Stop
+    if ($ping -and $ping.ok) {
+        if (-not $Quiet) {
+            Write-Host "duongkaka auto Agent da chay san tren may $ComputerName (port $Port)!" -ForegroundColor Green
+        }
+        exit 0
+    }
+} catch {}
+
 $Listener = New-Object System.Net.HttpListener
 $Listener.Prefixes.Add($Prefix)
 $Listener.Start()
@@ -532,11 +555,21 @@ $ActivePs = $null
 $ActiveRs = $null
 $ActiveHandle = $null
 
-Write-Host "============================================================" -ForegroundColor Green
-Write-Host " duongkaka auto Windows Local Agent (PowerShell Zero-Install)" -ForegroundColor Green
-Write-Host " Dang lang nghe tai: $Prefix" -ForegroundColor Cyan
-Write-Host " Giu cua so nay mo khi bam RUN tren trinh duyet!" -ForegroundColor Yellow
-Write-Host "============================================================" -ForegroundColor Green
+if (-not $Quiet) {
+    Write-Host "============================================================" -ForegroundColor Green
+    Write-Host " duongkaka auto Windows Local Agent v$AgentVersion (PowerShell)" -ForegroundColor Green
+    Write-Host " May tinh (PC): $ComputerName | User: $env:USERNAME" -ForegroundColor White
+    Write-Host " Dang lang nghe tai: $Prefix" -ForegroundColor Cyan
+    if ($Token) { Write-Host " Bao ve X-Agent-Token: BAT" -ForegroundColor Yellow }
+    if ($PrefixHost -eq '+') {
+        try {
+            $ips = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' }).IPAddress
+            if ($ips) { Write-Host (" IP LAN de dan vao Web Console: " + (($ips | ForEach-Object { "http://${_}:${Port}" }) -join ', ')) -ForegroundColor Cyan }
+        } catch {}
+    }
+    Write-Host " Giu cua so nay mo khi bam RUN tren trinh duyet!" -ForegroundColor Yellow
+    Write-Host "============================================================" -ForegroundColor Green
+}
 
 try {
     while ($Listener.IsListening) {
@@ -552,28 +585,36 @@ try {
 
             $path = $req.Url.AbsolutePath.TrimEnd('/')
             if ($req.HttpMethod -eq 'GET') {
+                $meta = @{
+                    ok           = $true
+                    agent        = 'duongkaka-auto-ps'
+                    version      = $AgentVersion
+                    hostname     = $ComputerName
+                    username     = $env:USERNAME
+                    port         = $Port
+                    authRequired = [bool]$Token
+                }
                 if ($path -eq '/status') {
                     $recent = @()
                     $count = $State.Logs.Count
                     $start = [Math]::Max(0, $count - 40)
                     for ($k = $start; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
-                    Send-JsonResponse $res 200 @{
-                        ok           = $true
-                        agent        = 'duongkaka-auto-ps'
-                        running      = [bool]$State.Running
-                        current_step = [int]$State.CurrentStep
-                        total_steps  = [int]$State.TotalSteps
-                        last_message = [string]$State.LastMessage
-                        last_error   = [string]$State.LastError
-                        logs         = $recent
-                    }
-                } else {
-                    Send-JsonResponse $res 200 @{ ok = $true; agent = 'duongkaka-auto-ps'; port = $Port }
+                    $meta.running      = [bool]$State.Running
+                    $meta.current_step = [int]$State.CurrentStep
+                    $meta.total_steps  = [int]$State.TotalSteps
+                    $meta.last_message = [string]$State.LastMessage
+                    $meta.last_error   = [string]$State.LastError
+                    $meta.logs         = $recent
                 }
+                Send-JsonResponse $res 200 $meta
                 continue
             }
 
             if ($req.HttpMethod -eq 'POST') {
+                if ($Token -and $req.Headers['X-Agent-Token'] -ne $Token) {
+                    Send-JsonResponse $res 401 @{ ok = $false; error = 'Sai hoac thieu X-Agent-Token.' }
+                    continue
+                }
                 $reader = New-Object System.IO.StreamReader($req.InputStream, [System.Text.Encoding]::UTF8)
                 $bodyText = $reader.ReadToEnd()
                 $reader.Close()

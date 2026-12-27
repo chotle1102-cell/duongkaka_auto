@@ -8,9 +8,10 @@ Bộ công cụ tự động hóa quy trình **SAP GUI / ZWMS → Excel → Goog
 duongkaka-auto/
 ├── index.html                 # Web Console điều khiển tất cả trong một (hỗ trợ GitHub Pages)
 ├── agent/
-│   ├── Start_Agent.bat        # Khởi chạy 1-click trên Windows (không cần cài Python)
-│   ├── agent.ps1              # Windows Local Agent PowerShell 5.1 (HTTP 127.0.0.1:8765, PNA CORS, /upload-excel)
-│   ├── agent.py               # Windows Local Agent Python (pyautogui, pyperclip, openpyxl, /upload-excel)
+│   ├── Install_AutoStart.bat  # Cài đặt 1-click tự bật Agent ngầm cùng Windows (không cần Admin/Python)
+│   ├── Start_Agent.bat        # Khởi chạy 1-click trên Windows (tự cập nhật từ GitHub, hỗ trợ LAN mode)
+│   ├── agent.ps1              # Windows Local Agent v2.1.0 (PowerShell 5.1, hostname, X-Agent-Token, /upload-excel)
+│   ├── agent.py               # Windows Local Agent v2.1.0 (Python, --host/--port/--token, /upload-excel)
 │   └── requirements.txt       # pyautogui, pyperclip, openpyxl
 ├── apps-script/
 │   └── Code.gs                # Google Apps Script v1.2.0 (clear_keep_header | append_last_row | replace_all)
@@ -23,35 +24,36 @@ duongkaka-auto/
 ## Những điểm đã tối ưu & tính năng chính
 
 1. **Quản lý trạng thái hợp nhất & Lưu tự động (`localStorage` + Export/Import JSON)**
-   - Đồng bộ toàn bộ cấu hình giữa các tab (Tài khoản SAP, Path `saplogon.exe`, Job & Bước thao tác, List 1, Tab Sheet đích, Tác vụ đồng bộ Google Sheets, Quy tắc Popup, Tùy chọn An toàn, Dark Mode).
-   - Hỗ trợ **Chỉnh sửa trực tiếp từng bước** (Sửa / Lên / Xuống / Xóa) trong tab **Job & Bước thao tác**.
-   - Không lưu mật khẩu SAP hoặc `Secret GGS` xuống file `.au3`/Git/localStorage.
-2. **Bảo mật & Chống lỗi DOM (XSS-safe)**
-   - Toàn bộ dữ liệu bước thao tác, tên Job, đường dẫn, ID Sheet đều đi qua hàm `escapeHtml()` trước khi render UI.
-3. **Thực thi thật qua Windows Local Agent (`PowerShell Zero-Install` hoặc `Python`)**
-   - Hỗ trợ cả 2 chế độ: **1-click `Start_Agent.bat` (`agent.ps1` không cần Python)** và **`agent.py`**.
-   - Endpoints trên `http://127.0.0.1:8765`: `GET /status`, `POST /run`, `POST /stop`, và **`POST /upload-excel`** (đọc `.xlsx` / `.csv` / `.tsv` trên Windows rồi đẩy thẳng lên Apps Script Web App).
-   - Tích hợp **Test kết nối (GET)**, **Gửi dòng test (POST)** và **Kéo thả `.csv` / `.tsv`** trực tiếp trên trình duyệt trong tab **Đồng bộ Google Sheets**.
-4. **Tác vụ tự do ngoài luồng (Nói giọng nói / Mô tả thao tác)**
-   - Tab **Tác vụ tự do (Nói/Gõ)** cho phép bấm Mic nói tiếng Việt (`Web Speech API`) hoặc gõ mô tả tự nhiên (ví dụ: *Mở Notepad, chờ 1 giây, gõ "Xin chào", nhấn Enter*).
-   - Hỗ trợ: Mở ứng dụng, Mở URL, Mở file/thư mục, Gõ văn bản Unicode, Sao chép Clipboard, Tổ hợp phím tắt, Click/Cuộn chuột, Chụp màn hình ra Desktop, Chạy lệnh CMD, hoặc lưu thẳng thành Job tái sử dụng.
-   - Tùy chọn nhập Gemini API Key để phân tích câu mô tả phức tạp.
-5. **Hoàn thiện AutoIt (`.au3`) & Apps Script (`Code.gs v1.2.0`)**
-   - `_UploadToGoogleSheets()` trong `.au3` định tuyến qua `POST http://127.0.0.1:8765/upload-excel` để đọc file Excel thật trên Windows; tích hợp phím nóng **`PAUSE` / `ESC`** tự nhả `BlockInput(0)`.
-   - `Code.gs v1.2.0` bổ sung `LockService`, `normalizeRows_()`, `lastNonEmptyRow_()`, `SHARED_SECRET`, `doGet()` health check và hỗ trợ đủ 3 chế độ `clear_keep_header`, `append_last_row`, `replace_all`.
+   - Đồng bộ toàn bộ cấu hình giữa các tab (Tài khoản SAP, Path `saplogon.exe`, Job & Bước thao tác, List 1, Tab Sheet đích, Tác vụ đồng bộ Google Sheets, Quy tắc Popup, Tùy chọn An toàn, Dark Mode, **Danh sách máy tính chạy Agent**).
+   - Hỗ trợ **Chỉnh sửa trực tiếp từng bước** (Sửa / Lên / Xuống / Xóa) trong cả tab **Job & Bước thao tác** lẫn **Tác vụ tự do**.
+   - Không lưu mật khẩu SAP, `Secret GGS` hay `Token Agent` xuống file `.au3`/Git/`localStorage`.
+2. **Tự bật Agent & dùng trên nhiều máy tính (Multi-PC)**
+   - **`Install_AutoStart.bat`**: chạy 1 lần trên bất kỳ máy Windows nào (không cần Python/Admin) → tự cài vào `%LOCALAPPDATA%\DuongKakaAuto\`, tạo Startup launcher chạy ngầm mỗi khi mở máy, và ping kiểm tra `hostname` ngay. Gỡ cài đặt: `Install_AutoStart.bat remove`.
+   - **`Start_Agent.bat`**: tự cập nhật `agent.ps1` mới nhất từ GitHub (tự dùng bản cache khi mất mạng), kiểm tra **single-instance** không báo lỗi trùng cổng `8765`.
+   - **Chế độ LAN đa máy tính**: `Start_Agent.bat lan <token>` (hoặc `python agent.py --host 0.0.0.0 --token <token>`), sau đó thêm URL `http://<IP_LAN>:8765` vào thanh **Máy chạy Agent** trên Web Console (tự hiển thị `Online: <COMPUTERNAME>`).
+3. **Bộ phân tích đa bước tiếng Việt (Unicode-safe)**
+   - Tab **Tác vụ tự do (Nói/Gõ)** xử lý chính xác mô tả **đa bước**: danh sách đánh số (`1. ... 2. ...`, `Bước 1: ...`), câu nối tiếng Việt (`sau đó`, `tiếp theo`, `rồi`, `xong`, `và <hành động>`), dấu phẩy/chấm/mũi tên (`→`, `->`), câu nói liền không dấu phẩy, và bảo vệ nội dung trong ngoặc kép (`"..."`).
+   - Hỗ trợ xem tổng thời gian ước tính, **Thêm bước / Sửa / Lên / Xuống / Xóa**, hoặc lưu thẳng thành Job tái sử dụng.
+4. **Thực thi thật & Đồng bộ Google Sheets (`POST /upload-excel` + `Code.gs v1.2.0`)**
+   - Endpoints trên Agent: `GET /ping`, `GET /status`, `POST /run`, `POST /stop`, `POST /upload-excel` (đọc `.xlsx` / `.csv` / `.tsv` rồi đẩy lên Apps Script).
+   - Tab **Đồng bộ Google Sheets** có **Test kết nối (GET)**, **Gửi dòng test (POST)**, **Đẩy qua Agent**, và **kéo thả `.csv` / `.tsv`** trực tiếp từ trình duyệt.
+5. **Hoàn thiện AutoIt (`.au3`)**
+   - `_UploadToGoogleSheets()` định tuyến qua `POST http://127.0.0.1:8765/upload-excel`; tích hợp phím nóng **`PAUSE` / `ESC`** tự nhả `BlockInput(0)`.
 
 ## Hướng dẫn sử dụng nhanh
 
 ### 1. Chạy Web Console
 Mở `https://chotle1102-cell.github.io/duongkaka_auto/` (hoặc mở trực tiếp `index.html`).
 
-### 2. Bật Windows Local Agent (chạy thật trên SAP GUI)
-- **Cách 1 (Không cần cài Python — khuyên dùng):** Bấm **Tải `Start_Agent.bat`** trên Web Console và nhấp đúp mở file trên Windows.
-- **Cách 2 (Dùng Python):**
+### 2. Bật Windows Local Agent trên 1 hoặc nhiều máy tính
+- **Khuyên dùng (Tự bật mỗi khi mở máy, không cần Python):** Tải **`Install_AutoStart.bat`** trên Web Console và nhấp đúp chạy 1 lần trên mỗi máy tính.
+- **Chạy ngay không cài đặt:** Tải **`Start_Agent.bat`** và nhấp đúp.
+- **Điều khiển máy khác trong mạng LAN:** Trên máy đích chạy `Start_Agent.bat lan <mat_ma>`, rồi chọn/lưu `http://<IP_MAY_DICH>:8765` + `Token Agent` trên thanh **Máy chạy Agent**.
+- **Hoặc dùng Python:**
 ```powershell
 cd agent
 pip install -r requirements.txt
-python agent.py
+python agent.py --host 127.0.0.1 --port 8765
 ```
 
 ### 3. Cấu hình Google Apps Script (nhận dữ liệu Excel / CSV)

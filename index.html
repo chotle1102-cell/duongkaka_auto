@@ -237,8 +237,11 @@
               <span id="quick-autosave-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Dán link tự lưu</span>
               <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Chưa bật Local Agent</span>
               <button id="btn-check-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant transition-colors">Kiểm tra Agent</button>
-              <button id="btn-dl-bat-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors" title="Tải file chạy 1-click trên Windows (không cần Python)">
-                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>Tải Start_Agent.bat</span>
+              <button id="btn-dl-bat-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors" title="Tải file chạy 1-click trên Windows (tự cập nhật từ GitHub, không cần Python)">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>Start_Agent.bat</span>
+              </button>
+              <button id="btn-dl-install-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-success-container text-on-success-container hover:opacity-90 font-label text-label-sm transition-colors" title="Cài Agent tự bật ngầm mỗi khi mở máy Windows (dùng cho nhiều máy tính)">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">install_desktop</span><span>Tự bật cùng Windows</span>
               </button>
             </div>
             <div class="flex items-center gap-gutter-sm">
@@ -251,6 +254,20 @@
                 <span>RUN AUTO NGAY</span>
               </button>
             </div>
+          </div>
+
+          <!-- Multi-PC Agent Selector Bar -->
+          <div class="flex flex-wrap items-center gap-gutter-sm p-gutter-sm rounded bg-light-surface-container-low border border-light-outline-variant">
+            <span class="font-label text-label-sm text-light-on-surface-variant inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">devices</span>Máy chạy Agent:
+            </span>
+            <select id="agent-preset-select" aria-label="Chọn máy tính chạy Agent" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+              <option value="http://127.0.0.1:8765">Máy này (127.0.0.1:8765)</option>
+            </select>
+            <input id="quick-agent-url" type="url" value="http://127.0.0.1:8765" placeholder="http://192.168.1.x:8765" aria-label="URL Local Agent" class="flex-1 min-w-[190px] rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+            <input id="quick-agent-token" type="password" placeholder="Token Agent (nếu LAN)" autocomplete="off" aria-label="Token Agent" class="w-40 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+            <button id="btn-save-agent-pc" type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">+ Lưu máy</button>
+            <button id="btn-del-agent-pc" type="button" class="px-gutter-sm py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-error font-label text-label-sm" title="Xóa máy đang chọn">Xóa</button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
@@ -499,12 +516,11 @@
               <textarea id="adhoc-prompt" rows="3" placeholder='Ví dụ: Mở Notepad, chờ 1 giây, gõ "Xin chào anh Dương", nhấn Enter, nhấn Ctrl+S' class="w-full rounded border-light-outline-variant bg-light-surface font-body text-body-md px-gutter-md py-gutter-sm text-light-on-surface"></textarea>
 
               <div class="flex flex-wrap items-center gap-gutter-xs">
-                <span class="font-label text-label-sm text-light-on-surface-variant mr-1">Mẫu thử nhanh:</span>
-                <button type="button" data-adhoc-preset='Mở Notepad, chờ 1 giây, gõ "Báo cáo đã xử lý xong", nhấn Enter' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Notepad &amp; gõ chữ</button>
-                <button type="button" data-adhoc-preset='Mở Chrome vào link https://www.google.com, chờ 2 giây' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Google</button>
-                <button type="button" data-adhoc-preset='Mở Calculator' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Máy tính</button>
-                <button type="button" data-adhoc-preset='Chụp màn hình' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Chụp màn hình</button>
-                <button type="button" data-adhoc-preset='Mở thư mục D:\SAP' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở D:\SAP</button>
+                <span class="font-label text-label-sm text-light-on-surface-variant mr-1">Mẫu đa bước nhanh:</span>
+                <button type="button" data-adhoc-preset='1. Mở Notepad&#10;2. Chờ 1 giây&#10;3. Gõ "Báo cáo đã xử lý xong"&#10;4. Nhấn Enter&#10;5. Nhấn Ctrl+S' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Notepad → Gõ → Lưu</button>
+                <button type="button" data-adhoc-preset='Mở Chrome vào google.com đợi 2 giây bấm ctrl+l gõ duongkaka bấm enter' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Chrome tìm kiếm (5 bước)</button>
+                <button type="button" data-adhoc-preset='Mở SAP sau đó nhập ZMB52 rồi bấm Enter chờ 2 giây nhấn Ctrl+F9 gõ /dươngkaka nhấn F8' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">SAP ZMB52 đa bước</button>
+                <button type="button" data-adhoc-preset='Mở thư mục D:\SAP xong chờ 1 giây xong chụp màn hình' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở D:\SAP &amp; chụp ảnh</button>
                 <button type="button" data-adhoc-preset='Chạy lệnh ipconfig' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Xem IP (CMD)</button>
               </div>
 
@@ -531,11 +547,17 @@
 
             <!-- Parsed Steps Preview -->
             <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
-              <div class="flex items-center justify-between pb-gutter-xs border-b border-light-outline-variant">
-                <span class="font-headline text-title-md text-light-on-surface">Các bước máy sẽ thực thi (<span id="adhoc-step-count">0</span> bước)</span>
-                <button id="btn-adhoc-run-parsed" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
-                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span><span>Chạy danh sách này</span>
-                </button>
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="font-headline text-title-md text-light-on-surface">Các bước máy sẽ thực thi (<span id="adhoc-step-count">0</span> bước)</span>
+                  <span id="adhoc-total-time" class="font-mono text-mono-sm text-light-on-surface-variant"></span>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <button id="btn-adhoc-add-step" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">+ Thêm bước</button>
+                  <button id="btn-adhoc-run-parsed" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span><span>Chạy danh sách này</span>
+                  </button>
+                </div>
               </div>
               <div id="adhoc-steps-list" class="flex flex-col gap-gutter-xs">
                 <div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Nhập hoặc nói yêu cầu ở trên để xem các bước tự động hóa.</div>
@@ -1018,10 +1040,11 @@
                 <span class="font-title text-title-md text-light-on-surface">Local Agent — Bấm RUN trên web là chạy thật trên Windows</span>
                 <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">127.0.0.1:8765</span>
               </div>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Cách dễ nhất (không cần Python): bấm <strong class="text-light-on-surface">Tải Start_Agent.bat</strong> rồi nhấp đúp để chạy ngay. Hoặc dùng Python: <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">python agent.py</code></span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Dùng trên nhiều máy tính: tải <strong class="text-light-on-surface">Install_AutoStart.bat</strong> chạy 1 lần mỗi máy để Agent tự bật ngầm cùng Windows (không cần Python, không cần quyền Admin).</span>
             </div>
-            <div class="flex items-center gap-gutter-xs">
-              <button id="btn-dl-bat" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm">Tải Start_Agent.bat (1-click)</button>
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <button id="btn-dl-install" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm">Tải Install_AutoStart.bat</button>
+              <button id="btn-dl-bat" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm">Tải Start_Agent.bat</button>
               <button id="btn-dl-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Tải agent.py</button>
               <button id="btn-copy-agent" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
@@ -1098,7 +1121,24 @@
   <script>
     (function () {
       const STORAGE_KEY = 'duongkaka_auto_state_v2';
-      const AGENT_URL = 'http://127.0.0.1:8765';
+      const DEFAULT_AGENT_URL = 'http://127.0.0.1:8765';
+
+      function getAgentUrl() {
+        const el = document.getElementById('quick-agent-url');
+        const raw = ((el && el.value) || (typeof state !== 'undefined' && state.agentUrl) || DEFAULT_AGENT_URL).trim();
+        return raw.replace(/\/+$/, '') || DEFAULT_AGENT_URL;
+      }
+
+      function getAgentHeaders(extra = {}) {
+        const tokEl = document.getElementById('quick-agent-token');
+        const tok = tokEl ? tokEl.value.trim() : '';
+        return tok ? { ...extra, 'X-Agent-Token': tok } : { ...extra };
+      }
+
+      function agentFetch(path, opts = {}) {
+        const headers = getAgentHeaders(opts.headers || {});
+        return fetch(`${getAgentUrl()}${path}`, { ...opts, headers });
+      }
 
       function escapeHtml(str) {
         return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -1150,6 +1190,8 @@
         return {
           dark: false,
           user: 'zwmstk',
+          agentUrl: DEFAULT_AGENT_URL,
+          savedAgents: [{ name: 'Máy này (Local)', url: DEFAULT_AGENT_URL }],
           sapPath: 'C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe',
           ggsLink: 'https://docs.google.com/spreadsheets/d/1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570/edit',
           ggsMode: 'clear_keep_header',
@@ -1407,7 +1449,7 @@
         let seenLogs = 0;
         pollTimer = setInterval(async () => {
           try {
-            const res = await fetch(`${AGENT_URL}/status`);
+            const res = await agentFetch(`/status`);
             if (!res.ok) return;
             const st = await res.json();
             const logs = st.logs || [];
@@ -1449,7 +1491,7 @@
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 1400);
-          const res = await fetch(`${AGENT_URL}/run`, {
+          const res = await agentFetch(`/run`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
@@ -1521,7 +1563,7 @@
         stepLabel.textContent = 'Đã dừng khẩn cấp';
         appendLog('Người dùng nhấn Dừng khẩn cấp.', 'warn');
         try {
-          await fetch(`${AGENT_URL}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+          await agentFetch(`/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
         } catch (_) {}
       });
 
@@ -1651,6 +1693,22 @@
       const stepEditQty = document.getElementById('step-edit-qty');
       const stepEditDelay = document.getElementById('step-edit-delay');
       let editingStepIdx = -1;
+      let editingStepTarget = 'job';
+
+      function openStepEditModal(target, idx) {
+        const list = target === 'adhoc' ? adhocParsedSteps : (state.jobs[state.currentJobKey]?.steps || []);
+        const s = list[idx];
+        if (!s) return;
+        editingStepTarget = target;
+        editingStepIdx = idx;
+        document.getElementById('step-edit-title').textContent = `${target === 'adhoc' ? 'Sửa bước tự do' : 'Sửa bước'} #${String(idx + 1).padStart(2, '0')}`;
+        stepEditType.value = s.type;
+        stepEditDetail.value = s.detail || '';
+        stepEditQty.value = String(Math.max(1, Number(s.qty) || 1));
+        stepEditDelay.value = s.delay || '1 giây';
+        stepEditModal.hidden = false;
+        stepEditDetail.focus();
+      }
 
       function closeStepEditModal() {
         editingStepIdx = -1;
@@ -1661,19 +1719,21 @@
       stepEditModal.addEventListener('click', (e) => { if (e.target === stepEditModal) closeStepEditModal(); });
       document.getElementById('step-edit-save').addEventListener('click', () => {
         if (editingStepIdx < 0) return;
-        const steps = state.jobs[state.currentJobKey].steps;
+        const isAdhoc = editingStepTarget === 'adhoc';
+        const steps = isAdhoc ? adhocParsedSteps : state.jobs[state.currentJobKey].steps;
         const detail = stepEditDetail.value.trim();
         if (!detail) return;
         steps[editingStepIdx] = {
           ...steps[editingStepIdx],
           type: stepEditType.value,
           detail,
-          value: steps[editingStepIdx].value !== undefined ? detail : undefined,
+          value: (isAdhoc || steps[editingStepIdx].value !== undefined) ? detail : undefined,
           qty: Math.max(1, parseInt(stepEditQty.value, 10) || 1),
           delay: stepEditDelay.value.trim() || '1 giây'
         };
         closeStepEditModal();
-        refreshJobsUI();
+        if (isAdhoc) renderAdhocSteps(adhocParsedSteps);
+        else refreshJobsUI();
       });
 
       function refreshJobsUI() {
@@ -1712,17 +1772,7 @@
           const i = Number(downBtn.dataset.stepDown);
           if (i < steps.length - 1) { [steps[i + 1], steps[i]] = [steps[i], steps[i + 1]]; refreshJobsUI(); }
         } else if (editBtn) {
-          const i = Number(editBtn.dataset.stepEdit);
-          const s = steps[i];
-          if (!s) return;
-          editingStepIdx = i;
-          document.getElementById('step-edit-title').textContent = `Sửa bước #${String(i + 1).padStart(2, '0')}`;
-          stepEditType.value = s.type;
-          stepEditDetail.value = s.detail || '';
-          stepEditQty.value = String(Math.max(1, Number(s.qty) || 1));
-          stepEditDelay.value = s.delay || '1 giây';
-          stepEditModal.hidden = false;
-          stepEditDetail.focus();
+          openStepEditModal('job', Number(editBtn.dataset.stepEdit));
         } else if (delBtn) {
           steps.splice(Number(delBtn.dataset.stepDel), 1);
           refreshJobsUI();
@@ -1882,7 +1932,7 @@
           const secEl = document.getElementById('quick-ggs-secret');
           ggsTestResultEl.textContent = `Đang nhờ Local Agent đẩy ${t.path} lên tab "${t.sheetTab || t.name}"...`;
           try {
-            const resp = await fetch(`${AGENT_URL}/upload-excel`, {
+            const resp = await agentFetch(`/upload-excel`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -2314,9 +2364,12 @@ Cài 1 lần: pip install -r requirements.txt
 Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
 """
 
+import argparse
+import getpass
 import json
 import os
 import re
+import socket
 import subprocess
 import threading
 import time
@@ -2335,8 +2388,12 @@ except ImportError:
 pyautogui.FAILSAFE = True
 pyautogui.PAUSE = 0.05
 
-HOST = "127.0.0.1"
-PORT = 8765
+HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
+PORT = int(os.environ.get("AGENT_PORT", "8765"))
+AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
+AGENT_VERSION = "2.1.0"
+HOSTNAME = socket.gethostname()
+USERNAME = getpass.getuser()
 
 STATE_LOCK = threading.Lock()
 STOP_EVENT = threading.Event()
@@ -2350,6 +2407,9 @@ WORKER_STATE = {
 }
 
 APP_ALIASES = {
+    "sap": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
+    "saplogon": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
+    "sap gui": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
     "notepad": "notepad.exe",
     "ghi chu": "notepad.exe",
     "calc": "calc.exe",
@@ -2721,7 +2781,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Agent-Token, Access-Control-Request-Private-Network")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
@@ -2729,20 +2789,37 @@ class Handler(BaseHTTPRequestHandler):
         if code != 204:
             self.wfile.write(body)
 
+    def _is_authorized(self):
+        if not AGENT_TOKEN:
+            return True
+        return self.headers.get("X-Agent-Token", "") == AGENT_TOKEN
+
     def do_OPTIONS(self):
         self._send_json(204, {})
 
     def do_GET(self):
         path = self.path.split("?", 1)[0].rstrip("/")
+        meta = {
+            "ok": True,
+            "agent": "duongkaka-auto-py",
+            "version": AGENT_VERSION,
+            "hostname": HOSTNAME,
+            "username": USERNAME,
+            "port": PORT,
+            "authRequired": bool(AGENT_TOKEN),
+        }
         if path == "/status":
             with STATE_LOCK:
                 snap = dict(WORKER_STATE)
                 snap["logs"] = list(WORKER_STATE["logs"][-40:])
-            self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", **snap})
+            self._send_json(200, {**meta, **snap})
             return
-        self._send_json(200, {"ok": True, "agent": "duongkaka-auto-py", "port": PORT})
+        self._send_json(200, meta)
 
     def do_POST(self):
+        if not self._is_authorized():
+            self._send_json(401, {"ok": False, "error": "Sai hoặc thiếu X-Agent-Token."})
+            return
         path = self.path.split("?", 1)[0].rstrip("/")
         try:
             length = int(self.headers.get("Content-Length", 0) or 0)
@@ -2788,7 +2865,27 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"duongkaka auto Local Agent đang lắng nghe tại http://{HOST}:{PORT}", flush=True)
+    parser = argparse.ArgumentParser(description="duongkaka auto Windows Local Agent")
+    parser.add_argument("--host", default=HOST, help="Bind host (127.0.0.1 or 0.0.0.0 for LAN)")
+    parser.add_argument("--port", type=int, default=PORT, help="Listen port (default 8765)")
+    parser.add_argument("--token", default=AGENT_TOKEN, help="Optional X-Agent-Token for LAN security")
+    args = parser.parse_args()
+    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token
+
+    # Single-instance check
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/ping", timeout=1.0) as r:
+            if r.status == 200:
+                print(f"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).", flush=True)
+                raise SystemExit(0)
+    except SystemExit:
+        raise
+    except Exception:
+        pass
+
+    print(f"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}", flush=True)
+    if AGENT_TOKEN:
+        print("Đã bật bảo vệ X-Agent-Token.", flush=True)
     ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
 `;
 
@@ -2935,20 +3032,102 @@ if __name__ == "__main__":
       });
       const START_AGENT_BAT = `@echo off
 chcp 65001 >nul
-title duongkaka auto — Windows Local Agent (127.0.0.1:8765)
-set "SCRIPT_DIR=%~dp0"
-if exist "%SCRIPT_DIR%agent.ps1" (
-  powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%agent.ps1"
-) else (
-  echo Dang tai agent.ps1 tu GitHub...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1' -OutFile '%SCRIPT_DIR%agent.ps1'"
-  if exist "%SCRIPT_DIR%agent.ps1" (
-    powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%agent.ps1"
-  ) else (
-    echo Khong tai duoc agent.ps1. Kiem tra ket noi mang!
-    pause
-  )
+setlocal
+title duongkaka auto - Windows Local Agent (Auto-Update)
+
+set "APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto"
+set "AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1"
+set "AGENT_FILE=%~dp0agent.ps1"
+set "BIND_HOST=127.0.0.1"
+set "PORT=8765"
+set "TOKEN="
+
+if /I "%~1"=="lan" set "BIND_HOST=0.0.0.0"
+if not "%~2"=="" set "TOKEN=%~2"
+
+if not exist "%APP_DIR%" mkdir "%APP_DIR%" >nul 2>&1
+
+if not exist "%AGENT_FILE%" (
+  set "AGENT_FILE=%APP_DIR%\\agent.ps1"
+  echo [duongkaka auto] Dang kiem tra ban agent.ps1 moi nhat tu GitHub...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1.tmp' -TimeoutSec 6 -UseBasicParsing; if ((Get-Item '%APP_DIR%\\agent.ps1.tmp').Length -gt 2000) { Move-Item -Force '%APP_DIR%\\agent.ps1.tmp' '%APP_DIR%\\agent.ps1'; Write-Host 'Da cap nhat ban moi nhat!' -ForegroundColor Green } } catch { Write-Host 'Khong co mang - dung ban da luu tren may.' -ForegroundColor Yellow }"
 )
+
+if not exist "%AGENT_FILE%" (
+  echo [LOI] Khong tim thay hoac khong tai duoc agent.ps1! Hay kiem tra ket noi mang.
+  pause
+  exit /b 1
+)
+
+if /I "%BIND_HOST%"=="0.0.0.0" (
+  echo [LAN MODE] Dang bat Agent cho nhieu may tinh trong mang LAN tren port %PORT%...
+  echo Neu Windows chan, chay PowerShell Admin 1 lan: netsh http add urlacl url=http://+:%PORT%/ user=Everyone
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -File "%AGENT_FILE%" -Port %PORT% -BindHost "%BIND_HOST%" -Token "%TOKEN%"
+if errorlevel 1 (
+  echo.
+  echo [duongkaka auto] Agent dung voi ma loi %errorlevel%.
+  pause
+)
+`;
+      const INSTALL_AUTOSTART_BAT = `@echo off
+chcp 65001 >nul
+setlocal
+title duongkaka auto - Cai dat tu bat Agent tren Windows
+
+set "APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto"
+set "STARTUP_DIR=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
+set "VBS_FILE=%STARTUP_DIR%\\DuongKakaAuto_Agent.vbs"
+set "AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1"
+set "BAT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/Start_Agent.bat"
+
+if /I "%~1"=="remove" (
+  if exist "%VBS_FILE%" del /f /q "%VBS_FILE%"
+  echo [OK] Da go bo tu dong khoi dong Agent khoi Startup.
+  pause
+  exit /b 0
+)
+
+echo ============================================================
+echo  duongkaka auto - Cai dat Agent tu bat cung Windows (1-click)
+echo  May tinh: %COMPUTERNAME% ^| User: %USERNAME%
+echo ============================================================
+
+if not exist "%APP_DIR%" mkdir "%APP_DIR%" >nul 2>&1
+
+if exist "%~dp0agent.ps1" (
+  copy /y "%~dp0agent.ps1" "%APP_DIR%\\agent.ps1" >nul
+) else (
+  echo [1/3] Dang tai agent.ps1 tu GitHub...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1' -TimeoutSec 15 -UseBasicParsing"
+)
+
+if exist "%~dp0Start_Agent.bat" (
+  copy /y "%~dp0Start_Agent.bat" "%APP_DIR%\\Start_Agent.bat" >nul
+) else (
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%BAT_URL%' -OutFile '%APP_DIR%\\Start_Agent.bat' -TimeoutSec 10 -UseBasicParsing } catch {}"
+)
+
+if not exist "%APP_DIR%\\agent.ps1" (
+  echo [LOI] Khong tai duoc agent.ps1. Kiem tra internet va thu lai!
+  pause
+  exit /b 1
+)
+
+echo [2/3] Dang tao tu khoi dong trong Windows Startup...
+> "%VBS_FILE%" echo Set ws = CreateObject("WScript.Shell")
+>> "%VBS_FILE%" echo ws.Run "powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File ""%APP_DIR%\\agent.ps1"" -Quiet", 0, False
+
+echo [3/3] Dang khoi dong Agent ngam va kiem tra ket noi...
+wscript.exe "%VBS_FILE%"
+timeout /t 2 /nobreak >nul
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/ping' -TimeoutSec 3; Write-Host ('[THANH CONG] Agent Online tren may: ' + $r.hostname + ' (v' + $r.version + ')') -ForegroundColor Green } catch { Write-Host '[CANH BAO] Chua ping duoc cong 8765. Thu mo Start_Agent.bat de xem log.' -ForegroundColor Yellow }"
+
+echo.
+echo Tu nay moi lan bat may tinh %COMPUTERNAME%, Agent se TU DONG CHAY ngam!
+echo De go bo: chay "Install_AutoStart.bat remove"
+pause
 `;
       document.getElementById('btn-dl-agent').addEventListener('click', () => {
         downloadTextFile('agent.py', document.getElementById('agent-code').textContent);
@@ -2957,9 +3136,89 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         const el = document.getElementById(id);
         if (el) el.addEventListener('click', () => {
           downloadTextFile('Start_Agent.bat', START_AGENT_BAT);
-          appendLog('Đã tải Start_Agent.bat! Hãy mở (nhấp đúp) file vừa tải trên Windows rồi đợi 2 giây.', 'ok');
+          appendLog('Đã tải Start_Agent.bat (tự cập nhật từ GitHub)! Mở file trên Windows để chạy Agent ngay.', 'ok');
         });
       });
+      ['btn-dl-install', 'btn-dl-install-quick'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => {
+          downloadTextFile('Install_AutoStart.bat', INSTALL_AUTOSTART_BAT);
+          appendLog('Đã tải Install_AutoStart.bat! Chạy 1 lần trên mỗi máy tính để Agent tự bật ngầm cùng Windows (không cần Python/Admin).', 'ok');
+        });
+      });
+
+      // Multi-PC Agent Selector & Persistence
+      const agentPresetEl = document.getElementById('agent-preset-select');
+      const agentUrlEl = document.getElementById('quick-agent-url');
+      const agentTokenEl = document.getElementById('quick-agent-token');
+
+      function normalizeAgentUrl(u) {
+        let s = String(u || '').trim().replace(/\/+$/, '');
+        if (!s) return DEFAULT_AGENT_URL;
+        if (!/^https?:\/\//i.test(s)) s = 'http://' + s;
+        return s;
+      }
+
+      function renderAgentPresets() {
+        if (!agentPresetEl) return;
+        const list = Array.isArray(state.savedAgents) && state.savedAgents.length
+          ? state.savedAgents
+          : [{ name: 'Máy này (Local)', url: DEFAULT_AGENT_URL }];
+        state.savedAgents = list;
+        const curUrl = normalizeAgentUrl(state.agentUrl || DEFAULT_AGENT_URL);
+        agentPresetEl.innerHTML = list.map((a) => `<option value="${escapeHtml(a.url)}">${escapeHtml(a.name)} (${escapeHtml(a.url.replace(/^https?:\/\//, ''))})</option>`).join('');
+        if (list.some((a) => a.url === curUrl)) agentPresetEl.value = curUrl;
+        if (agentUrlEl) agentUrlEl.value = curUrl;
+      }
+
+      if (agentPresetEl) {
+        agentPresetEl.addEventListener('change', () => {
+          state.agentUrl = normalizeAgentUrl(agentPresetEl.value);
+          if (agentUrlEl) agentUrlEl.value = state.agentUrl;
+          saveState();
+          agentWasOnline = false;
+          checkLocalAgent(false);
+        });
+      }
+      if (agentUrlEl) {
+        agentUrlEl.addEventListener('change', () => {
+          state.agentUrl = normalizeAgentUrl(agentUrlEl.value);
+          agentUrlEl.value = state.agentUrl;
+          saveState();
+          agentWasOnline = false;
+          checkLocalAgent(false);
+        });
+      }
+      const savePcBtn = document.getElementById('btn-save-agent-pc');
+      if (savePcBtn) {
+        savePcBtn.addEventListener('click', () => {
+          const url = normalizeAgentUrl(agentUrlEl ? agentUrlEl.value : state.agentUrl);
+          const defaultLabel = lastConnectedHostname || url.replace(/^https?:\/\//, '');
+          const name = (window.prompt('Đặt tên gợi nhớ cho máy tính này:', defaultLabel) || '').trim();
+          if (!name) return;
+          state.savedAgents = (state.savedAgents || []).filter((a) => a.url !== url);
+          state.savedAgents.push({ name, url });
+          state.agentUrl = url;
+          saveState();
+          renderAgentPresets();
+          appendLog(`Đã lưu máy "${name}" (${url}) vào danh sách Agent đa máy tính.`, 'ok');
+        });
+      }
+      const delPcBtn = document.getElementById('btn-del-agent-pc');
+      if (delPcBtn) {
+        delPcBtn.addEventListener('click', () => {
+          const url = normalizeAgentUrl(agentUrlEl ? agentUrlEl.value : state.agentUrl);
+          if (url === DEFAULT_AGENT_URL) {
+            appendLog('Không xóa mục mặc định Máy này (127.0.0.1:8765).', 'warn');
+            return;
+          }
+          state.savedAgents = (state.savedAgents || []).filter((a) => a.url !== url);
+          state.agentUrl = DEFAULT_AGENT_URL;
+          saveState();
+          renderAgentPresets();
+          checkLocalAgent(true);
+        });
+      }
 
       // Export / Import JSON Config
       document.getElementById('btn-export-cfg').addEventListener('click', () => {
@@ -2974,6 +3233,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
           saveState();
           applyTheme();
           hydrateInputsFromState();
+          renderAgentPresets();
           syncWorkflowStatusUI();
           renderList1();
           renderSyncTasks();
@@ -2986,43 +3246,51 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         e.target.value = '';
       });
 
-      // Agent Ping Check
+      // Agent Ping Check (shows PC hostname, version, PS/Python type)
       let agentWasOnline = false;
+      let lastConnectedHostname = '';
       async function checkLocalAgent(silent) {
         const badge = document.getElementById('agent-status-badge');
         const sideDot = document.getElementById('sidebar-agent-dot');
         const sideTxt = document.getElementById('sidebar-agent-text');
+        const url = getAgentUrl();
         try {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 1200);
-          const res = await fetch(`${AGENT_URL}/ping`, { signal: ctrl.signal });
+          const t = setTimeout(() => ctrl.abort(), 1400);
+          const res = await agentFetch(`/ping`, { signal: ctrl.signal });
           clearTimeout(t);
           if (res.ok) {
-            badge.textContent = 'Đã kết nối Local Agent';
+            const info = await res.json().catch(() => ({}));
+            const host = info.hostname || url.replace(/^https?:\/\//, '');
+            const kind = info.agent === 'duongkaka-auto-py' ? 'Py' : 'PS';
+            const ver = info.version ? ` v${info.version}` : '';
+            lastConnectedHostname = host;
+            badge.textContent = `Online: ${host} (${kind}${ver})${info.authRequired ? ' 🔒' : ''}`;
             badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
             if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-success';
-            if (sideTxt) sideTxt.textContent = 'Agent Online';
+            if (sideTxt) sideTxt.textContent = `${host} Online`;
             if (!silent || !agentWasOnline) {
-              appendLog('[Local Agent] Kết nối thành công tới Windows Agent (127.0.0.1:8765)!', 'ok');
+              appendLog(`[Local Agent] Đã kết nối máy ${host} (${url}, ${kind}${ver})!`, 'ok');
             }
             agentWasOnline = true;
             return true;
           }
         } catch (_) {}
         agentWasOnline = false;
+        lastConnectedHostname = '';
         badge.textContent = 'Chưa bật Local Agent';
         badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm';
         if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-warning';
         if (sideTxt) sideTxt.textContent = 'Chờ Agent';
         if (!silent) {
-          appendLog('Chưa kết nối được Windows Agent (127.0.0.1:8765). Hãy tải & mở Start_Agent.bat (không cần Python).', 'warn');
+          appendLog(`Chưa kết nối được Agent tại ${url}. Hãy mở Start_Agent.bat hoặc cài Install_AutoStart.bat (chạy tự động cùng Windows).`, 'warn');
         }
         return false;
       }
       document.getElementById('btn-check-agent').addEventListener('click', () => checkLocalAgent(false));
 
       // =========================================================
-      // TÁC VỤ TỰ DO NGOÀI LUỒNG (NÓI / MÔ TẢ THAO TÁC → TỰ CHẠY)
+      // TÁC VỤ TỰ DO NGOÀI LUỒNG (ĐA BƯỚC TIẾNG VIỆT → TỰ CHẠY)
       // =========================================================
       const adhocPromptEl = document.getElementById('adhoc-prompt');
       const adhocStepsEl = document.getElementById('adhoc-steps-list');
@@ -3032,6 +3300,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
       const adhocPctEl = document.getElementById('adhoc-run-pct');
       const adhocBadgeEl = document.getElementById('adhoc-status-badge');
       const adhocCountEl = document.getElementById('adhoc-step-count');
+      const adhocTotalTimeEl = document.getElementById('adhoc-total-time');
       let adhocParsedSteps = [];
       let adhocPollTimer = null;
       let adhocSimTimer = null;
@@ -3045,11 +3314,13 @@ if exist "%SCRIPT_DIR%agent.ps1" (
       }
 
       function parseSingleClauseVN(clause) {
-        const raw = String(clause || '').trim();
+        let raw = String(clause || '').trim();
+        // Strip leading numbering: "1.", "2)", "Bước 3:", "- ", "* ", "• "
+        raw = raw.replace(/^(?:bước\s*\d+\s*[:.)\-]?|\d+\s*[.)\-:]|[-*•]+)\s*/i, '').trim();
         if (!raw) return null;
         const low = raw.toLowerCase();
 
-        // 1. Chờ / Đợi N giây hoặc ms
+        // 1. Chờ / Đợi N giây, ms hoặc phút
         let m = low.match(/^(?:chờ|đợi|ngừng|nghỉ|wait)\s+([\d.,]+)\s*(giây|s|sec|ms|phút|m)?$/i);
         if (m) {
           let num = parseFloat(m[1].replace(',', '.')) || 1;
@@ -3060,38 +3331,37 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         }
 
         // 2. Chụp màn hình
-        if (/(?:chụp|screenshot|capture).*(?:màn hình|ảnh|screen)?/i.test(low) && /(chụp|screenshot)/i.test(low)) {
+        if (/^(?:chụp|screenshot|capture)\b/i.test(low)) {
           const pathMatch = raw.match(/([A-Za-z]:\\[^\s"']+|Desktop\\[^\s"']+)/i);
           const out = pathMatch ? pathMatch[1] : 'Desktop\\capture.png';
           return { type: 'Chụp màn hình', detail: `Chụp màn hình → ${out}`, value: out, qty: 1, delay: '0.8 giây' };
         }
 
-        // 3. Mở trang web / URL
-        m = raw.match(/(?:mở|vào|truy cập|open)\s+(?:web|trang web|trình duyệt|chrome|edge|link)?\s*(https?:\/\/[^\s,]+|(?:www\.|[a-z0-9-]+\.)[a-z]{2,}(?:\/[^\s,]*)?)/i);
+        // 3. Xuất Excel / Up Google Sheets / Dán List
+        if (/^(?:xuất|lưu)\s*(?:file\s*)?excel\b/i.test(low)) {
+          const pathMatch = raw.match(/([A-Za-z]:\\[^\s"']+|Desktop\\[^\s"']+)/i);
+          const out = pathMatch ? pathMatch[1] : 'D:\\SAP\\TEST.xlsx';
+          return { type: 'Xuất Excel', detail: `Ctrl+Shift+F7 → ${out}`, value: out, qty: 1, delay: '2 giây' };
+        }
+        if (/^(?:up|đẩy|gửi|đồng bộ)\s*(?:lên\s*)?(?:google\s*sheets?|ggs)\b/i.test(low)) {
+          const pathMatch = raw.match(/([A-Za-z]:\\[^\s"']+|Desktop\\[^\s"']+)/i);
+          return { type: 'Up Google Sheets', detail: pathMatch ? `Đẩy ${pathMatch[1]} lên Google Sheets` : 'Đẩy file Excel lên Google Sheets', value: '', qty: 1, delay: '3 giây' };
+        }
+        if (/^dán\s*list\s*1?\b/i.test(low)) {
+          return { type: 'Dán List', detail: 'Dán List 1 từ bộ nhớ đệm', value: '', qty: 1, delay: '1 giây' };
+        }
+
+        // 4. Mở trang web / URL ("mở web ...", "vào google.com", "truy cập https://...")
+        m = raw.match(/^(?:mở|vào|truy cập|open)\s+(?:web|trang web|link|url|site)?\s*(https?:\/\/[^\s,;]+|(?:www\.|[a-z0-9-]+\.)[a-z]{2,}(?:\/[^\s,;]*)?)$/i);
         if (m) {
           return { type: 'Mở trang web', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '2 giây' };
         }
 
-        // 4. Mở file hoặc thư mục (có ổ đĩa hoặc Desktop\)
-        m = raw.match(/(?:mở|chạy|open)\s+(?:thư mục|folder|file|tệp|đường dẫn)?\s*([A-Za-z]:\\[^,;]+|Desktop\\[^,;]+)/i);
+        // 5. Mở file hoặc thư mục
+        m = raw.match(/^(?:mở|chạy|vào|open)\s+(?:thư mục|folder|file|tệp|đường dẫn)?\s*([A-Za-z]:\\[^,;]+|Desktop\\[^,;]+)$/i);
         if (m) {
           const p = m[1].trim().replace(/^["']|["']$/g, '');
           return { type: 'Mở file / thư mục', detail: p, value: p, qty: 1, delay: '1.5 giây' };
-        }
-
-        // 5. Mở ứng dụng quen thuộc
-        m = raw.match(/^(?:mở|bật|khởi động|chạy|open)\s+(?:ứng dụng|app|phần mềm|chương trình)?\s*(.+)$/i);
-        if (m && !/^lệnh\b/i.test(m[1].trim())) {
-          const appRaw = m[1].trim();
-          const mapApp = {
-            'máy tính': 'Calculator', 'calculator': 'Calculator', 'calc': 'Calculator',
-            'ghi chú': 'Notepad', 'notepad': 'Notepad', 'paint': 'Paint', 'mspaint': 'Paint',
-            'trình duyệt': 'chrome', 'chrome': 'chrome', 'google chrome': 'chrome', 'edge': 'edge',
-            'excel': 'excel', 'word': 'word', 'cmd': 'cmd', 'terminal': 'cmd', 'powershell': 'powershell',
-            'explorer': 'explorer', 'file explorer': 'explorer', 'quản lý tác vụ': 'taskmgr', 'task manager': 'taskmgr'
-          };
-          const norm = mapApp[appRaw.toLowerCase()] || appRaw;
-          return { type: 'Mở ứng dụng', detail: appRaw, value: norm, qty: 1, delay: '1.5 giây' };
         }
 
         // 6. Chạy lệnh Windows / CMD
@@ -3100,20 +3370,29 @@ if exist "%SCRIPT_DIR%agent.ps1" (
           return { type: 'Chạy lệnh Windows', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '1 giây' };
         }
 
-        // 7. Gõ / Nhập / Viết / Dán văn bản
-        m = raw.match(/^(?:gõ|nhập|viết|điền|type|paste)\s+(?:chữ|văn bản|nội dung|dòng)?\s*["“]?(.+?)["”]?$/i);
+        // 7. Mở ứng dụng quen thuộc (bao gồm SAP / SAP Logon)
+        m = raw.match(/^(?:mở|bật|khởi động|chạy|open)\s+(?:ứng dụng|app|phần mềm|chương trình)?\s*(.+)$/i);
         if (m) {
-          const txt = m[1].trim();
-          return { type: 'Gõ văn bản', detail: txt, value: txt, qty: 1, delay: '0.6 giây' };
+          const appRaw = m[1].trim();
+          const mapApp = {
+            'sap': 'sap', 'sap gui': 'sap', 'saplogon': 'sap', 'sap logon': 'sap',
+            'máy tính': 'Calculator', 'may tinh': 'Calculator', 'calculator': 'Calculator', 'calc': 'Calculator',
+            'ghi chú': 'Notepad', 'ghi chu': 'Notepad', 'notepad': 'Notepad', 'paint': 'Paint', 'mspaint': 'Paint',
+            'trình duyệt': 'chrome', 'chrome': 'chrome', 'google chrome': 'chrome', 'edge': 'edge',
+            'excel': 'excel', 'word': 'word', 'cmd': 'cmd', 'terminal': 'cmd', 'powershell': 'powershell',
+            'explorer': 'explorer', 'file explorer': 'explorer', 'quản lý tác vụ': 'taskmgr', 'task manager': 'taskmgr'
+          };
+          const norm = mapApp[appRaw.toLowerCase()] || appRaw;
+          return { type: 'Mở ứng dụng', detail: appRaw, value: norm, qty: 1, delay: '1.5 giây' };
         }
 
         // 8. Cuộn chuột / Click / Rê chuột
-        if (/(?:cuộn|lăn|scroll)\s*(?:chuột)?\s*(xuống|lên|down|up)/i.test(low)) {
+        if (/^(?:cuộn|lăn|scroll)\s*(?:chuột)?\s*(xuống|lên|down|up)/i.test(low)) {
           const isUp = /(lên|up)/i.test(low);
           const cntM = low.match(/(\d+)\s*(?:lần|cái)?/);
           return { type: 'Rê / Click chuột', detail: isUp ? 'Cuộn lên' : 'Cuộn xuống', value: isUp ? 'cuộn lên' : 'cuộn xuống', qty: cntM ? Number(cntM[1]) : 1, delay: '0.5 giây' };
         }
-        m = raw.match(/(click đúp|nhấp đúp|double click|click phải|nhấp phải|right click|rê chuột|di chuột|click trái|click|nhấp)\s*(?:tại|vào|ở|tới)?\s*\(?(\d+)\s*[,x\s]\s*(\d+)\)?/i);
+        m = raw.match(/^(click đúp|nhấp đúp|double click|click phải|nhấp phải|right click|rê chuột|di chuột|click trái|click|nhấp)\s*(?:tại|vào|ở|tới)?\s*\(?(\d+)\s*[,x\s]\s*(\d+)\)?$/i);
         if (m) {
           const act = m[1].toLowerCase();
           const label = /rê|di/.test(act) ? 'Rê chuột' : /đúp|double/.test(act) ? 'Click đúp' : /phải|right/.test(act) ? 'Click phải' : 'Click trái';
@@ -3122,15 +3401,17 @@ if exist "%SCRIPT_DIR%agent.ps1" (
 
         // 9. Bấm / Nhấn phím hoặc tổ hợp phím
         m = raw.match(/^(?:nhấn|bấm|ấm|ấn|gõ phím|phím|press|hotkey)\s+(.+?)(?:\s+(\d+)\s*lần)?$/i);
-        if (m || /^(?:ctrl|alt|shift|win)\s*\+/i.test(low) || /^(enter|tab|esc|f[1-9]|f1[0-2])$/i.test(low)) {
-          let keyPart = (m ? m[1] : raw).trim();
-          const qty = m && m[2] ? Math.max(1, parseInt(m[2], 10)) : 1;
+        if (m || /^(?:ctrl|alt|shift|win)\s*\+/i.test(low) || /^(enter|tab|esc|escape|space|delete|backspace|home|end|pgup|pgdn|f[1-9]|f1[0-2])(?:\s+(\d+)\s*lần)?$/i.test(low)) {
+          let keyPart = (m ? m[1] : raw).trim().replace(/\s+\d+\s*lần$/i, '');
+          const qtyM = (m && m[2]) ? m[2] : (raw.match(/(\d+)\s*lần$/i) || [])[1];
+          const qty = qtyM ? Math.max(1, parseInt(qtyM, 10)) : 1;
           keyPart = keyPart
-            .replace(/\bxuống\b/gi, 'Mũi tên ↓')
-            .replace(/\blên\b/gi, 'Mũi tên ↑')
-            .replace(/\bphải\b/gi, 'Mũi tên →')
-            .replace(/\btrái\b/gi, 'Mũi tên ←')
-            .replace(/\bwindows\b/gi, 'Win');
+            .replace(/xuống/gi, 'Mũi tên ↓')
+            .replace(/lên/gi, 'Mũi tên ↑')
+            .replace(/phải/gi, 'Mũi tên →')
+            .replace(/trái/gi, 'Mũi tên ←')
+            .replace(/windows/gi, 'Win')
+            .replace(/\s*\+\s*/g, '+');
           return { type: 'Chọn phím', detail: keyPart, value: keyPart, qty, delay: '0.5 giây' };
         }
 
@@ -3141,24 +3422,88 @@ if exist "%SCRIPT_DIR%agent.ps1" (
           return { type: 'Sao chép Clipboard', detail: txt, value: txt, qty: 1, delay: '0.4 giây' };
         }
 
-        // Fallback: coi như gõ chữ hoặc chọn phím
+        // 11. Gõ / Nhập / Viết / Điền văn bản
+        m = raw.match(/^(?:gõ|nhập|viết|điền|type|paste)\s+(?:chữ|văn bản|nội dung|dòng|mã)?\s*["“]?(.+?)["”]?$/i);
+        if (m) {
+          const txt = m[1].trim();
+          return { type: 'Gõ văn bản', detail: txt, value: txt, qty: 1, delay: '0.6 giây' };
+        }
+
         return { type: 'Gõ văn bản', detail: raw, value: raw, qty: 1, delay: '0.6 giây' };
       }
 
+      // Unicode-safe Vietnamese multi-step parser (handles numbered lists, connectors, and run-on speech)
       function parseAdhocOffline(prompt) {
-        const cleaned = String(prompt || '')
-          .replace(/\b(?:sau đó|rồi tiếp theo|tiếp theo|tiếp đó|và rồi|rồi)\b/gi, '|');
-        const parts = cleaned.split(/\s*(?:\n|;|,|\|)\s*/).filter(Boolean);
-        // Nối lại dấu phẩy tọa độ (x, y) nếu bị tách nhầm
+        const input = String(prompt || '').trim();
+        if (!input) return [];
+
+        // Protect quoted text ("..." or “...”) so connectors/verbs inside quotes never split!
+        const quotes = [];
+        let s = input.replace(/(["“])([^"”]+)(["”])/g, (_, _q1, inner) => {
+          const tok = `__QT_${quotes.length}__`;
+          quotes.push(`"${inner}"`);
+          return tok;
+        });
+
+        // Split sentence-ending dots ". " while preserving decimals (1.5), URLs (google.com), files (TEST.xlsx), and list numbers (1. Mở)
+        s = s.replace(/\.(\s+)(?=[A-ZĐÀ-Ỹa-zđà-ỹ]|bước\s*\d|\d+\s*[.)])/g, (full, sp, offset, str) => {
+          const prev = str.slice(Math.max(0, offset - 3), offset);
+          if (/(?:^|\s)\d{1,2}$/.test(prev)) return full; // Keep "1. Mở" intact until line split
+          return '|';
+        });
+
+        // Explicit structural delimiters
+        s = s.replace(/(?:\r?\n|;|->|→|=>|\|)+/g, '|');
+
+        // Split numbered step markers inside one line: "Bước 1: ... Bước 2: ..."
+        s = s.replace(/(?:^|\s)(?=bước\s*\d+\s*[:.)\-]?)/gi, '|');
+
+        // Explicit Vietnamese multi-step connectors (Unicode-safe: uses whitespace boundaries, NOT ASCII \b!)
+        const verbLookahead = '(?=mở|bật|khởi động|chạy|vào|truy cập|chờ|đợi|ngừng|nghỉ|gõ|nhập|viết|điền|nhấn|bấm|ấm|ấn|chụp|cuộn|lăn|click|nhấp|rê chuột|di chuột|sao chép|chép|copy|dán|xuất|đẩy|up|đồng bộ|lưu)';
+        s = s.replace(/(?:^|\s+)(?:sau đó|tiếp theo|tiếp đó|kế tiếp|rồi thì|và rồi|xong rồi|xong thì|rồi|xong)(?=\s|$)/gi, '|');
+        // Split "và" ONLY when followed by an action verb so "xin chào và cảm ơn" stays together
+        s = s.replace(new RegExp(`\\s+và\\s+${verbLookahead}`, 'gi'), '|');
+
+        // Comma split (preserving coordinate pairs like "540, 320" and decimals like "1,5")
+        const rawParts = [];
+        s.split('|').forEach((seg) => {
+          const commaParts = seg.split(/,(?!\s*\d+\)?(?:\s|$))/).map((p) => p.trim()).filter(Boolean);
+          commaParts.forEach((p) => rawParts.push(p));
+        });
+
+        // Merge accidental split coordinate tail (e.g., "click tại 540", "320")
         const merged = [];
-        for (let i = 0; i < parts.length; i++) {
-          if (/^\d+\)?$/.test(parts[i]) && merged.length && /\(\d+$|\d+$/.test(merged[merged.length - 1])) {
-            merged[merged.length - 1] += ', ' + parts[i];
+        for (let i = 0; i < rawParts.length; i++) {
+          const cur = rawParts[i];
+          if (/^\d+\)?$/.test(cur) && merged.length && /\(?\d+$/.test(merged[merged.length - 1]) && /(click|nhấp|rê|di|tọa độ)/i.test(merged[merged.length - 1])) {
+            merged[merged.length - 1] += ', ' + cur;
           } else {
-            merged.push(parts[i]);
+            merged.push(cur);
           }
         }
-        return merged.map(parseSingleClauseVN).filter(Boolean);
+
+        // Implicit verb-boundary splitter for run-on spoken text:
+        // e.g. "Mở Chrome vào google.com đợi 2 giây bấm ctrl+l gõ duongkaka bấm enter"
+        const implicitSplitRe = /\s+(?=(?:chờ|đợi|ngừng|nghỉ)\s+[\d.,]|(?:nhấn|bấm|ấm|ấn)\s+(?:ctrl|alt|shift|win|enter|tab|esc|space|delete|backspace|home|end|f\d{1,2}|mũi tên|lên|xuống|trái|phải)|(?:gõ|nhập|viết|điền)\s+(?:chữ|văn bản|nội dung|mã|__QT_|\S)|(?:vào|truy cập)\s+(?:web|trang web|link|https?:|[a-z0-9-]+\.[a-z]{2,}|[a-z]:\\)|(?:mở|bật|khởi động)\s+(?:sap|notepad|ghi chú|excel|word|chrome|edge|calc|calculator|máy tính|paint|explorer|cmd|powershell|thư mục|file|web|trang web|link)|chụp\s*(?:ảnh\s*)?màn hình|cuộn\s*(?:chuột\s*)?(?:lên|xuống)|(?:click|nhấp|rê chuột|di chuột)\s*(?:trái|phải|đúp|tại|vào|ở|\d)|sao chép\s+|dán list|xuất excel|(?:up|đẩy|đồng bộ)\s+google)/gi;
+
+        const clauses = [];
+        merged.forEach((part) => {
+          const cleanPart = part.replace(/^(?:bước\s*\d+\s*[:.)\-]?|\d+\s*[.)\-:]|[-*•]+)\s*/i, '').trim();
+          if (!cleanPart) return;
+          // Don't split inside a CMD command payload
+          if (/^(?:chạy lệnh|thực thi lệnh|lệnh cmd|cmd|powershell)\s+/i.test(cleanPart)) {
+            clauses.push(cleanPart);
+            return;
+          }
+          const sub = cleanPart.split(implicitSplitRe).map((x) => x.trim()).filter(Boolean);
+          sub.forEach((x) => clauses.push(x));
+        });
+
+        // Restore protected quoted strings & parse each step
+        return clauses.map((cl) => {
+          const restored = cl.replace(/__QT_(\d+)__/g, (_, idx) => quotes[Number(idx)] || '');
+          return parseSingleClauseVN(restored);
+        }).filter(Boolean);
       }
 
       async function parseAdhocWithOptionalAI(prompt) {
@@ -3168,7 +3513,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
 
         appendAdhocLog('Đang phân tích yêu cầu bằng Gemini AI...', 'info');
         const sysPrompt = `Chuyển mô tả thao tác Windows/SAP tiếng Việt thành JSON array gồm các object: {"type","detail","value","qty","delay"}. ` +
-          `type chỉ chọn trong: ["Mở ứng dụng","Mở trang web","Mở file / thư mục","Gõ văn bản","Chọn phím","Rê / Click chuột","Chờ màn hình","Chụp màn hình","Chạy lệnh Windows"]. ` +
+          `type chỉ chọn trong: ["Mở ứng dụng","Mở trang web","Mở file / thư mục","Gõ văn bản","Sao chép Clipboard","Chọn phím","Rê / Click chuột","Chờ màn hình","Chụp màn hình","Chạy lệnh Windows","Xuất Excel","Up Google Sheets","Dán List"]. ` +
           `Chỉ trả JSON thuần, không markdown.`;
         try {
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
@@ -3190,9 +3535,20 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         return parseAdhocOffline(prompt);
       }
 
+      function formatDelaySeconds(delayStr) {
+        const m = String(delayStr || '0.8').match(/([\d.]+)/);
+        if (!m) return 0.8;
+        const v = parseFloat(m[1]) || 0.8;
+        return /ms/i.test(String(delayStr || '')) ? v / 1000 : v;
+      }
+
       function renderAdhocSteps(steps) {
         adhocParsedSteps = steps || [];
         adhocCountEl.textContent = String(adhocParsedSteps.length);
+        if (adhocTotalTimeEl) {
+          const totalSec = adhocParsedSteps.reduce((sum, s) => sum + formatDelaySeconds(s.delay), 0);
+          adhocTotalTimeEl.textContent = adhocParsedSteps.length ? `· ≈ ${totalSec.toFixed(1)}s` : '';
+        }
         if (!adhocParsedSteps.length) {
           adhocStepsEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy mô tả thao tác ở trên.</div>`;
           return;
@@ -3200,24 +3556,48 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         adhocStepsEl.innerHTML = adhocParsedSteps.map((s, idx) => `
           <div class="grid grid-cols-12 items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
             <div class="col-span-1"><span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">${String(idx + 1).padStart(2, '0')}</span></div>
-            <div class="col-span-7 flex items-center gap-gutter-sm min-w-0">
+            <div class="col-span-6 flex items-center gap-gutter-sm min-w-0">
               <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm shrink-0">${escapeHtml(s.type)}</span>
               <span class="font-body text-body-sm text-light-on-surface truncate" title="${escapeHtml(s.detail)}">${escapeHtml(s.detail)}</span>
             </div>
             <div class="col-span-1 text-center font-mono text-mono-sm text-light-primary tabular-nums">×${Number(s.qty) || 1}</div>
             <div class="col-span-2 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${escapeHtml(s.delay || '0.8 giây')}</div>
-            <div class="col-span-1 text-right">
+            <div class="col-span-2 flex items-center justify-end gap-0.5">
+              <button type="button" data-adhoc-up="${idx}" aria-label="Lên" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_upward</span></button>
+              <button type="button" data-adhoc-down="${idx}" aria-label="Xuống" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant"><span class="material-symbols-outlined text-title-md">arrow_downward</span></button>
+              <button type="button" data-adhoc-edit="${idx}" aria-label="Sửa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-primary"><span class="material-symbols-outlined text-title-md">edit</span></button>
               <button type="button" data-adhoc-del="${idx}" aria-label="Xóa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
             </div>
           </div>
         `).join('');
       }
 
+      const addAdhocStepBtn = document.getElementById('btn-adhoc-add-step');
+      if (addAdhocStepBtn) {
+        addAdhocStepBtn.addEventListener('click', () => {
+          adhocParsedSteps.push({ type: 'Chờ màn hình', detail: 'Chờ 1 giây', value: '', qty: 1, delay: '1 giây' });
+          renderAdhocSteps(adhocParsedSteps);
+          openStepEditModal('adhoc', adhocParsedSteps.length - 1);
+        });
+      }
+
       adhocStepsEl.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-adhoc-del]');
-        if (!b) return;
-        adhocParsedSteps.splice(Number(b.dataset.adhocDel), 1);
-        renderAdhocSteps(adhocParsedSteps);
+        const up = e.target.closest('[data-adhoc-up]');
+        const dn = e.target.closest('[data-adhoc-down]');
+        const ed = e.target.closest('[data-adhoc-edit]');
+        const dl = e.target.closest('[data-adhoc-del]');
+        if (up) {
+          const i = Number(up.dataset.adhocUp);
+          if (i > 0) { [adhocParsedSteps[i - 1], adhocParsedSteps[i]] = [adhocParsedSteps[i], adhocParsedSteps[i - 1]]; renderAdhocSteps(adhocParsedSteps); }
+        } else if (dn) {
+          const i = Number(dn.dataset.adhocDown);
+          if (i < adhocParsedSteps.length - 1) { [adhocParsedSteps[i + 1], adhocParsedSteps[i]] = [adhocParsedSteps[i], adhocParsedSteps[i + 1]]; renderAdhocSteps(adhocParsedSteps); }
+        } else if (ed) {
+          openStepEditModal('adhoc', Number(ed.dataset.adhocEdit));
+        } else if (dl) {
+          adhocParsedSteps.splice(Number(dl.dataset.adhocDel), 1);
+          renderAdhocSteps(adhocParsedSteps);
+        }
       });
 
       function stopAdhocTimers() {
@@ -3240,7 +3620,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 1400);
-          const res = await fetch(`${AGENT_URL}/run`, {
+          const res = await agentFetch(`/run`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
@@ -3255,7 +3635,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
             let seen = 0;
             adhocPollTimer = setInterval(async () => {
               try {
-                const sr = await fetch(`${AGENT_URL}/status`);
+                const sr = await agentFetch(`/status`);
                 if (!sr.ok) return;
                 const st = await sr.json();
                 const logs = st.logs || [];
@@ -3334,7 +3714,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
         adhocBadgeEl.textContent = 'Đã dừng';
         adhocLblEl.textContent = 'Đã dừng khẩn cấp';
         appendAdhocLog('Người dùng nhấn Dừng khẩn cấp.', 'warn');
-        try { await fetch(`${AGENT_URL}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+        try { await agentFetch(`/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
       });
 
       document.getElementById('btn-adhoc-clear-log').addEventListener('click', () => {
@@ -3415,6 +3795,7 @@ if exist "%SCRIPT_DIR%agent.ps1" (
 
       // Initial Boot
       hydrateInputsFromState();
+      renderAgentPresets();
       syncWorkflowStatusUI();
       renderList1();
       renderSyncTasks();
