@@ -23,13 +23,13 @@ duongkaka-auto/
 
 ## Những điểm đã tối ưu & tính năng chính
 
-1. **Quản lý trạng thái hợp nhất & Lưu tự động (`localStorage` + Export/Import JSON)**
-   - Đồng bộ toàn bộ cấu hình giữa các tab (Tài khoản SAP, Path `saplogon.exe`, Job & Bước thao tác, List 1, Tab Sheet đích, Tác vụ đồng bộ Google Sheets, Quy tắc Popup, Tùy chọn An toàn, Dark Mode, **Danh sách máy tính chạy Agent**).
-   - Hỗ trợ **Chỉnh sửa trực tiếp từng bước** (Sửa / Lên / Xuống / Xóa) trong cả tab **Job & Bước thao tác** lẫn **Tác vụ tự do**.
-   - Không lưu mật khẩu SAP, `Secret GGS` hay `Token Agent` xuống file `.au3`/Git/`localStorage`.
-2. **Tự bật Agent & dùng trên nhiều máy tính (Multi-PC)**
-   - **`Install_AutoStart.bat`**: chạy 1 lần trên bất kỳ máy Windows nào (không cần Python/Admin) → tự cài vào `%LOCALAPPDATA%\DuongKakaAuto\`, tạo Startup launcher chạy ngầm mỗi khi mở máy, và ping kiểm tra `hostname` ngay. Gỡ cài đặt: `Install_AutoStart.bat remove`.
-   - **`Start_Agent.bat`**: tự cập nhật `agent.ps1` mới nhất từ GitHub (tự dùng bản cache khi mất mạng), kiểm tra **single-instance** không báo lỗi trùng cổng `8765`.
+1. **2 chế độ đăng nhập riêng biệt (`SAP chuẩn` | `ZWMS riêng`) & Quản lý Job hợp nhất**
+   - **`SAP chuẩn`** và **`ZWMS riêng`** lưu độc lập User, Connection/Hệ thống, Client, Đường dẫn `.exe`/URL, Link/ID Google Sheets, Tên tab Sheet và Chế độ ghi GGS (`clear_keep_header` | `append_last_row` | `replace_all`).
+   - Hỗ trợ **Setup auto mẫu** theo chế độ đang chọn, **Chạy Job này** trực tiếp, **Copy link Job** (`#jobcfg=...`, không bao giờ kèm mật khẩu/secret), và **Chỉnh sửa trực tiếp từng bước** (Sửa / Lên / Xuống / Xóa).
+   - Không lưu mật khẩu SAP/ZWMS, `Secret GGS` hay `Token Agent` xuống file `.au3`/Git/`localStorage`/URL.
+2. **Cài Agent 1 lần duy nhất — Mở link web là chạy (`duongkaka://start`)**
+   - **`Install_AutoStart.bat`**: chạy **đúng 1 lần** trên mỗi máy Windows (không cần Python/Admin) → tự cài vào `%LOCALAPPDATA%\DuongKakaAuto\`, tạo Startup launcher chạy ngầm + tự cập nhật `agent.ps1` từ GitHub, và đăng ký giao thức **`duongkaka://start`** (`HKCU\Software\Classes\duongkaka`). Lỡ tắt Agent chỉ cần bấm **Bật ngầm Agent** ngay trên link web. Gỡ cài đặt: `Install_AutoStart.bat remove`.
+   - **`Start_Agent.bat`**: tùy chọn chạy tạm không cài đặt (tự cập nhật từ GitHub, kiểm tra single-instance).
    - **Chế độ LAN đa máy tính**: `Start_Agent.bat lan <token>` (hoặc `python agent.py --host 0.0.0.0 --token <token>`), sau đó thêm URL `http://<IP_LAN>:8765` vào thanh **Máy chạy Agent** trên Web Console (tự hiển thị `Online: <COMPUTERNAME>`).
 3. **Bộ phân tích đa bước tiếng Việt & Engine `Thao tác Excel` trực tiếp (COM / `openpyxl`)**
    - Tab **Tác vụ tự do (Nói/Gõ)** xử lý chính xác mô tả **đa bước**: danh sách đánh số (`1. ... 2. ...`, `Bước 1: ...`), câu nối tiếng Việt (`sau đó`, `tiếp theo`, `rồi`, `xong`, `và <hành động>`), dấu phẩy/chấm/mũi tên (`→`, `->`), câu nói liền không dấu phẩy, và bảo vệ nội dung trong ngoặc kép (`"..."`).

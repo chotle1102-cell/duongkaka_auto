@@ -236,12 +236,15 @@
               <h2 class="font-headline text-title-lg text-light-on-surface">Khai báo nhanh: User, Path &amp; Link Google Sheets</h2>
               <span id="quick-autosave-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Dán link tự lưu</span>
               <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Chưa bật Local Agent</span>
-              <button id="btn-check-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant transition-colors">Kiểm tra Agent</button>
-              <button id="btn-dl-bat-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors" title="Tải file chạy 1-click trên Windows (tự cập nhật từ GitHub, không cần Python)">
-                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>Start_Agent.bat</span>
+              <button id="btn-wake-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors" title="Đánh thức Agent chạy ngầm ngay từ link web (duongkaka://start) — cần cài Install_AutoStart.bat 1 lần">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">power_settings_new</span><span>Bật ngầm Agent</span>
               </button>
-              <button id="btn-dl-install-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-success-container text-on-success-container hover:opacity-90 font-label text-label-sm transition-colors" title="Cài Agent tự bật ngầm mỗi khi mở máy Windows (dùng cho nhiều máy tính)">
-                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">install_desktop</span><span>Tự bật cùng Windows</span>
+              <button id="btn-check-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant transition-colors">Kiểm tra</button>
+              <button id="btn-dl-install-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-success-container text-on-success-container hover:opacity-90 font-label text-label-sm transition-colors" title="Cài đúng 1 lần duy nhất mỗi máy Windows: tự bật ngầm cùng Windows + hỗ trợ đánh thức từ web (không cần Admin/Python)">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">install_desktop</span><span>Cài 1 lần (AutoStart)</span>
+              </button>
+              <button id="btn-dl-bat-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors" title="Chạy tạm 1 phiên không cài đặt (tự cập nhật từ GitHub)">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>Start_Agent.bat</span>
               </button>
             </div>
             <div class="flex items-center gap-gutter-sm">
@@ -268,6 +271,7 @@
             <input id="quick-agent-token" type="password" placeholder="Token Agent (nếu LAN)" autocomplete="off" aria-label="Token Agent" class="w-40 rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
             <button id="btn-save-agent-pc" type="button" class="px-gutter-sm py-1 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">+ Lưu máy</button>
             <button id="btn-del-agent-pc" type="button" class="px-gutter-sm py-1 rounded border border-light-outline-variant text-light-on-surface-variant hover:text-light-error font-label text-label-sm" title="Xóa máy đang chọn">Xóa</button>
+            <span class="w-full font-body text-[12px] text-light-on-surface-variant">Mẹo chạy qua link: cài <strong class="text-light-on-surface">Cài 1 lần (AutoStart)</strong> đúng 1 lần mỗi máy Windows (không cần Admin/Python) → từ sau chỉ mở link này khai báo Job là chạy luôn. Lỡ tắt Agent thì bấm <strong class="text-light-primary">Bật ngầm Agent</strong>.</span>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
@@ -648,57 +652,91 @@
 
           <!-- Right: Step Sequence -->
           <div class="lg:col-span-8 rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
-            <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
               <div class="flex flex-col">
-                <h2 id="active-job-title" class="font-headline text-title-lg text-light-on-surface">Chuỗi thao tác: Tồn kho ZWMS</h2>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <h2 id="active-job-title" class="font-headline text-title-lg text-light-on-surface">Chuỗi thao tác: Tồn kho ZWMS</h2>
+                  <span id="active-job-mode-badge" class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">ZWMS riêng</span>
+                </div>
                 <span id="active-job-sub" class="font-body text-body-sm text-light-on-surface-variant">Vùng đệm 1 (TBS System) · Thời gian chờ tính theo giây</span>
               </div>
-              <button id="btn-clear-steps" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded bg-light-surface-container text-light-on-surface-variant hover:text-light-error font-label text-label-sm transition-colors">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete_sweep</span>
-                <span>Xóa hết bước</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <button id="btn-share-job-link" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface transition-colors" title="Sao chép link mang theo toàn bộ cấu hình Job (không kèm mật khẩu/secret)">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">link</span>
+                  <span id="share-job-link-label">Copy link Job</span>
+                </button>
+                <button id="btn-run-active-job" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">play_arrow</span>
+                  <span>Chạy Job này</span>
+                </button>
+                <button id="btn-clear-steps" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-light-surface-container text-light-on-surface-variant hover:text-light-error font-label text-label-sm transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete_sweep</span>
+                  <span>Xóa hết</span>
+                </button>
+              </div>
             </div>
 
-            <!-- 1. Đăng nhập & Đích GGS -->
+            <!-- 1. Đăng nhập SAP chuẩn / ZWMS riêng & Đích Google Sheets -->
             <div class="p-gutter-md rounded bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-gutter-sm">
               <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
-                <span class="font-title text-title-md text-light-primary font-semibold">1. Đăng nhập SAP / ZWMS &amp; Đích Google Sheets</span>
-                <div class="flex items-center gap-gutter-sm">
+                <div class="flex flex-wrap items-center gap-gutter-sm">
+                  <span class="font-title text-title-md text-light-primary font-semibold">1. Chế độ đăng nhập (riêng biệt) &amp; Đích GGS</span>
+                  <div class="inline-flex rounded border border-light-outline-variant bg-light-surface-container-lowest p-0.5" role="group" aria-label="Chọn chế độ đăng nhập">
+                    <button type="button" id="btn-mode-sap" data-login-mode="sap" class="login-mode-btn px-gutter-md py-1 rounded font-label text-label-sm transition-colors">SAP chuẩn</button>
+                    <button type="button" id="btn-mode-zwms" data-login-mode="zwms" class="login-mode-btn px-gutter-md py-1 rounded font-label text-label-sm transition-colors">ZWMS riêng</button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
                   <span id="job-io-applied-badge" class="hidden px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Đã cập nhật Bước 01 &amp; Up GGS</span>
+                  <button id="btn-auto-setup-job" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1 rounded border border-light-primary text-light-primary bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm transition-colors" title="Tự điền bộ bước mẫu theo chế độ SAP chuẩn hoặc ZWMS đang chọn">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_fix_high</span>
+                    <span>Setup auto mẫu</span>
+                  </button>
                   <button id="btn-apply-job-io" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-light-primary-container transition-colors">
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
-                    <span>Áp dụng vào bước Đăng nhập &amp; Up GGS</span>
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check_circle</span>
+                    <span>Áp dụng vào Bước 01 &amp; Up GGS</span>
                   </button>
                 </div>
               </div>
               <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
-                <label class="md:col-span-3 flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Hệ thống SAP</span>
-                  <select id="job-login-system" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm px-gutter-sm py-1.5 text-light-on-surface">
-                    <option value="ZWMS (TBS System)">ZWMS (TBS System)</option>
-                    <option value="SAP chuẩn">SAP chuẩn</option>
-                  </select>
-                </label>
                 <label class="md:col-span-2 flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">User đăng nhập</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant" id="job-user-label">User ZWMS</span>
                   <input id="job-login-user" type="text" value="zwmstk" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
                 </label>
                 <label class="md:col-span-2 flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu (phiên)</span>
                   <input id="job-login-pass" type="password" value="" placeholder="••••••" autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
                 </label>
                 <label class="md:col-span-3 flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Link / ID Google Sheets</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Connection / Hệ thống (tùy chọn)</span>
+                  <input id="job-login-conn" type="text" value="TBS System" placeholder="vd: TBS System, PRD (để trống = bỏ qua)" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-1 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Client</span>
+                  <input id="job-login-client" type="text" value="" placeholder="800" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-xs py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-4 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant" id="job-path-label">Đường dẫn .exe / URL riêng</span>
+                  <input id="job-login-path" type="text" value="C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe" placeholder="C:\...\saplogon.exe hoặc https://..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-6 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Link / ID Google Sheets đích</span>
                   <input id="job-ggs-link" type="text" value="1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570" placeholder="Dán link GGS hoặc ID..." class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
                 </label>
-                <label class="md:col-span-2 flex flex-col gap-1">
+                <label class="md:col-span-3 flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Tên tab Sheet</span>
+                  <input id="job-ggs-tab" type="text" value="" placeholder="vd: tonkho, MB52" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                </label>
+                <label class="md:col-span-3 flex flex-col gap-1">
                   <span class="font-label text-label-sm text-light-on-surface-variant">Chế độ ghi GGS</span>
                   <select id="job-ggs-mode" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-label text-label-sm px-gutter-xs py-1.5 text-light-on-surface">
                     <option value="clear_keep_header">Xóa cũ, giữ tiêu đề</option>
                     <option value="append_last_row">Ghi nối tiếp dòng cuối</option>
+                    <option value="replace_all">Thay thế toàn bộ</option>
                   </select>
                 </label>
               </div>
+              <span id="job-login-profile-note" class="font-body text-[12px] text-light-on-surface-variant">Mỗi chế độ <strong>SAP chuẩn</strong> và <strong>ZWMS riêng</strong> lưu độc lập User, Connection, Client, Path và đích Google Sheets. Mật khẩu chỉ giữ trên phiên trình duyệt hiện tại (không lưu vào localStorage/link/Git).</span>
             </div>
 
             <!-- 2. Step Builder & Palette -->
@@ -1042,13 +1080,14 @@
                 <span class="font-title text-title-md text-light-on-surface">Local Agent — Bấm RUN trên web là chạy thật trên Windows</span>
                 <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">127.0.0.1:8765</span>
               </div>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Dùng trên nhiều máy tính: tải <strong class="text-light-on-surface">Install_AutoStart.bat</strong> chạy 1 lần mỗi máy để Agent tự bật ngầm cùng Windows (không cần Python, không cần quyền Admin).</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Cài <strong class="text-light-on-surface">Install_AutoStart.bat</strong> đúng <strong class="text-light-on-surface">1 lần duy nhất</strong> trên mỗi máy Windows (không cần Python/Admin) → tự chạy ngầm cùng Windows và đăng ký giao thức <code class="font-mono text-mono-sm text-light-primary">duongkaka://start</code> để mở link web là chạy luôn.</span>
             </div>
             <div class="flex flex-wrap items-center gap-gutter-xs">
+              <button id="btn-wake-agent-code" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">Bật ngầm Agent</button>
               <button id="btn-dl-install" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm">Tải Install_AutoStart.bat</button>
               <button id="btn-dl-bat" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm">Tải Start_Agent.bat</button>
               <button id="btn-dl-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Tải agent.py</button>
-              <button id="btn-copy-agent" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
+              <button id="btn-copy-agent" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
                 <span id="copy-agent-label">Sao chép agent.py</span>
               </button>
@@ -1189,14 +1228,44 @@
         URL.revokeObjectURL(url);
       }
 
+      const DEFAULT_SAP_PATH = 'C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe';
+      const DEFAULT_GGS_ID = '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570';
+      const sessionPasswords = { sap: '', zwms: '' };
+
+      function createDefaultLoginProfiles(base) {
+        const b = base || {};
+        return {
+          sap: {
+            label: 'SAP chuẩn',
+            user: 'sap',
+            connection: '',
+            client: '',
+            exePath: b.sapPath || DEFAULT_SAP_PATH,
+            ggsLink: b.ggsLink || `https://docs.google.com/spreadsheets/d/${DEFAULT_GGS_ID}/edit`,
+            ggsSheetName: '',
+            ggsMode: b.ggsMode || 'clear_keep_header'
+          },
+          zwms: {
+            label: 'ZWMS (TBS System)',
+            user: b.user || 'zwmstk',
+            connection: 'TBS System',
+            client: '',
+            exePath: b.sapPath || DEFAULT_SAP_PATH,
+            ggsLink: b.ggsLink || `https://docs.google.com/spreadsheets/d/${DEFAULT_GGS_ID}/edit`,
+            ggsSheetName: b.ggsSheetName || 'tonkho',
+            ggsMode: b.ggsMode || 'clear_keep_header'
+          }
+        };
+      }
+
       function createDefaultState() {
         return {
           dark: false,
           user: 'zwmstk',
           agentUrl: DEFAULT_AGENT_URL,
           savedAgents: [{ name: 'Máy này (Local)', url: DEFAULT_AGENT_URL }],
-          sapPath: 'C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe',
-          ggsLink: 'https://docs.google.com/spreadsheets/d/1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570/edit',
+          sapPath: DEFAULT_SAP_PATH,
+          ggsLink: `https://docs.google.com/spreadsheets/d/${DEFAULT_GGS_ID}/edit`,
           ggsMode: 'clear_keep_header',
           ggsSheetName: '',
           ggsWebAppUrl: '',
@@ -1206,18 +1275,20 @@
           wfEnabled: { '1': true, '2': true, '3': true },
           safety: { lockInput: true, maximizeSap: true, deleteOldExport: true },
           list1: ['Ch*', 'Da*', 'PL*', 'TM*'],
+          loginProfiles: createDefaultLoginProfiles(),
           syncTasks: [
-            { id: 'sync_tonkho', name: 'tonkho', sheetTab: 'tonkho', path: 'D:\\SAP\\TEST.xlsx', sheetId: '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570', mode: 'clear_keep_header', enabled: true },
+            { id: 'sync_tonkho', name: 'tonkho', sheetTab: 'tonkho', path: 'D:\\SAP\\TEST.xlsx', sheetId: DEFAULT_GGS_ID, mode: 'clear_keep_header', enabled: true },
             { id: 'sync_mb52', name: 'MB52', sheetTab: 'MB52', path: 'D:\\SAP\\VIP.xlsx', sheetId: '1qWLCtK1ZdZlN6dgLM5WyLKfqRD3nRgp1jS-AEmDN7eI', mode: 'append_last_row', enabled: true }
           ],
           jobs: {
             zwms: {
               title: 'Chuỗi thao tác: Tồn kho ZWMS',
               label: 'Tồn kho ZWMS',
-              sub: 'Vùng đệm 1 (TBS System) · Thời gian chờ tính theo giây',
+              mode: 'zwms',
+              sub: 'ZWMS (TBS System) · Thời gian chờ tính theo giây',
               custom: false,
               steps: [
-                { type: 'Đăng nhập', detail: 'Mở saplogon.exe & đăng nhập User SAP', qty: 1, delay: '2 giây' },
+                { type: 'Đăng nhập', mode: 'zwms', user: 'zwmstk', connection: 'TBS System', detail: 'Mở saplogon.exe & đăng nhập ZWMS (TBS System) · User: zwmstk', qty: 1, delay: '2 giây' },
                 { type: 'Nhập mã', detail: 'C02', qty: 1, delay: '1 giây' },
                 { type: 'Dán List', detail: 'Dán List 1 (Ch*, Da*, PL*, TM*)', qty: 1, delay: '1 giây' },
                 { type: 'Chọn phím', detail: 'F8 (Thực thi truy vấn)', qty: 1, delay: '2 giây' },
@@ -1229,10 +1300,11 @@
             mb52: {
               title: 'Chuỗi thao tác: MB52',
               label: 'MB52',
+              mode: 'sap',
               sub: 'SAP chuẩn · Thời gian chờ tính theo giây',
               custom: false,
               steps: [
-                { type: 'Đăng nhập', detail: 'Đăng nhập SAP & mở T-Code MB52', qty: 1, delay: '2 giây' },
+                { type: 'Đăng nhập', mode: 'sap', user: 'sap', detail: 'Mở saplogon.exe & đăng nhập SAP chuẩn · User: sap', qty: 1, delay: '2 giây' },
                 { type: 'Nhập mã', detail: 'MB52', qty: 1, delay: '1 giây' },
                 { type: 'Chọn phím', detail: 'F8 (Thực thi MB52)', qty: 1, delay: '2 giây' },
                 { type: 'Chờ màn hình', detail: 'wait_change (chờ kết quả MB52)', qty: 1, delay: '15 giây' },
@@ -1243,10 +1315,11 @@
             zmb52_dk: {
               title: 'ZMB52 (Đăng nhập → Up Google Sheets)',
               label: 'ZMB52 → Google Sheets',
-              sub: 'Quy trình trọn gói: Đăng nhập SAP → ZMB52 → Chọn phím & Layout → Xuất Excel → Up Google Sheets',
+              mode: 'sap',
+              sub: 'SAP chuẩn: Đăng nhập → ZMB52 → Layout → Xuất Excel → Up Google Sheets',
               custom: false,
               steps: [
-                { type: 'Đăng nhập', detail: 'Mở saplogon.exe & đăng nhập User (sap)', qty: 1, delay: '3 giây' },
+                { type: 'Đăng nhập', mode: 'sap', user: 'sap', detail: 'Mở saplogon.exe & đăng nhập SAP chuẩn · User: sap', qty: 1, delay: '3 giây' },
                 { type: 'Nhập mã', detail: 'ZMB52', qty: 1, delay: '0.5 giây' },
                 { type: 'Chọn phím', detail: 'Enter', qty: 1, delay: '1.5 giây' },
                 { type: 'Chọn phím', detail: 'Tab (di chuyển đến ô Layout)', qty: 2, delay: '0.5 giây' },
@@ -1260,6 +1333,26 @@
             }
           }
         };
+      }
+
+      function inferJobMode(job, key) {
+        if (job && (job.mode === 'sap' || job.mode === 'zwms')) return job.mode;
+        const txt = `${key || ''} ${(job && job.label) || ''} ${(job && job.title) || ''} ${(job && job.sub) || ''}`.toLowerCase();
+        return txt.includes('zwms') || txt.includes('tbs') ? 'zwms' : 'sap';
+      }
+
+      function ensureLoginProfiles() {
+        const defs = createDefaultLoginProfiles(state);
+        state.loginProfiles = {
+          sap: { ...defs.sap, ...((state.loginProfiles && state.loginProfiles.sap) || {}) },
+          zwms: { ...defs.zwms, ...((state.loginProfiles && state.loginProfiles.zwms) || {}) }
+        };
+        // Xóa mật khẩu nếu bị lẫn trong cấu hình cũ
+        delete state.loginProfiles.sap.pass;
+        delete state.loginProfiles.zwms.pass;
+        Object.keys(state.jobs || {}).forEach((k) => {
+          if (!state.jobs[k].mode) state.jobs[k].mode = inferJobMode(state.jobs[k], k);
+        });
       }
 
       let state = createDefaultState();
@@ -1278,6 +1371,7 @@
           };
         }
       } catch (_) {}
+      ensureLoginProfiles();
 
       if (!state.jobs[state.currentJobKey]) {
         state.currentJobKey = Object.keys(state.jobs)[0] || 'zwms';
@@ -1408,12 +1502,13 @@
         currentIdx++;
       }
 
-      function getActiveSessionPass() {
-        const qPass = document.getElementById('quick-pass').value;
-        const jPass = document.getElementById('job-login-pass').value;
-        const sPass = document.getElementById('acc-pass-sap').value;
-        const zPass = document.getElementById('acc-pass-zwms').value;
-        return qPass || jPass || zPass || sPass || '';
+      function getActiveSessionPass(modeOverride) {
+        const mode = modeOverride || inferJobMode(state.jobs[state.currentJobKey], state.currentJobKey);
+        const sPass = document.getElementById('acc-pass-sap') ? document.getElementById('acc-pass-sap').value : '';
+        const zPass = document.getElementById('acc-pass-zwms') ? document.getElementById('acc-pass-zwms').value : '';
+        const qPass = document.getElementById('quick-pass') ? document.getElementById('quick-pass').value : '';
+        if (mode === 'zwms') return sessionPasswords.zwms || zPass || qPass || '';
+        return sessionPasswords.sap || sPass || qPass || '';
       }
 
       function getJobExcelPath(jobKey) {
@@ -1430,15 +1525,41 @@
         return 'D:\\SAP\\TEST.xlsx';
       }
 
-      function buildRunPayload(steps, excelPathOverride) {
+      function buildRunPayload(steps, excelPathOverride, modeOverride) {
+        ensureLoginProfiles();
+        const mode = (modeOverride === 'sap' || modeOverride === 'zwms')
+          ? modeOverride
+          : inferJobMode(state.jobs[state.currentJobKey], state.currentJobKey);
+        const prof = state.loginProfiles[mode] || state.loginProfiles.sap;
         const secEl = document.getElementById('quick-ggs-secret');
+        const sapProf = state.loginProfiles.sap;
+        const zwmsProf = state.loginProfiles.zwms;
         return {
-          user: state.user,
-          pass: getActiveSessionPass(),
-          sapPath: state.sapPath,
-          ggsSheetId: extractSheetId(state.ggsLink),
-          ggsSheetName: state.ggsSheetName || '',
-          ggsMode: state.ggsMode,
+          mode,
+          user: prof.user || state.user,
+          pass: getActiveSessionPass(mode),
+          sapPath: prof.exePath || state.sapPath,
+          connection: prof.connection || '',
+          client: prof.client || '',
+          credentialsByMode: {
+            sap: {
+              user: sapProf.user || state.user,
+              pass: getActiveSessionPass('sap'),
+              sapPath: sapProf.exePath || state.sapPath,
+              connection: sapProf.connection || '',
+              client: sapProf.client || ''
+            },
+            zwms: {
+              user: zwmsProf.user || state.user,
+              pass: getActiveSessionPass('zwms'),
+              sapPath: zwmsProf.exePath || state.sapPath,
+              connection: zwmsProf.connection || '',
+              client: zwmsProf.client || ''
+            }
+          },
+          ggsSheetId: extractSheetId(prof.ggsLink || state.ggsLink),
+          ggsSheetName: prof.ggsSheetName || state.ggsSheetName || '',
+          ggsMode: prof.ggsMode || state.ggsMode,
           ggsWebAppUrl: state.ggsWebAppUrl,
           ggsSecret: secEl ? secEl.value : '',
           excelPath: excelPathOverride || getJobExcelPath(state.currentJobKey),
@@ -1490,7 +1611,8 @@
         stepPct.textContent = '5%';
 
         const payload = buildRunPayload(stepsPayload, excelPathOverride);
-        appendLog('Đang kết nối Windows Local Agent (127.0.0.1:8765)...');
+        const agentUrl = getAgentUrl();
+        appendLog(`Đang kết nối Windows Local Agent (${agentUrl})...`);
         try {
           const ctrl = new AbortController();
           const t = setTimeout(() => ctrl.abort(), 1400);
@@ -1505,14 +1627,14 @@
           if (res.ok) {
             globalBadge.textContent = 'Agent đang chạy';
             stepLabel.textContent = `Đang chạy thật ${stepsPayload.length} bước trên Windows...`;
-            appendLog(`[Local Agent] Đã nhận ${stepsPayload.length} bước & đang thực thi trực tiếp trên SAP GUI!`, 'ok');
+            appendLog(`[Local Agent] Đã nhận ${stepsPayload.length} bước (${payload.mode === 'zwms' ? 'ZWMS riêng' : 'SAP chuẩn'}) & đang thực thi trực tiếp!`, 'ok');
             startAgentPolling(stepsPayload.length);
             return;
           }
           appendLog(`Agent báo lỗi: ${data.error || res.status}`, 'error');
           return;
         } catch (_) {
-          appendLog('Chưa bật Windows Agent (Start_Agent.bat / agent.py tại 127.0.0.1:8765) → chuyển sang chạy mô phỏng kiểm tra luồng. Bấm "Tải Start_Agent.bat" rồi mở file để chạy thật trên Windows!', 'warn');
+          appendLog(`Chưa kết nối được Agent tại ${agentUrl} → chạy mô phỏng kiểm tra. Cài Install_AutoStart.bat 1 lần rồi bấm "Bật ngầm Agent" để chạy thật qua link!`, 'warn');
         }
 
         const tickMs = Math.min(Math.max(Number(state.waitMs) || 2000, 350), 2200);
@@ -1638,15 +1760,22 @@
         jobSelectorList.innerHTML = keys.map((k) => {
           const j = state.jobs[k];
           const active = k === state.currentJobKey;
+          const m = inferJobMode(j, k);
+          const badgeCls = m === 'zwms'
+            ? 'bg-success-container text-on-success-container'
+            : 'bg-light-surface-container text-light-primary';
           const cls = active
             ? 'border-light-primary bg-light-surface-container-low'
             : 'border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container-low';
           return `
             <div class="flex items-center gap-gutter-xs">
               <button type="button" data-select-job="${escapeHtml(k)}" class="job-select-btn flex-1 flex items-center justify-between p-gutter-md rounded border ${cls} text-left">
-                <div class="flex flex-col min-w-0">
+                <div class="flex flex-col min-w-0 gap-0.5">
                   <span class="font-title text-title-md text-light-on-surface truncate">${escapeHtml(j.label || j.title)}</span>
-                  <span class="font-mono text-mono-sm text-light-on-surface-variant">${j.steps.length} bước</span>
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.2 rounded-full text-[11px] font-label ${badgeCls}">${m === 'zwms' ? 'ZWMS' : 'SAP chuẩn'}</span>
+                    <span class="font-mono text-mono-sm text-light-on-surface-variant">${j.steps.length} bước</span>
+                  </div>
                 </div>
                 <span class="material-symbols-outlined ${active ? 'text-light-primary' : 'text-light-on-surface-variant'}" aria-hidden="true">chevron_right</span>
               </button>
@@ -1659,10 +1788,20 @@
       function renderActiveJobSteps() {
         const job = state.jobs[state.currentJobKey];
         if (!job) return;
+        const m = inferJobMode(job, state.currentJobKey);
+        job.mode = m;
         jobTitleEl.textContent = job.title;
         jobSubEl.textContent = job.sub;
+        const modeBadge = document.getElementById('active-job-mode-badge');
+        if (modeBadge) {
+          modeBadge.textContent = m === 'zwms' ? 'ZWMS riêng' : 'SAP chuẩn';
+          modeBadge.className = m === 'zwms'
+            ? 'px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm'
+            : 'px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm';
+        }
+        if (typeof syncJobLoginCardUI === 'function') syncJobLoginCardUI(m);
         if (!job.steps.length) {
-          stepsListEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy chọn nhanh ở trên để thêm bước.</div>`;
+          stepsListEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy bấm <strong>Setup auto mẫu</strong> hoặc chọn nhanh ở trên để thêm bước.</div>`;
           return;
         }
         stepsListEl.innerHTML = job.steps.map((s, i) => `
@@ -1837,7 +1976,8 @@
         const name = inp.value.trim();
         if (!name) return;
         const key = 'custom_' + Date.now();
-        state.jobs[key] = { title: `Chuỗi thao tác: ${name}`, label: name, sub: 'Quy trình tự tạo · Tự động lưu', custom: true, steps: [] };
+        const inferredMode = /zwms|tbs/i.test(name) ? 'zwms' : (activeJobMode === 'zwms' ? 'zwms' : 'sap');
+        state.jobs[key] = { title: `Chuỗi thao tác: ${name}`, label: name, mode: inferredMode, sub: `${modeLabelText(inferredMode)} · Quy trình tự tạo`, custom: true, steps: [] };
         state.currentJobKey = key;
         inp.value = '';
         refreshJobsUI();
@@ -2362,7 +2502,7 @@ EndFunc`;
         return script;
       }
 
-      const AGENT_PY_SOURCE = "\"\"\"\nduongkaka auto — Windows Local Agent (agent.py)\nHỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).\nCài 1 lần: pip install -r requirements.txt\nChạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)\n\"\"\"\n\nimport argparse\nimport getpass\nimport json\nimport os\nimport re\nimport socket\nimport subprocess\nimport threading\nimport time\nimport urllib.request\nimport webbrowser\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nimport pyautogui\nimport pyperclip\n\ntry:\n    import openpyxl\nexcept ImportError:\n    openpyxl = None\n\npyautogui.FAILSAFE = True\npyautogui.PAUSE = 0.05\n\nHOST = os.environ.get(\"AGENT_HOST\", \"127.0.0.1\")\nPORT = int(os.environ.get(\"AGENT_PORT\", \"8765\"))\nAGENT_TOKEN = os.environ.get(\"AGENT_TOKEN\", \"\")\nAGENT_VERSION = \"2.1.0\"\nHOSTNAME = socket.gethostname()\nUSERNAME = getpass.getuser()\n\nSTATE_LOCK = threading.Lock()\nSTOP_EVENT = threading.Event()\nWORKER_STATE = {\n    \"running\": False,\n    \"current_step\": 0,\n    \"total_steps\": 0,\n    \"last_message\": \"Sẵn sàng\",\n    \"last_error\": \"\",\n    \"logs\": [],\n}\n\nAPP_ALIASES = {\n    \"sap\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"saplogon\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"sap gui\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"notepad\": \"notepad.exe\",\n    \"ghi chu\": \"notepad.exe\",\n    \"calc\": \"calc.exe\",\n    \"calculator\": \"calc.exe\",\n    \"may tinh\": \"calc.exe\",\n    \"mspaint\": \"mspaint.exe\",\n    \"paint\": \"mspaint.exe\",\n    \"explorer\": \"explorer.exe\",\n    \"cmd\": \"cmd.exe\",\n    \"powershell\": \"powershell.exe\",\n    \"chrome\": r\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\",\n    \"edge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"msedge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"excel\": \"excel.exe\",\n    \"file excel\": \"excel.exe\",\n    \"bảng tính\": \"excel.exe\",\n    \"bang tinh\": \"excel.exe\",\n    \"word\": \"winword.exe\",\n    \"snipping\": \"snippingtool.exe\",\n    \"taskmgr\": \"taskmgr.exe\",\n}\n\nKEY_ALIASES = {\n    \"mui ten xuong\": \"down\",\n    \"mũi tên xuống\": \"down\",\n    \"mui ten ↓\": \"down\",\n    \"mũi tên ↓\": \"down\",\n    \"down\": \"down\",\n    \"mui ten len\": \"up\",\n    \"mũi tên lên\": \"up\",\n    \"mui ten ↑\": \"up\",\n    \"mũi tên ↑\": \"up\",\n    \"up\": \"up\",\n    \"mui ten phai\": \"right\",\n    \"mũi tên phải\": \"right\",\n    \"mui ten →\": \"right\",\n    \"mũi tên →\": \"right\",\n    \"right\": \"right\",\n    \"mui ten trai\": \"left\",\n    \"mũi tên trái\": \"left\",\n    \"mui ten ←\": \"left\",\n    \"mũi tên ←\": \"left\",\n    \"left\": \"left\",\n    \"win\": \"win\",\n    \"windows\": \"win\",\n    \"space\": \"space\",\n    \"dau cach\": \"space\",\n    \"del\": \"delete\",\n    \"delete\": \"delete\",\n    \"backspace\": \"backspace\",\n    \"pgdn\": \"pagedown\",\n    \"pagedown\": \"pagedown\",\n    \"pgup\": \"pageup\",\n    \"pageup\": \"pageup\",\n    \"esc\": \"esc\",\n    \"escape\": \"esc\",\n    \"enter\": \"enter\",\n    \"return\": \"enter\",\n    \"tab\": \"tab\",\n    \"home\": \"home\",\n    \"end\": \"end\",\n}\n\n\ndef push_log(msg, level=\"info\"):\n    ts = time.strftime(\"%H:%M:%S\")\n    entry = f\"[{ts}] {msg}\"\n    print(entry, flush=True)\n    with STATE_LOCK:\n        WORKER_STATE[\"last_message\"] = msg\n        if level == \"error\":\n            WORKER_STATE[\"last_error\"] = msg\n        WORKER_STATE[\"logs\"].append({\"ts\": ts, \"level\": level, \"msg\": msg})\n        if len(WORKER_STATE[\"logs\"]) > 200:\n            WORKER_STATE[\"logs\"] = WORKER_STATE[\"logs\"][-200:]\n\n\ndef parse_delay_sec(raw_delay, default_sec=0.8):\n    m = re.search(r\"([\\d.]+)\", str(raw_delay or \"\"))\n    if not m:\n        return default_sec\n    val = float(m.group(1))\n    if \"ms\" in str(raw_delay).lower():\n        return max(0.05, val / 1000.0)\n    return max(0.05, val)\n\n\ndef sleep_interruptible(seconds):\n    deadline = time.monotonic() + max(0.0, seconds)\n    while time.monotonic() < deadline:\n        if STOP_EVENT.is_set():\n            return False\n        time.sleep(min(0.1, deadline - time.monotonic()))\n    return not STOP_EVENT.is_set()\n\n\ndef resolve_user_path(raw_path):\n    p = str(raw_path or \"\").strip().strip('\"').strip(\"'\")\n    if not p:\n        return \"\"\n    if p.lower().startswith(\"desktop\\\\\") or p.lower().startswith(\"desktop/\"):\n        p = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", p[8:])\n    return os.path.expandvars(os.path.expanduser(p))\n\n\ndef extract_sheet_id(raw):\n    m = re.search(r\"/spreadsheets/d/([a-zA-Z0-9-_]+)\", str(raw or \"\"))\n    return m.group(1) if m else str(raw or \"\").strip()\n\n\ndef read_excel_rows(xlsx_path, skip_header=True):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    if not os.path.exists(xlsx_path):\n        raise FileNotFoundError(f\"Không thấy file Excel: {xlsx_path}\")\n    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)\n    try:\n        ws = wb.active\n        rows = []\n        for idx, row in enumerate(ws.iter_rows(values_only=True)):\n            if skip_header and idx == 0:\n                continue\n            if row and any(cell is not None and str(cell).strip() != \"\" for cell in row):\n                rows.append([\"\" if c is None else c for c in row])\n        return rows\n    finally:\n        wb.close()\n\n\ndef upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name=\"\", secret=\"\"):\n    if not webapp_url:\n        push_log(\"Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.\", \"warn\")\n        return\n    rows = read_excel_rows(xlsx_path, skip_header=(mode != \"replace_all\"))\n    body = json.dumps({\n        \"sheetId\": extract_sheet_id(sheet_id),\n        \"sheetName\": str(sheet_name or \"\").strip(),\n        \"mode\": mode or \"clear_keep_header\",\n        \"secret\": secret or \"\",\n        \"rows\": rows,\n    }, default=str).encode(\"utf-8\")\n    req = urllib.request.Request(\n        webapp_url,\n        data=body,\n        headers={\"Content-Type\": \"text/plain; charset=utf-8\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=30) as resp:\n        res_text = resp.read().decode(\"utf-8\", errors=\"replace\")\n    res_json = json.loads(res_text)\n    if not res_json.get(\"ok\"):\n        raise RuntimeError(f\"Apps Script trả lỗi: {res_json.get('error', res_text)}\")\n    push_log(f\"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})\", \"ok\")\n    return res_json\n\n\ndef normalize_key_token(tok):\n    t = tok.strip().lower()\n    t = re.sub(r\"\\s*\\(.*?\\)\\s*\", \"\", t).strip()\n    if t in KEY_ALIASES:\n        return KEY_ALIASES[t]\n    return t\n\n\ndef press_combo_or_key(detail, qty):\n    raw = re.sub(r\"\\([^)]*\\)\", \"\", str(detail or \"\")).strip()\n    raw_lower = raw.lower()\n    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...\n    if \"+\" in raw_lower:\n        parts = [normalize_key_token(p) for p in raw_lower.split(\"+\") if p.strip()]\n        if parts:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.hotkey(*parts)\n            return\n\n    for k, v in KEY_ALIASES.items():\n        if k in raw_lower:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.press(v)\n            return\n\n    m_fn = re.search(r\"\\b(f1[0-2]|f[1-9])\\b\", raw_lower)\n    key_name = m_fn.group(1) if m_fn else raw_lower\n    if key_name:\n        for _ in range(qty):\n            if STOP_EVENT.is_set():\n                return\n            pyautogui.press(key_name)\n\n\ndef open_app_target(target_raw):\n    t = str(target_raw or \"\").strip()\n    low = t.lower()\n    resolved = APP_ALIASES.get(low, \"\")\n    if not resolved:\n        for alias, exe_path in APP_ALIASES.items():\n            if alias in low:\n                resolved = exe_path\n                break\n    target = resolve_user_path(resolved or t)\n    if resolved and resolved.endswith(\".exe\") and os.path.isabs(resolved) and not os.path.exists(resolved):\n        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)\n        os.startfile(os.path.basename(resolved))\n        return\n    try:\n        if os.path.exists(target):\n            os.startfile(target)\n        else:\n            subprocess.Popen([target])\n    except OSError:\n        os.startfile(target)\n\n\ndef clean_sheet_name(name):\n    return re.sub(r'[\\\\/?*\\[\\]:]', '_', str(name or '')).strip()[:31]\n\n\ndef find_excel_sheet(wb, sheet_ref):\n    ref = str(sheet_ref or \"\").strip()\n    if not ref:\n        return wb.active\n    if ref.isdigit():\n        idx = int(ref) - 1\n        if 0 <= idx < len(wb.sheetnames):\n            return wb[wb.sheetnames[idx]]\n        raise IndexError(f\"Không có sheet thứ {ref} (file có {len(wb.sheetnames)} sheet).\")\n    for name in wb.sheetnames:\n        if name.lower() == ref.lower():\n            return wb[name]\n    raise KeyError(f\"Không tìm thấy sheet '{ref}'.\")\n\n\ndef ensure_excel_wb(ctx, file_path, default_path):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    explicit = resolve_user_path(file_path) if str(file_path or \"\").strip() else \"\"\n    if not explicit and ctx.get(\"wb\") is not None:\n        return ctx[\"wb\"]\n    target = explicit or resolve_user_path(ctx.get(\"path\") or \"\")\n    if not target:\n        cand = resolve_user_path(default_path) if default_path else \"\"\n        drive_root = os.path.splitdrive(cand)[0]\n        if cand and (os.path.exists(cand) or (drive_root and os.path.exists(drive_root + os.sep)) or not drive_root):\n            target = cand\n        else:\n            target = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", f\"duongkaka_excel_{time.strftime('%Y%m%d_%H%M%S')}.xlsx\")\n    if ctx.get(\"wb\") is not None and ctx.get(\"path\", \"\").lower() == target.lower():\n        return ctx[\"wb\"]\n    if ctx.get(\"wb\") is not None and ctx.get(\"dirty\"):\n        ctx[\"wb\"].save(ctx[\"path\"])\n        ctx[\"wb\"].close()\n    if os.path.exists(target):\n        wb = openpyxl.load_workbook(target)\n    else:\n        os.makedirs(os.path.dirname(target) or \".\", exist_ok=True)\n        wb = openpyxl.Workbook()\n        wb.save(target)\n        push_log(f\"Đã tạo file Excel mới: {target}\", \"ok\")\n    ctx[\"wb\"] = wb\n    ctx[\"path\"] = target\n    ctx[\"dirty\"] = False\n    return wb\n\n\ndef run_excel_action(step, ctx, default_path):\n    action = str(step.get(\"action\") or step.get(\"value\") or \"\").strip().lower()\n    file_arg = str(step.get(\"file\") or \"\")\n    sheet_arg = str(step.get(\"sheet\") or \"\")\n    new_name = clean_sheet_name(step.get(\"newName\") or \"\")\n    cell_arg = str(step.get(\"cell\") or \"\").strip()\n    text_arg = \"\" if step.get(\"text\") is None else str(step.get(\"text\"))\n    keep_header = True if step.get(\"keepHeader\") is None else bool(step.get(\"keepHeader\"))\n\n    if action == \"open_file\":\n        ensure_excel_wb(ctx, file_arg, default_path)\n        ctx[\"open_after\"] = True\n        push_log(f\"Đã nạp Excel: {ctx['path']} (sheet: {ctx['wb'].active.title})\", \"ok\")\n        return\n\n    wb = ensure_excel_wb(ctx, file_arg, default_path)\n\n    if action == \"rename_sheet\":\n        if not new_name:\n            raise ValueError(\"Thiếu tên sheet mới (newName).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        old = ws.title\n        if old.lower() == new_name.lower():\n            push_log(f\"Sheet '{old}' đã mang tên này.\")\n            return\n        if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n            raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n        ws.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã đổi tên sheet '{old}' → '{new_name}'.\", \"ok\")\n    elif action == \"add_sheet\":\n        tname = new_name or clean_sheet_name(sheet_arg)\n        if tname and any(n.lower() == tname.lower() for n in wb.sheetnames):\n            wb.active = wb.sheetnames.index(next(n for n in wb.sheetnames if n.lower() == tname.lower()))\n            push_log(f\"Sheet '{tname}' đã tồn tại — đã chọn sheet này.\")\n            return\n        ws = wb.create_sheet(title=tname or None)\n        wb.active = wb.sheetnames.index(ws.title)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã tạo sheet mới '{ws.title}'.\", \"ok\")\n    elif action == \"delete_sheet\":\n        if len(wb.sheetnames) <= 1:\n            raise ValueError(\"Không thể xóa sheet cuối cùng trong file Excel.\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        dname = ws.title\n        del wb[dname]\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa sheet '{dname}'.\", \"ok\")\n    elif action == \"select_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        wb.active = wb.sheetnames.index(ws.title)\n        push_log(f\"Đã chuyển sang sheet '{ws.title}'.\", \"ok\")\n    elif action == \"copy_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        copied = wb.copy_worksheet(ws)\n        if new_name:\n            if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n                raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n            copied.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã nhân bản sheet '{ws.title}' → '{copied.title}'.\", \"ok\")\n    elif action == \"write_cell\":\n        if not cell_arg:\n            raise ValueError(\"Thiếu địa chỉ ô Excel (vd: A1).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        ws[cell_arg] = text_arg\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã ghi '{text_arg}' vào ô {cell_arg} (sheet '{ws.title}').\", \"ok\")\n    elif action == \"clear_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        start_r = 2 if keep_header else 1\n        for row in ws.iter_rows(min_row=start_r, max_row=ws.max_row, max_col=ws.max_column):\n            for c in row:\n                c.value = None\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa nội dung sheet '{ws.title}' ({'giữ tiêu đề' if keep_header else 'toàn bộ'}).\", \"ok\")\n    elif action == \"autofit\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        for col_cells in ws.columns:\n            max_len = max((len(str(c.value or \"\")) for c in col_cells), default=8)\n            col_letter = col_cells[0].column_letter\n            ws.column_dimensions[col_letter].width = min(max(max_len + 3, 10), 60)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã căn chỉnh độ rộng cột sheet '{ws.title}'.\", \"ok\")\n    elif action == \"save_file\":\n        wb.save(ctx[\"path\"])\n        ctx[\"dirty\"] = False\n        push_log(f\"Đã lưu file Excel: {ctx['path']}\", \"ok\")\n    elif action == \"close_excel\":\n        if ctx.get(\"dirty\"):\n            wb.save(ctx[\"path\"])\n            ctx[\"dirty\"] = False\n        wb.close()\n        ctx[\"wb\"] = None\n        ctx[\"open_after\"] = False\n        push_log(f\"Đã lưu và đóng file Excel: {ctx['path']}\", \"ok\")\n    else:\n        raise ValueError(f\"Không hỗ trợ thao tác Excel: '{action}'.\")\n\n\ndef run_steps(payload):\n    sap_path = payload.get(\"sapPath\") or r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\"\n    steps = payload.get(\"steps\") or []\n    user = str(payload.get(\"user\") or \"\").strip()\n    password = str(payload.get(\"pass\") or \"\")\n    list1 = str(payload.get(\"list1\") or \"\")\n    excel_path = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n    ggs_url = str(payload.get(\"ggsWebAppUrl\") or \"\").strip()\n    ggs_id = str(payload.get(\"ggsSheetId\") or \"\").strip()\n    ggs_sheet_name = str(payload.get(\"ggsSheetName\") or \"\").strip()\n    ggs_mode = str(payload.get(\"ggsMode\") or \"clear_keep_header\")\n    ggs_secret = str(payload.get(\"ggsSecret\") or \"\")\n    has_excel_actions = any(s.get(\"type\") == \"Thao tác Excel\" for s in steps)\n    excel_ctx = {\"wb\": None, \"path\": \"\", \"dirty\": False, \"open_after\": False}\n\n    with STATE_LOCK:\n        WORKER_STATE[\"running\"] = True\n        WORKER_STATE[\"current_step\"] = 0\n        WORKER_STATE[\"total_steps\"] = len(steps)\n        WORKER_STATE[\"last_error\"] = \"\"\n\n    push_log(f\"Bắt đầu thực thi {len(steps)} bước trên Windows...\", \"ok\")\n    try:\n        for idx, step in enumerate(steps, start=1):\n            if STOP_EVENT.is_set():\n                push_log(\"Đã dừng theo lệnh người dùng.\", \"warn\")\n                break\n            with STATE_LOCK:\n                WORKER_STATE[\"current_step\"] = idx\n\n            stype = step.get(\"type\", \"\")\n            detail = str(step.get(\"detail\", \"\"))\n            value = str(step.get(\"value\", \"\"))\n            qty = max(1, int(step.get(\"qty\") or 1))\n            sec = parse_delay_sec(step.get(\"delay\"), 0.8)\n            push_log(f\"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})\")\n\n            if stype == \"Đăng nhập\":\n                if os.path.exists(sap_path):\n                    try:\n                        subprocess.Popen([sap_path])\n                    except OSError:\n                        os.startfile(sap_path)\n                else:\n                    push_log(f\"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.\", \"warn\")\n                if not sleep_interruptible(sec):\n                    break\n                if user:\n                    pyperclip.copy(user)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"tab\")\n                if password:\n                    pyperclip.copy(password)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"enter\")\n            elif stype == \"Thao tác Excel\":\n                run_excel_action(step, excel_ctx, excel_path)\n            elif stype in (\"Chọn phím\", \"Phím\", \"Phím tắt\", \"hotkey\"):\n                press_combo_or_key(value or detail, qty)\n            elif stype in (\"Mở ứng dụng\", \"open_app\"):\n                app_target = (value or detail).strip()\n                if has_excel_actions and app_target.lower() in (\"excel\", \"file excel\", \"excel.exe\", \"bảng tính\", \"bang tinh\"):\n                    ensure_excel_wb(excel_ctx, \"\", excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {excel_ctx['path']}\", \"ok\")\n                else:\n                    open_app_target(app_target)\n            elif stype in (\"Mở trang web\", \"open_url\"):\n                url = (value or detail).strip()\n                if not re.match(r\"^https?://\", url, re.I):\n                    url = \"https://\" + url\n                webbrowser.open(url)\n            elif stype in (\"Mở file / thư mục\", \"open_path\"):\n                target = resolve_user_path(value or detail)\n                is_excel = bool(re.search(r\"\\.(xlsx|xls|xlsm)$\", target, re.I))\n                if is_excel and has_excel_actions:\n                    ensure_excel_wb(excel_ctx, target, excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {target}\", \"ok\")\n                else:\n                    if not os.path.exists(target):\n                        raise FileNotFoundError(f\"Không tìm thấy đường dẫn: {target}\")\n                    os.startfile(target)\n            elif stype in (\"Gõ văn bản\", \"type_text\"):\n                txt = value if value != \"\" else detail\n                for _ in range(qty):\n                    if STOP_EVENT.is_set():\n                        break\n                    pyperclip.copy(txt)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Sao chép Clipboard\", \"copy_text\"):\n                pyperclip.copy(value if value != \"\" else detail)\n            elif stype in (\"Chụp màn hình\", \"screenshot\"):\n                out_img = resolve_user_path(value or detail)\n                if not out_img or not re.search(r\"\\.(png|jpg|jpeg)$\", out_img, re.I):\n                    fname = f\"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png\"\n                    out_img = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", fname)\n                os.makedirs(os.path.dirname(out_img), exist_ok=True)\n                pyautogui.screenshot(out_img)\n                push_log(f\"Đã lưu ảnh chụp màn hình: {out_img}\", \"ok\")\n            elif stype in (\"Chạy lệnh Windows\", \"run_cmd\"):\n                cmd_str = (value or detail).strip()\n                proc = subprocess.run([\"cmd.exe\", \"/c\", cmd_str], capture_output=True, text=True, timeout=30)\n                out_txt = (proc.stdout or proc.stderr or \"\").strip()\n                if out_txt:\n                    push_log(f\"CMD output: {out_txt[:300]}\", \"ok\" if proc.returncode == 0 else \"warn\")\n            elif stype == \"Dán List\":\n                pyperclip.copy(list1)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Rê / Click chuột\", \"Click / Tọa độ\", \"mouse\"):\n                target_txt = value or detail\n                if \"cuộn xuống\" in target_txt.lower() or \"scroll down\" in target_txt.lower():\n                    pyautogui.scroll(-400 * qty)\n                elif \"cuộn lên\" in target_txt.lower() or \"scroll up\" in target_txt.lower():\n                    pyautogui.scroll(400 * qty)\n                else:\n                    m = re.search(r\"(\\d+)\\s*,\\s*(\\d+)\", target_txt)\n                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)\n                    if \"rê chuột\" in target_txt.lower():\n                        pyautogui.moveTo(x, y, duration=0.2)\n                    elif \"phải\" in target_txt.lower():\n                        pyautogui.rightClick(x, y)\n                    elif \"đúp\" in target_txt.lower():\n                        pyautogui.doubleClick(x, y)\n                    else:\n                        pyautogui.click(x, y)\n            elif stype in (\"Chờ màn hình\", \"wait\"):\n                pass\n            elif stype == \"Xuất Excel\":\n                pyautogui.hotkey(\"ctrl\", \"shift\", \"f7\")\n                if not sleep_interruptible(1.0):\n                    break\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)\n                if payload.get(\"deleteOldBeforeExport\") and target_path and os.path.exists(target_path):\n                    try:\n                        os.remove(target_path)\n                    except OSError:\n                        pass\n                pyperclip.copy(target_path)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n                pyautogui.press(\"enter\")\n                excel_ctx[\"path\"] = target_path\n            elif stype == \"Up Google Sheets\":\n                if excel_ctx.get(\"wb\") is not None and excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    excel_ctx[\"dirty\"] = False\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get(\"path\") or excel_path))\n                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)\n            else:\n                text = (value or detail).split(\"→\")[0].strip()\n                pyperclip.copy(text)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n\n            if not sleep_interruptible(sec):\n                push_log(\"Đã dừng giữa bước chờ.\", \"warn\")\n                break\n        else:\n            push_log(\"Hoàn tất toàn bộ tác vụ trên Windows!\", \"ok\")\n    except Exception as exc:\n        push_log(f\"Lỗi thực thi: {exc}\", \"error\")\n    finally:\n        if excel_ctx.get(\"wb\") is not None:\n            try:\n                if excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    push_log(f\"Đã tự động lưu file Excel: {excel_ctx['path']}\", \"ok\")\n                excel_ctx[\"wb\"].close()\n            except Exception as exc:\n                push_log(f\"Cảnh báo lưu Excel: {exc}\", \"warn\")\n        if excel_ctx.get(\"open_after\") and excel_ctx.get(\"path\") and os.path.exists(excel_ctx[\"path\"]):\n            try:\n                os.startfile(excel_ctx[\"path\"])\n            except Exception:\n                pass\n        with STATE_LOCK:\n            WORKER_STATE[\"running\"] = False\n        STOP_EVENT.clear()\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def log_message(self, format, *args):\n        return\n\n    def _send_json(self, code, data):\n        body = json.dumps(data, ensure_ascii=False).encode(\"utf-8\")\n        self.send_response(code)\n        self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, X-Agent-Token, Access-Control-Request-Private-Network\")\n        self.send_header(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n        self.send_header(\"Content-Type\", \"application/json; charset=utf-8\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        if code != 204:\n            self.wfile.write(body)\n\n    def _is_authorized(self):\n        if not AGENT_TOKEN:\n            return True\n        return self.headers.get(\"X-Agent-Token\", \"\") == AGENT_TOKEN\n\n    def do_OPTIONS(self):\n        self._send_json(204, {})\n\n    def do_GET(self):\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        meta = {\n            \"ok\": True,\n            \"agent\": \"duongkaka-auto-py\",\n            \"version\": AGENT_VERSION,\n            \"hostname\": HOSTNAME,\n            \"username\": USERNAME,\n            \"port\": PORT,\n            \"authRequired\": bool(AGENT_TOKEN),\n        }\n        if path == \"/status\":\n            with STATE_LOCK:\n                snap = dict(WORKER_STATE)\n                snap[\"logs\"] = list(WORKER_STATE[\"logs\"][-40:])\n            self._send_json(200, {**meta, **snap})\n            return\n        self._send_json(200, meta)\n\n    def do_POST(self):\n        if not self._is_authorized():\n            self._send_json(401, {\"ok\": False, \"error\": \"Sai hoặc thiếu X-Agent-Token.\"})\n            return\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        try:\n            length = int(self.headers.get(\"Content-Length\", 0) or 0)\n            raw = self.rfile.read(length).decode(\"utf-8\") if length > 0 else \"{}\"\n            payload = json.loads(raw or \"{}\")\n        except (ValueError, json.JSONDecodeError) as exc:\n            self._send_json(400, {\"ok\": False, \"error\": f\"JSON không hợp lệ: {exc}\"})\n            return\n\n        if path == \"/stop\":\n            STOP_EVENT.set()\n            push_log(\"Nhận lệnh dừng khẩn cấp từ Web Console.\", \"warn\")\n            self._send_json(200, {\"ok\": True, \"stopping\": True})\n            return\n\n        if path == \"/upload-excel\":\n            try:\n                src_excel = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n                res = upload_excel_to_ggs(\n                    str(payload.get(\"webappUrl\") or payload.get(\"ggsWebAppUrl\") or \"\").strip(),\n                    str(payload.get(\"sheetId\") or payload.get(\"ggsSheetId\") or \"\").strip(),\n                    str(payload.get(\"mode\") or payload.get(\"ggsMode\") or \"clear_keep_header\"),\n                    src_excel,\n                    sheet_name=str(payload.get(\"sheetName\") or payload.get(\"ggsSheetName\") or \"\").strip(),\n                    secret=str(payload.get(\"secret\") or payload.get(\"ggsSecret\") or \"\"),\n                )\n                self._send_json(200, {\"ok\": True, **(res or {})})\n            except Exception as exc:\n                push_log(f\"Lỗi upload-excel: {exc}\", \"error\")\n                self._send_json(500, {\"ok\": False, \"error\": str(exc)})\n            return\n\n        with STATE_LOCK:\n            already_running = WORKER_STATE[\"running\"]\n        if already_running:\n            self._send_json(409, {\"ok\": False, \"error\": \"Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới.\"})\n            return\n\n        STOP_EVENT.clear()\n        steps = payload.get(\"steps\") or []\n        threading.Thread(target=run_steps, args=(payload,), daemon=True).start()\n        self._send_json(200, {\"ok\": True, \"stepsCount\": len(steps)})\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser(description=\"duongkaka auto Windows Local Agent\")\n    parser.add_argument(\"--host\", default=HOST, help=\"Bind host (127.0.0.1 or 0.0.0.0 for LAN)\")\n    parser.add_argument(\"--port\", type=int, default=PORT, help=\"Listen port (default 8765)\")\n    parser.add_argument(\"--token\", default=AGENT_TOKEN, help=\"Optional X-Agent-Token for LAN security\")\n    args = parser.parse_args()\n    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token\n\n    # Single-instance check\n    try:\n        with urllib.request.urlopen(f\"http://127.0.0.1:{PORT}/ping\", timeout=1.0) as r:\n            if r.status == 200:\n                print(f\"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).\", flush=True)\n                raise SystemExit(0)\n    except SystemExit:\n        raise\n    except Exception:\n        pass\n\n    print(f\"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}\", flush=True)\n    if AGENT_TOKEN:\n        print(\"Đã bật bảo vệ X-Agent-Token.\", flush=True)\n    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()\n";
+      const AGENT_PY_SOURCE = "\"\"\"\nduongkaka auto — Windows Local Agent (agent.py)\nHỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).\nCài 1 lần: pip install -r requirements.txt\nChạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)\n\"\"\"\n\nimport argparse\nimport getpass\nimport json\nimport os\nimport re\nimport socket\nimport subprocess\nimport threading\nimport time\nimport urllib.request\nimport webbrowser\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nimport pyautogui\nimport pyperclip\n\ntry:\n    import openpyxl\nexcept ImportError:\n    openpyxl = None\n\npyautogui.FAILSAFE = True\npyautogui.PAUSE = 0.05\n\nHOST = os.environ.get(\"AGENT_HOST\", \"127.0.0.1\")\nPORT = int(os.environ.get(\"AGENT_PORT\", \"8765\"))\nAGENT_TOKEN = os.environ.get(\"AGENT_TOKEN\", \"\")\nAGENT_VERSION = \"2.1.0\"\nHOSTNAME = socket.gethostname()\nUSERNAME = getpass.getuser()\n\nSTATE_LOCK = threading.Lock()\nSTOP_EVENT = threading.Event()\nWORKER_STATE = {\n    \"running\": False,\n    \"current_step\": 0,\n    \"total_steps\": 0,\n    \"last_message\": \"Sẵn sàng\",\n    \"last_error\": \"\",\n    \"logs\": [],\n}\n\nAPP_ALIASES = {\n    \"sap\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"saplogon\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"sap gui\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"notepad\": \"notepad.exe\",\n    \"ghi chu\": \"notepad.exe\",\n    \"calc\": \"calc.exe\",\n    \"calculator\": \"calc.exe\",\n    \"may tinh\": \"calc.exe\",\n    \"mspaint\": \"mspaint.exe\",\n    \"paint\": \"mspaint.exe\",\n    \"explorer\": \"explorer.exe\",\n    \"cmd\": \"cmd.exe\",\n    \"powershell\": \"powershell.exe\",\n    \"chrome\": r\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\",\n    \"edge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"msedge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"excel\": \"excel.exe\",\n    \"file excel\": \"excel.exe\",\n    \"bảng tính\": \"excel.exe\",\n    \"bang tinh\": \"excel.exe\",\n    \"word\": \"winword.exe\",\n    \"snipping\": \"snippingtool.exe\",\n    \"taskmgr\": \"taskmgr.exe\",\n}\n\nKEY_ALIASES = {\n    \"mui ten xuong\": \"down\",\n    \"mũi tên xuống\": \"down\",\n    \"mui ten ↓\": \"down\",\n    \"mũi tên ↓\": \"down\",\n    \"down\": \"down\",\n    \"mui ten len\": \"up\",\n    \"mũi tên lên\": \"up\",\n    \"mui ten ↑\": \"up\",\n    \"mũi tên ↑\": \"up\",\n    \"up\": \"up\",\n    \"mui ten phai\": \"right\",\n    \"mũi tên phải\": \"right\",\n    \"mui ten →\": \"right\",\n    \"mũi tên →\": \"right\",\n    \"right\": \"right\",\n    \"mui ten trai\": \"left\",\n    \"mũi tên trái\": \"left\",\n    \"mui ten ←\": \"left\",\n    \"mũi tên ←\": \"left\",\n    \"left\": \"left\",\n    \"win\": \"win\",\n    \"windows\": \"win\",\n    \"space\": \"space\",\n    \"dau cach\": \"space\",\n    \"del\": \"delete\",\n    \"delete\": \"delete\",\n    \"backspace\": \"backspace\",\n    \"pgdn\": \"pagedown\",\n    \"pagedown\": \"pagedown\",\n    \"pgup\": \"pageup\",\n    \"pageup\": \"pageup\",\n    \"esc\": \"esc\",\n    \"escape\": \"esc\",\n    \"enter\": \"enter\",\n    \"return\": \"enter\",\n    \"tab\": \"tab\",\n    \"home\": \"home\",\n    \"end\": \"end\",\n}\n\n\ndef push_log(msg, level=\"info\"):\n    ts = time.strftime(\"%H:%M:%S\")\n    entry = f\"[{ts}] {msg}\"\n    print(entry, flush=True)\n    with STATE_LOCK:\n        WORKER_STATE[\"last_message\"] = msg\n        if level == \"error\":\n            WORKER_STATE[\"last_error\"] = msg\n        WORKER_STATE[\"logs\"].append({\"ts\": ts, \"level\": level, \"msg\": msg})\n        if len(WORKER_STATE[\"logs\"]) > 200:\n            WORKER_STATE[\"logs\"] = WORKER_STATE[\"logs\"][-200:]\n\n\ndef parse_delay_sec(raw_delay, default_sec=0.8):\n    m = re.search(r\"([\\d.]+)\", str(raw_delay or \"\"))\n    if not m:\n        return default_sec\n    val = float(m.group(1))\n    if \"ms\" in str(raw_delay).lower():\n        return max(0.05, val / 1000.0)\n    return max(0.05, val)\n\n\ndef sleep_interruptible(seconds):\n    deadline = time.monotonic() + max(0.0, seconds)\n    while time.monotonic() < deadline:\n        if STOP_EVENT.is_set():\n            return False\n        time.sleep(min(0.1, deadline - time.monotonic()))\n    return not STOP_EVENT.is_set()\n\n\ndef resolve_user_path(raw_path):\n    p = str(raw_path or \"\").strip().strip('\"').strip(\"'\")\n    if not p:\n        return \"\"\n    if p.lower().startswith(\"desktop\\\\\") or p.lower().startswith(\"desktop/\"):\n        p = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", p[8:])\n    return os.path.expandvars(os.path.expanduser(p))\n\n\ndef extract_sheet_id(raw):\n    m = re.search(r\"/spreadsheets/d/([a-zA-Z0-9-_]+)\", str(raw or \"\"))\n    return m.group(1) if m else str(raw or \"\").strip()\n\n\ndef read_excel_rows(xlsx_path, skip_header=True):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    if not os.path.exists(xlsx_path):\n        raise FileNotFoundError(f\"Không thấy file Excel: {xlsx_path}\")\n    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)\n    try:\n        ws = wb.active\n        rows = []\n        for idx, row in enumerate(ws.iter_rows(values_only=True)):\n            if skip_header and idx == 0:\n                continue\n            if row and any(cell is not None and str(cell).strip() != \"\" for cell in row):\n                rows.append([\"\" if c is None else c for c in row])\n        return rows\n    finally:\n        wb.close()\n\n\ndef upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name=\"\", secret=\"\"):\n    if not webapp_url:\n        push_log(\"Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.\", \"warn\")\n        return\n    rows = read_excel_rows(xlsx_path, skip_header=(mode != \"replace_all\"))\n    body = json.dumps({\n        \"sheetId\": extract_sheet_id(sheet_id),\n        \"sheetName\": str(sheet_name or \"\").strip(),\n        \"mode\": mode or \"clear_keep_header\",\n        \"secret\": secret or \"\",\n        \"rows\": rows,\n    }, default=str).encode(\"utf-8\")\n    req = urllib.request.Request(\n        webapp_url,\n        data=body,\n        headers={\"Content-Type\": \"text/plain; charset=utf-8\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=30) as resp:\n        res_text = resp.read().decode(\"utf-8\", errors=\"replace\")\n    res_json = json.loads(res_text)\n    if not res_json.get(\"ok\"):\n        raise RuntimeError(f\"Apps Script trả lỗi: {res_json.get('error', res_text)}\")\n    push_log(f\"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})\", \"ok\")\n    return res_json\n\n\ndef normalize_key_token(tok):\n    t = tok.strip().lower()\n    t = re.sub(r\"\\s*\\(.*?\\)\\s*\", \"\", t).strip()\n    if t in KEY_ALIASES:\n        return KEY_ALIASES[t]\n    return t\n\n\ndef press_combo_or_key(detail, qty):\n    raw = re.sub(r\"\\([^)]*\\)\", \"\", str(detail or \"\")).strip()\n    raw_lower = raw.lower()\n    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...\n    if \"+\" in raw_lower:\n        parts = [normalize_key_token(p) for p in raw_lower.split(\"+\") if p.strip()]\n        if parts:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.hotkey(*parts)\n            return\n\n    for k, v in KEY_ALIASES.items():\n        if k in raw_lower:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.press(v)\n            return\n\n    m_fn = re.search(r\"\\b(f1[0-2]|f[1-9])\\b\", raw_lower)\n    key_name = m_fn.group(1) if m_fn else raw_lower\n    if key_name:\n        for _ in range(qty):\n            if STOP_EVENT.is_set():\n                return\n            pyautogui.press(key_name)\n\n\ndef open_app_target(target_raw):\n    t = str(target_raw or \"\").strip()\n    low = t.lower()\n    resolved = APP_ALIASES.get(low, \"\")\n    if not resolved:\n        for alias, exe_path in APP_ALIASES.items():\n            if alias in low:\n                resolved = exe_path\n                break\n    target = resolve_user_path(resolved or t)\n    if resolved and resolved.endswith(\".exe\") and os.path.isabs(resolved) and not os.path.exists(resolved):\n        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)\n        os.startfile(os.path.basename(resolved))\n        return\n    try:\n        if os.path.exists(target):\n            os.startfile(target)\n        else:\n            subprocess.Popen([target])\n    except OSError:\n        os.startfile(target)\n\n\ndef clean_sheet_name(name):\n    return re.sub(r'[\\\\/?*\\[\\]:]', '_', str(name or '')).strip()[:31]\n\n\ndef find_excel_sheet(wb, sheet_ref):\n    ref = str(sheet_ref or \"\").strip()\n    if not ref:\n        return wb.active\n    if ref.isdigit():\n        idx = int(ref) - 1\n        if 0 <= idx < len(wb.sheetnames):\n            return wb[wb.sheetnames[idx]]\n        raise IndexError(f\"Không có sheet thứ {ref} (file có {len(wb.sheetnames)} sheet).\")\n    for name in wb.sheetnames:\n        if name.lower() == ref.lower():\n            return wb[name]\n    raise KeyError(f\"Không tìm thấy sheet '{ref}'.\")\n\n\ndef ensure_excel_wb(ctx, file_path, default_path):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    explicit = resolve_user_path(file_path) if str(file_path or \"\").strip() else \"\"\n    if not explicit and ctx.get(\"wb\") is not None:\n        return ctx[\"wb\"]\n    target = explicit or resolve_user_path(ctx.get(\"path\") or \"\")\n    if not target:\n        cand = resolve_user_path(default_path) if default_path else \"\"\n        drive_root = os.path.splitdrive(cand)[0]\n        if cand and (os.path.exists(cand) or (drive_root and os.path.exists(drive_root + os.sep)) or not drive_root):\n            target = cand\n        else:\n            target = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", f\"duongkaka_excel_{time.strftime('%Y%m%d_%H%M%S')}.xlsx\")\n    if ctx.get(\"wb\") is not None and ctx.get(\"path\", \"\").lower() == target.lower():\n        return ctx[\"wb\"]\n    if ctx.get(\"wb\") is not None and ctx.get(\"dirty\"):\n        ctx[\"wb\"].save(ctx[\"path\"])\n        ctx[\"wb\"].close()\n    if os.path.exists(target):\n        wb = openpyxl.load_workbook(target)\n    else:\n        os.makedirs(os.path.dirname(target) or \".\", exist_ok=True)\n        wb = openpyxl.Workbook()\n        wb.save(target)\n        push_log(f\"Đã tạo file Excel mới: {target}\", \"ok\")\n    ctx[\"wb\"] = wb\n    ctx[\"path\"] = target\n    ctx[\"dirty\"] = False\n    return wb\n\n\ndef run_excel_action(step, ctx, default_path):\n    action = str(step.get(\"action\") or step.get(\"value\") or \"\").strip().lower()\n    file_arg = str(step.get(\"file\") or \"\")\n    sheet_arg = str(step.get(\"sheet\") or \"\")\n    new_name = clean_sheet_name(step.get(\"newName\") or \"\")\n    cell_arg = str(step.get(\"cell\") or \"\").strip()\n    text_arg = \"\" if step.get(\"text\") is None else str(step.get(\"text\"))\n    keep_header = True if step.get(\"keepHeader\") is None else bool(step.get(\"keepHeader\"))\n\n    if action == \"open_file\":\n        ensure_excel_wb(ctx, file_arg, default_path)\n        ctx[\"open_after\"] = True\n        push_log(f\"Đã nạp Excel: {ctx['path']} (sheet: {ctx['wb'].active.title})\", \"ok\")\n        return\n\n    wb = ensure_excel_wb(ctx, file_arg, default_path)\n\n    if action == \"rename_sheet\":\n        if not new_name:\n            raise ValueError(\"Thiếu tên sheet mới (newName).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        old = ws.title\n        if old.lower() == new_name.lower():\n            push_log(f\"Sheet '{old}' đã mang tên này.\")\n            return\n        if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n            raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n        ws.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã đổi tên sheet '{old}' → '{new_name}'.\", \"ok\")\n    elif action == \"add_sheet\":\n        tname = new_name or clean_sheet_name(sheet_arg)\n        if tname and any(n.lower() == tname.lower() for n in wb.sheetnames):\n            wb.active = wb.sheetnames.index(next(n for n in wb.sheetnames if n.lower() == tname.lower()))\n            push_log(f\"Sheet '{tname}' đã tồn tại — đã chọn sheet này.\")\n            return\n        ws = wb.create_sheet(title=tname or None)\n        wb.active = wb.sheetnames.index(ws.title)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã tạo sheet mới '{ws.title}'.\", \"ok\")\n    elif action == \"delete_sheet\":\n        if len(wb.sheetnames) <= 1:\n            raise ValueError(\"Không thể xóa sheet cuối cùng trong file Excel.\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        dname = ws.title\n        del wb[dname]\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa sheet '{dname}'.\", \"ok\")\n    elif action == \"select_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        wb.active = wb.sheetnames.index(ws.title)\n        push_log(f\"Đã chuyển sang sheet '{ws.title}'.\", \"ok\")\n    elif action == \"copy_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        copied = wb.copy_worksheet(ws)\n        if new_name:\n            if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n                raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n            copied.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã nhân bản sheet '{ws.title}' → '{copied.title}'.\", \"ok\")\n    elif action == \"write_cell\":\n        if not cell_arg:\n            raise ValueError(\"Thiếu địa chỉ ô Excel (vd: A1).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        ws[cell_arg] = text_arg\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã ghi '{text_arg}' vào ô {cell_arg} (sheet '{ws.title}').\", \"ok\")\n    elif action == \"clear_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        start_r = 2 if keep_header else 1\n        for row in ws.iter_rows(min_row=start_r, max_row=ws.max_row, max_col=ws.max_column):\n            for c in row:\n                c.value = None\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa nội dung sheet '{ws.title}' ({'giữ tiêu đề' if keep_header else 'toàn bộ'}).\", \"ok\")\n    elif action == \"autofit\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        for col_cells in ws.columns:\n            max_len = max((len(str(c.value or \"\")) for c in col_cells), default=8)\n            col_letter = col_cells[0].column_letter\n            ws.column_dimensions[col_letter].width = min(max(max_len + 3, 10), 60)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã căn chỉnh độ rộng cột sheet '{ws.title}'.\", \"ok\")\n    elif action == \"save_file\":\n        wb.save(ctx[\"path\"])\n        ctx[\"dirty\"] = False\n        push_log(f\"Đã lưu file Excel: {ctx['path']}\", \"ok\")\n    elif action == \"close_excel\":\n        if ctx.get(\"dirty\"):\n            wb.save(ctx[\"path\"])\n            ctx[\"dirty\"] = False\n        wb.close()\n        ctx[\"wb\"] = None\n        ctx[\"open_after\"] = False\n        push_log(f\"Đã lưu và đóng file Excel: {ctx['path']}\", \"ok\")\n    else:\n        raise ValueError(f\"Không hỗ trợ thao tác Excel: '{action}'.\")\n\n\ndef run_steps(payload):\n    sap_path = payload.get(\"sapPath\") or r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\"\n    steps = payload.get(\"steps\") or []\n    user = str(payload.get(\"user\") or \"\").strip()\n    password = str(payload.get(\"pass\") or \"\")\n    list1 = str(payload.get(\"list1\") or \"\")\n    excel_path = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n    ggs_url = str(payload.get(\"ggsWebAppUrl\") or \"\").strip()\n    ggs_id = str(payload.get(\"ggsSheetId\") or \"\").strip()\n    ggs_sheet_name = str(payload.get(\"ggsSheetName\") or \"\").strip()\n    ggs_mode = str(payload.get(\"ggsMode\") or \"clear_keep_header\")\n    ggs_secret = str(payload.get(\"ggsSecret\") or \"\")\n    has_excel_actions = any(s.get(\"type\") == \"Thao tác Excel\" for s in steps)\n    excel_ctx = {\"wb\": None, \"path\": \"\", \"dirty\": False, \"open_after\": False}\n\n    with STATE_LOCK:\n        WORKER_STATE[\"running\"] = True\n        WORKER_STATE[\"current_step\"] = 0\n        WORKER_STATE[\"total_steps\"] = len(steps)\n        WORKER_STATE[\"last_error\"] = \"\"\n\n    push_log(f\"Bắt đầu thực thi {len(steps)} bước trên Windows...\", \"ok\")\n    try:\n        for idx, step in enumerate(steps, start=1):\n            if STOP_EVENT.is_set():\n                push_log(\"Đã dừng theo lệnh người dùng.\", \"warn\")\n                break\n            with STATE_LOCK:\n                WORKER_STATE[\"current_step\"] = idx\n\n            stype = step.get(\"type\", \"\")\n            detail = str(step.get(\"detail\", \"\"))\n            value = str(step.get(\"value\", \"\"))\n            qty = max(1, int(step.get(\"qty\") or 1))\n            sec = parse_delay_sec(step.get(\"delay\"), 0.8)\n            push_log(f\"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})\")\n\n            if stype == \"Đăng nhập\":\n                creds_map = payload.get(\"credentialsByMode\") or {}\n                step_mode = str(step.get(\"mode\") or payload.get(\"mode\") or \"sap\").strip().lower()\n                prof = creds_map.get(step_mode) if isinstance(creds_map, dict) else None\n                prof = prof if isinstance(prof, dict) else {}\n                login_path = str(step.get(\"sapPath\") or prof.get(\"sapPath\") or sap_path).strip()\n                login_user = str(step.get(\"user\") or prof.get(\"user\") or user).strip()\n                login_pass = str(prof.get(\"pass\") if prof.get(\"pass\") else password)\n                login_conn = str(step.get(\"connection\") or prof.get(\"connection\") or payload.get(\"connection\") or \"\").strip()\n                login_client = str(step.get(\"client\") or prof.get(\"client\") or payload.get(\"client\") or \"\").strip()\n                mode_lbl = \"ZWMS\" if step_mode == \"zwms\" else \"SAP chuẩn\"\n                push_log(f\"Đăng nhập [{mode_lbl}] User={login_user}\" + (f\" | Conn={login_conn}\" if login_conn else \"\") + (f\" | Client={login_client}\" if login_client else \"\"), \"info\")\n\n                if re.match(r\"^https?://\", login_path, re.I):\n                    webbrowser.open(login_path)\n                elif os.path.exists(login_path):\n                    try:\n                        subprocess.Popen([login_path])\n                    except OSError:\n                        os.startfile(login_path)\n                else:\n                    push_log(f\"Cảnh báo: không thấy {login_path}, tiếp tục nếu ứng dụng đang mở.\", \"warn\")\n                if not sleep_interruptible(sec):\n                    break\n\n                if login_conn and not re.match(r\"^https?://\", login_path, re.I):\n                    pyautogui.hotkey(\"ctrl\", \"f\")\n                    time.sleep(0.3)\n                    pyperclip.copy(login_conn)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    time.sleep(0.25)\n                    pyautogui.press(\"enter\")\n                    if not sleep_interruptible(1.8):\n                        break\n                if login_client:\n                    pyperclip.copy(login_client)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"tab\")\n                    time.sleep(0.15)\n                if login_user:\n                    pyperclip.copy(login_user)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"tab\")\n                    time.sleep(0.12)\n                if login_pass:\n                    pyperclip.copy(login_pass)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"enter\")\n            elif stype == \"Thao tác Excel\":\n                run_excel_action(step, excel_ctx, excel_path)\n            elif stype in (\"Chọn phím\", \"Phím\", \"Phím tắt\", \"hotkey\"):\n                press_combo_or_key(value or detail, qty)\n            elif stype in (\"Mở ứng dụng\", \"open_app\"):\n                app_target = (value or detail).strip()\n                if has_excel_actions and app_target.lower() in (\"excel\", \"file excel\", \"excel.exe\", \"bảng tính\", \"bang tinh\"):\n                    ensure_excel_wb(excel_ctx, \"\", excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {excel_ctx['path']}\", \"ok\")\n                else:\n                    open_app_target(app_target)\n            elif stype in (\"Mở trang web\", \"open_url\"):\n                url = (value or detail).strip()\n                if not re.match(r\"^https?://\", url, re.I):\n                    url = \"https://\" + url\n                webbrowser.open(url)\n            elif stype in (\"Mở file / thư mục\", \"open_path\"):\n                target = resolve_user_path(value or detail)\n                is_excel = bool(re.search(r\"\\.(xlsx|xls|xlsm)$\", target, re.I))\n                if is_excel and has_excel_actions:\n                    ensure_excel_wb(excel_ctx, target, excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {target}\", \"ok\")\n                else:\n                    if not os.path.exists(target):\n                        raise FileNotFoundError(f\"Không tìm thấy đường dẫn: {target}\")\n                    os.startfile(target)\n            elif stype in (\"Gõ văn bản\", \"type_text\"):\n                txt = value if value != \"\" else detail\n                for _ in range(qty):\n                    if STOP_EVENT.is_set():\n                        break\n                    pyperclip.copy(txt)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Sao chép Clipboard\", \"copy_text\"):\n                pyperclip.copy(value if value != \"\" else detail)\n            elif stype in (\"Chụp màn hình\", \"screenshot\"):\n                out_img = resolve_user_path(value or detail)\n                if not out_img or not re.search(r\"\\.(png|jpg|jpeg)$\", out_img, re.I):\n                    fname = f\"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png\"\n                    out_img = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", fname)\n                os.makedirs(os.path.dirname(out_img), exist_ok=True)\n                pyautogui.screenshot(out_img)\n                push_log(f\"Đã lưu ảnh chụp màn hình: {out_img}\", \"ok\")\n            elif stype in (\"Chạy lệnh Windows\", \"run_cmd\"):\n                cmd_str = (value or detail).strip()\n                proc = subprocess.run([\"cmd.exe\", \"/c\", cmd_str], capture_output=True, text=True, timeout=30)\n                out_txt = (proc.stdout or proc.stderr or \"\").strip()\n                if out_txt:\n                    push_log(f\"CMD output: {out_txt[:300]}\", \"ok\" if proc.returncode == 0 else \"warn\")\n            elif stype == \"Dán List\":\n                pyperclip.copy(list1)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Rê / Click chuột\", \"Click / Tọa độ\", \"mouse\"):\n                target_txt = value or detail\n                if \"cuộn xuống\" in target_txt.lower() or \"scroll down\" in target_txt.lower():\n                    pyautogui.scroll(-400 * qty)\n                elif \"cuộn lên\" in target_txt.lower() or \"scroll up\" in target_txt.lower():\n                    pyautogui.scroll(400 * qty)\n                else:\n                    m = re.search(r\"(\\d+)\\s*,\\s*(\\d+)\", target_txt)\n                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)\n                    if \"rê chuột\" in target_txt.lower():\n                        pyautogui.moveTo(x, y, duration=0.2)\n                    elif \"phải\" in target_txt.lower():\n                        pyautogui.rightClick(x, y)\n                    elif \"đúp\" in target_txt.lower():\n                        pyautogui.doubleClick(x, y)\n                    else:\n                        pyautogui.click(x, y)\n            elif stype in (\"Chờ màn hình\", \"wait\"):\n                pass\n            elif stype == \"Xuất Excel\":\n                pyautogui.hotkey(\"ctrl\", \"shift\", \"f7\")\n                if not sleep_interruptible(1.0):\n                    break\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)\n                if payload.get(\"deleteOldBeforeExport\") and target_path and os.path.exists(target_path):\n                    try:\n                        os.remove(target_path)\n                    except OSError:\n                        pass\n                pyperclip.copy(target_path)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n                pyautogui.press(\"enter\")\n                excel_ctx[\"path\"] = target_path\n            elif stype == \"Up Google Sheets\":\n                if excel_ctx.get(\"wb\") is not None and excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    excel_ctx[\"dirty\"] = False\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get(\"path\") or excel_path))\n                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)\n            else:\n                text = (value or detail).split(\"→\")[0].strip()\n                pyperclip.copy(text)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n\n            if not sleep_interruptible(sec):\n                push_log(\"Đã dừng giữa bước chờ.\", \"warn\")\n                break\n        else:\n            push_log(\"Hoàn tất toàn bộ tác vụ trên Windows!\", \"ok\")\n    except Exception as exc:\n        push_log(f\"Lỗi thực thi: {exc}\", \"error\")\n    finally:\n        if excel_ctx.get(\"wb\") is not None:\n            try:\n                if excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    push_log(f\"Đã tự động lưu file Excel: {excel_ctx['path']}\", \"ok\")\n                excel_ctx[\"wb\"].close()\n            except Exception as exc:\n                push_log(f\"Cảnh báo lưu Excel: {exc}\", \"warn\")\n        if excel_ctx.get(\"open_after\") and excel_ctx.get(\"path\") and os.path.exists(excel_ctx[\"path\"]):\n            try:\n                os.startfile(excel_ctx[\"path\"])\n            except Exception:\n                pass\n        with STATE_LOCK:\n            WORKER_STATE[\"running\"] = False\n        STOP_EVENT.clear()\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def log_message(self, format, *args):\n        return\n\n    def _send_json(self, code, data):\n        body = json.dumps(data, ensure_ascii=False).encode(\"utf-8\")\n        self.send_response(code)\n        self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, X-Agent-Token, Access-Control-Request-Private-Network\")\n        self.send_header(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n        self.send_header(\"Content-Type\", \"application/json; charset=utf-8\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        if code != 204:\n            self.wfile.write(body)\n\n    def _is_authorized(self):\n        if not AGENT_TOKEN:\n            return True\n        return self.headers.get(\"X-Agent-Token\", \"\") == AGENT_TOKEN\n\n    def do_OPTIONS(self):\n        self._send_json(204, {})\n\n    def do_GET(self):\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        meta = {\n            \"ok\": True,\n            \"agent\": \"duongkaka-auto-py\",\n            \"version\": AGENT_VERSION,\n            \"hostname\": HOSTNAME,\n            \"username\": USERNAME,\n            \"port\": PORT,\n            \"authRequired\": bool(AGENT_TOKEN),\n        }\n        if path == \"/status\":\n            with STATE_LOCK:\n                snap = dict(WORKER_STATE)\n                snap[\"logs\"] = list(WORKER_STATE[\"logs\"][-40:])\n            self._send_json(200, {**meta, **snap})\n            return\n        self._send_json(200, meta)\n\n    def do_POST(self):\n        if not self._is_authorized():\n            self._send_json(401, {\"ok\": False, \"error\": \"Sai hoặc thiếu X-Agent-Token.\"})\n            return\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        try:\n            length = int(self.headers.get(\"Content-Length\", 0) or 0)\n            raw = self.rfile.read(length).decode(\"utf-8\") if length > 0 else \"{}\"\n            payload = json.loads(raw or \"{}\")\n        except (ValueError, json.JSONDecodeError) as exc:\n            self._send_json(400, {\"ok\": False, \"error\": f\"JSON không hợp lệ: {exc}\"})\n            return\n\n        if path == \"/stop\":\n            STOP_EVENT.set()\n            push_log(\"Nhận lệnh dừng khẩn cấp từ Web Console.\", \"warn\")\n            self._send_json(200, {\"ok\": True, \"stopping\": True})\n            return\n\n        if path == \"/upload-excel\":\n            try:\n                src_excel = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n                res = upload_excel_to_ggs(\n                    str(payload.get(\"webappUrl\") or payload.get(\"ggsWebAppUrl\") or \"\").strip(),\n                    str(payload.get(\"sheetId\") or payload.get(\"ggsSheetId\") or \"\").strip(),\n                    str(payload.get(\"mode\") or payload.get(\"ggsMode\") or \"clear_keep_header\"),\n                    src_excel,\n                    sheet_name=str(payload.get(\"sheetName\") or payload.get(\"ggsSheetName\") or \"\").strip(),\n                    secret=str(payload.get(\"secret\") or payload.get(\"ggsSecret\") or \"\"),\n                )\n                self._send_json(200, {\"ok\": True, **(res or {})})\n            except Exception as exc:\n                push_log(f\"Lỗi upload-excel: {exc}\", \"error\")\n                self._send_json(500, {\"ok\": False, \"error\": str(exc)})\n            return\n\n        with STATE_LOCK:\n            already_running = WORKER_STATE[\"running\"]\n        if already_running:\n            self._send_json(409, {\"ok\": False, \"error\": \"Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới.\"})\n            return\n\n        STOP_EVENT.clear()\n        steps = payload.get(\"steps\") or []\n        threading.Thread(target=run_steps, args=(payload,), daemon=True).start()\n        self._send_json(200, {\"ok\": True, \"stepsCount\": len(steps)})\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser(description=\"duongkaka auto Windows Local Agent\")\n    parser.add_argument(\"--host\", default=HOST, help=\"Bind host (127.0.0.1 or 0.0.0.0 for LAN)\")\n    parser.add_argument(\"--port\", type=int, default=PORT, help=\"Listen port (default 8765)\")\n    parser.add_argument(\"--token\", default=AGENT_TOKEN, help=\"Optional X-Agent-Token for LAN security\")\n    args = parser.parse_args()\n    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token\n\n    # Single-instance check\n    try:\n        with urllib.request.urlopen(f\"http://127.0.0.1:{PORT}/ping\", timeout=1.0) as r:\n            if r.status == 200:\n                print(f\"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).\", flush=True)\n                raise SystemExit(0)\n    except SystemExit:\n        raise\n    except Exception:\n        pass\n\n    print(f\"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}\", flush=True)\n    if AGENT_TOKEN:\n        print(\"Đã bật bảo vệ X-Agent-Token.\", flush=True)\n    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()\n";
 
       document.getElementById('agent-code').textContent = AGENT_PY_SOURCE;
 
@@ -2379,33 +2519,112 @@ EndFunc`;
       const accTimeoutEl = document.getElementById('acc-timeout-sec');
       const autoSaveBadge = document.getElementById('quick-autosave-badge');
 
-      function hydrateInputsFromState() {
+      const jobLoginUserEl = document.getElementById('job-login-user');
+      const jobLoginPassEl = document.getElementById('job-login-pass');
+      const jobLoginConnEl = document.getElementById('job-login-conn');
+      const jobLoginClientEl = document.getElementById('job-login-client');
+      const jobLoginPathEl = document.getElementById('job-login-path');
+      const jobGgsLinkEl = document.getElementById('job-ggs-link');
+      const jobGgsTabEl = document.getElementById('job-ggs-tab');
+      const jobGgsModeEl = document.getElementById('job-ggs-mode');
+      const jobIoBadgeEl = document.getElementById('job-io-applied-badge');
+      const jobUserLabelEl = document.getElementById('job-user-label');
+      const jobPathLabelEl = document.getElementById('job-path-label');
+      const accPassSapEl = document.getElementById('acc-pass-sap');
+      const accPassZwmsEl = document.getElementById('acc-pass-zwms');
+      let activeJobMode = 'zwms';
+
+      function syncJobLoginCardUI(mode) {
+        ensureLoginProfiles();
+        const m = (mode === 'sap' || mode === 'zwms') ? mode : inferJobMode(state.jobs[state.currentJobKey], state.currentJobKey);
+        activeJobMode = m;
+        const prof = state.loginProfiles[m];
+        document.querySelectorAll('.login-mode-btn').forEach((btn) => {
+          const isActive = btn.dataset.loginMode === m;
+          btn.className = isActive
+            ? 'login-mode-btn px-gutter-md py-1 rounded font-label text-label-sm transition-colors bg-light-primary text-light-on-primary'
+            : 'login-mode-btn px-gutter-md py-1 rounded font-label text-label-sm transition-colors text-light-on-surface-variant hover:bg-light-surface-container';
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+        if (jobUserLabelEl) jobUserLabelEl.textContent = m === 'zwms' ? 'User ZWMS' : 'User SAP chuẩn';
+        if (jobPathLabelEl) jobPathLabelEl.textContent = m === 'zwms' ? 'Đường dẫn ZWMS (.exe / URL)' : 'Đường dẫn SAP (saplogon.exe)';
+        if (jobLoginUserEl) jobLoginUserEl.value = prof.user || '';
+        if (jobLoginPassEl) jobLoginPassEl.value = sessionPasswords[m] || '';
+        if (jobLoginConnEl) jobLoginConnEl.value = prof.connection || '';
+        if (jobLoginClientEl) jobLoginClientEl.value = prof.client || '';
+        if (jobLoginPathEl) jobLoginPathEl.value = prof.exePath || DEFAULT_SAP_PATH;
+        if (jobGgsLinkEl) jobGgsLinkEl.value = extractSheetId(prof.ggsLink || state.ggsLink);
+        if (jobGgsTabEl) jobGgsTabEl.value = prof.ggsSheetName || '';
+        if (jobGgsModeEl) jobGgsModeEl.value = prof.ggsMode || 'clear_keep_header';
+      }
+
+      function persistJobLoginProfile() {
+        ensureLoginProfiles();
+        const m = activeJobMode === 'zwms' ? 'zwms' : 'sap';
+        const prof = state.loginProfiles[m];
+        if (jobLoginUserEl) prof.user = jobLoginUserEl.value.trim() || (m === 'zwms' ? 'zwmstk' : 'sap');
+        if (jobLoginConnEl) prof.connection = jobLoginConnEl.value.trim();
+        if (jobLoginClientEl) prof.client = jobLoginClientEl.value.trim();
+        if (jobLoginPathEl) prof.exePath = jobLoginPathEl.value.trim() || DEFAULT_SAP_PATH;
+        if (jobGgsLinkEl) prof.ggsLink = jobGgsLinkEl.value.trim();
+        if (jobGgsTabEl) prof.ggsSheetName = jobGgsTabEl.value.trim();
+        if (jobGgsModeEl) prof.ggsMode = jobGgsModeEl.value;
+        const job = state.jobs[state.currentJobKey];
+        if (job) job.mode = m;
+        // Đồng bộ thanh Quick Setup theo chế độ đang thao tác
+        state.user = prof.user;
+        state.sapPath = prof.exePath;
+        if (prof.ggsLink) state.ggsLink = prof.ggsLink;
+        state.ggsSheetName = prof.ggsSheetName;
+        state.ggsMode = prof.ggsMode;
         quickUserEl.value = state.user;
         quickPathEl.value = state.sapPath;
-        quickGgsEl.value = state.ggsLink;
-        quickModeEl.value = state.ggsMode;
-        if (quickTabEl) quickTabEl.value = state.ggsSheetName || '';
+        if (prof.ggsLink) quickGgsEl.value = extractSheetId(prof.ggsLink);
+        if (quickTabEl) quickTabEl.value = prof.ggsSheetName;
+        quickModeEl.value = prof.ggsMode;
+        accPathEl.value = state.sapPath;
+        saveState();
+        renderAutoItScript();
+      }
+
+      function hydrateInputsFromState() {
+        ensureLoginProfiles();
+        const m = inferJobMode(state.jobs[state.currentJobKey], state.currentJobKey);
+        const prof = state.loginProfiles[m];
+        quickUserEl.value = prof.user || state.user;
+        quickPathEl.value = prof.exePath || state.sapPath;
+        quickGgsEl.value = prof.ggsLink || state.ggsLink;
+        quickModeEl.value = prof.ggsMode || state.ggsMode;
+        if (quickTabEl) quickTabEl.value = prof.ggsSheetName || state.ggsSheetName || '';
         quickWebAppEl.value = state.ggsWebAppUrl;
         quickWaitEl.value = state.waitMs;
-        accPathEl.value = state.sapPath;
+        accPathEl.value = prof.exePath || state.sapPath;
         accWaitEl.value = state.waitMs;
         accTimeoutEl.value = state.timeoutSec;
-        document.getElementById('job-login-user').value = state.user;
-        document.getElementById('job-ggs-link').value = extractSheetId(state.ggsLink);
-        document.getElementById('job-ggs-mode').value = state.ggsMode;
-        document.getElementById('sidebar-sap-path').textContent = state.sapPath.split('\\').pop() || 'saplogon.exe';
+        syncJobLoginCardUI(m);
+        document.getElementById('sidebar-sap-path').textContent = (prof.exePath || state.sapPath).split('\\').pop() || 'saplogon.exe';
       }
 
       function persistQuickConfig(reason) {
-        state.user = quickUserEl.value.trim() || 'zwmstk';
-        state.sapPath = quickPathEl.value.trim() || 'saplogon.exe';
+        ensureLoginProfiles();
+        const m = inferJobMode(state.jobs[state.currentJobKey], state.currentJobKey);
+        const prof = state.loginProfiles[m];
+        state.user = quickUserEl.value.trim() || (m === 'zwms' ? 'zwmstk' : 'sap');
+        state.sapPath = quickPathEl.value.trim() || DEFAULT_SAP_PATH;
         state.ggsLink = quickGgsEl.value.trim();
         state.ggsMode = quickModeEl.value;
         state.ggsSheetName = quickTabEl ? quickTabEl.value.trim() : '';
         state.ggsWebAppUrl = quickWebAppEl.value.trim();
         state.waitMs = Math.max(200, parseInt(quickWaitEl.value, 10) || 2000);
+        // Cập nhật đồng bộ vào profile đang active của Job
+        prof.user = state.user;
+        prof.exePath = state.sapPath;
+        prof.ggsLink = state.ggsLink;
+        prof.ggsMode = state.ggsMode;
+        prof.ggsSheetName = state.ggsSheetName;
         accPathEl.value = state.sapPath;
         accWaitEl.value = state.waitMs;
+        syncJobLoginCardUI(m);
         document.getElementById('sidebar-sap-path').textContent = state.sapPath.split('\\').pop() || 'saplogon.exe';
         saveState();
         renderAppsScript();
@@ -2425,11 +2644,33 @@ EndFunc`;
       accWaitEl.addEventListener('change', () => { quickWaitEl.value = accWaitEl.value; persistQuickConfig('auto'); });
       accTimeoutEl.addEventListener('change', () => { state.timeoutSec = parseInt(accTimeoutEl.value, 10) || 120; saveState(); });
 
+      // Giữ mật khẩu riêng trong bộ nhớ phiên cho SAP chuẩn & ZWMS
+      if (jobLoginPassEl) {
+        jobLoginPassEl.addEventListener('input', () => {
+          sessionPasswords[activeJobMode] = jobLoginPassEl.value;
+          if (activeJobMode === 'sap' && accPassSapEl) accPassSapEl.value = jobLoginPassEl.value;
+          if (activeJobMode === 'zwms' && accPassZwmsEl) accPassZwmsEl.value = jobLoginPassEl.value;
+        });
+      }
+      if (accPassSapEl) accPassSapEl.addEventListener('input', () => {
+        sessionPasswords.sap = accPassSapEl.value;
+        if (activeJobMode === 'sap' && jobLoginPassEl) jobLoginPassEl.value = accPassSapEl.value;
+      });
+      if (accPassZwmsEl) accPassZwmsEl.addEventListener('input', () => {
+        sessionPasswords.zwms = accPassZwmsEl.value;
+        if (activeJobMode === 'zwms' && jobLoginPassEl) jobLoginPassEl.value = accPassZwmsEl.value;
+      });
+      const quickPassEl = document.getElementById('quick-pass');
+      if (quickPassEl) quickPassEl.addEventListener('input', () => {
+        sessionPasswords[activeJobMode] = quickPassEl.value;
+        if (jobLoginPassEl) jobLoginPassEl.value = quickPassEl.value;
+      });
+
       document.getElementById('btn-save-quick').addEventListener('click', () => {
         persistQuickConfig('manual');
         const lbl = document.getElementById('save-quick-label');
         lbl.textContent = 'Đã lưu!';
-        appendLog(`Đã lưu cấu hình: User=${state.user}, SheetID=${extractSheetId(state.ggsLink)}`, 'ok');
+        appendLog(`Đã lưu cấu hình (${activeJobMode === 'zwms' ? 'ZWMS' : 'SAP chuẩn'}): User=${state.user}, SheetID=${extractSheetId(state.ggsLink)}`, 'ok');
         setTimeout(() => { lbl.textContent = 'Lưu cấu hình'; }, 1800);
       });
 
@@ -2439,45 +2680,230 @@ EndFunc`;
         startRun(labels, steps, getJobExcelPath(state.currentJobKey));
       });
 
-      // Job Login & I/O Apply
-      const jobLoginSystemEl = document.getElementById('job-login-system');
-      const jobLoginUserEl = document.getElementById('job-login-user');
-      const jobGgsLinkEl = document.getElementById('job-ggs-link');
-      const jobGgsModeEl = document.getElementById('job-ggs-mode');
-      const jobIoBadgeEl = document.getElementById('job-io-applied-badge');
-
-      jobLoginSystemEl.addEventListener('change', () => {
-        const v = jobLoginUserEl.value.trim();
-        if (!v || v === 'zwmstk' || v === 'sap') jobLoginUserEl.value = jobLoginSystemEl.value.includes('ZWMS') ? 'zwmstk' : 'sap';
+      // Chuyển đổi 2 chế độ riêng biệt: SAP chuẩn | ZWMS riêng
+      document.querySelectorAll('.login-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.loginMode === 'zwms' ? 'zwms' : 'sap';
+          const job = state.jobs[state.currentJobKey];
+          if (job) {
+            job.mode = nextMode;
+            job.sub = nextMode === 'zwms'
+              ? `ZWMS (${state.loginProfiles.zwms.connection || 'TBS System'}) · Thời gian chờ tính theo giây`
+              : 'SAP chuẩn · Thời gian chờ tính theo giây';
+          }
+          syncJobLoginCardUI(nextMode);
+          if (quickPassEl) quickPassEl.value = sessionPasswords[nextMode] || '';
+          persistJobLoginProfile();
+          refreshJobsUI();
+          appendLog(`Đã chuyển Job "${job ? (job.label || job.title) : ''}" sang chế độ ${nextMode === 'zwms' ? 'ZWMS riêng' : 'SAP chuẩn'} (User: ${state.loginProfiles[nextMode].user}).`, 'info');
+        });
       });
-      jobGgsLinkEl.addEventListener('input', () => {
-        const ext = extractSheetId(jobGgsLinkEl.value);
-        if (jobGgsLinkEl.value.includes('/spreadsheets/d/') && ext) jobGgsLinkEl.value = ext;
+
+      [jobLoginUserEl, jobLoginConnEl, jobLoginClientEl, jobLoginPathEl, jobGgsLinkEl, jobGgsTabEl, jobGgsModeEl].filter(Boolean).forEach((el) => {
+        el.addEventListener('change', () => {
+          persistJobLoginProfile();
+          renderJobList();
+        });
       });
-      document.getElementById('btn-apply-job-io').addEventListener('click', () => {
-        const sys = jobLoginSystemEl.value;
-        const user = jobLoginUserEl.value.trim() || 'zwmstk';
-        const sheetId = extractSheetId(jobGgsLinkEl.value);
-        const modeVal = jobGgsModeEl.value;
-        const modeLabel = modeVal === 'clear_keep_header' ? 'Xóa cũ, giữ tiêu đề' : 'Ghi nối tiếp dòng cuối';
-        const steps = state.jobs[state.currentJobKey].steps;
-        const loginDetail = `Mở saplogon.exe & đăng nhập ${sys} · User: ${user}`;
-        if (steps.length > 0 && steps[0].type === 'Đăng nhập') steps[0].detail = loginDetail;
-        else steps.unshift({ type: 'Đăng nhập', detail: loginDetail, qty: 1, delay: '3 giây' });
+      if (jobGgsLinkEl) {
+        jobGgsLinkEl.addEventListener('input', () => {
+          const ext = extractSheetId(jobGgsLinkEl.value);
+          if (jobGgsLinkEl.value.includes('/spreadsheets/d/') && ext) jobGgsLinkEl.value = ext;
+        });
+      }
 
-        const ggsDetail = `Gửi dữ liệu lên Google Sheets (${sheetId ? sheetId.slice(0, 12) + '...' : 'chưa có ID'}) · ${modeLabel}`;
-        const gIdx = steps.findIndex((s) => s.type === 'Up Google Sheets');
-        if (gIdx >= 0) steps[gIdx].detail = ggsDetail;
-        else steps.push({ type: 'Up Google Sheets', detail: ggsDetail, qty: 1, delay: '3 giây' });
+      function modeLabelText(m) {
+        return m === 'zwms' ? 'ZWMS riêng' : 'SAP chuẩn';
+      }
 
-        quickUserEl.value = user;
-        if (sheetId) quickGgsEl.value = sheetId;
-        quickModeEl.value = modeVal;
-        persistQuickConfig('auto');
+      function ggsModeLabelText(val) {
+        if (val === 'append_last_row') return 'Ghi nối tiếp dòng cuối';
+        if (val === 'replace_all') return 'Thay thế toàn bộ';
+        return 'Xóa cũ, giữ tiêu đề';
+      }
+
+      function applyLoginProfileToCurrentJob() {
+        persistJobLoginProfile();
+        const m = activeJobMode === 'zwms' ? 'zwms' : 'sap';
+        const prof = state.loginProfiles[m];
+        const sheetId = extractSheetId(prof.ggsLink);
+        const tabNote = prof.ggsSheetName ? ` · Tab: ${prof.ggsSheetName}` : '';
+        const connNote = prof.connection ? ` · Conn: ${prof.connection}` : '';
+        const clientNote = prof.client ? ` · Client: ${prof.client}` : '';
+        const appLabel = /^https?:\/\//i.test(prof.exePath) ? prof.exePath : (prof.exePath.split('\\').pop() || 'saplogon.exe');
+        const job = state.jobs[state.currentJobKey];
+        if (!job) return;
+        job.mode = m;
+        const loginStep = {
+          type: 'Đăng nhập',
+          mode: m,
+          user: prof.user,
+          connection: prof.connection,
+          client: prof.client,
+          sapPath: prof.exePath,
+          detail: `Mở ${appLabel} & đăng nhập ${modeLabelText(m)} · User: ${prof.user}${connNote}${clientNote}`,
+          qty: 1,
+          delay: '3 giây'
+        };
+        if (job.steps.length > 0 && job.steps[0].type === 'Đăng nhập') job.steps[0] = loginStep;
+        else job.steps.unshift(loginStep);
+
+        const ggsDetail = `Gửi dữ liệu lên Google Sheets (${sheetId ? sheetId.slice(0, 12) + '...' : 'chưa có ID'}${tabNote}) · ${ggsModeLabelText(prof.ggsMode)}`;
+        const gIdx = job.steps.findIndex((s) => s.type === 'Up Google Sheets');
+        if (gIdx >= 0) job.steps[gIdx].detail = ggsDetail;
+        else job.steps.push({ type: 'Up Google Sheets', detail: ggsDetail, qty: 1, delay: '3 giây' });
+
+        job.sub = `${modeLabelText(m)}${connNote} · User: ${prof.user} · ${job.steps.length} bước`;
         refreshJobsUI();
-        jobIoBadgeEl.classList.remove('hidden');
-        setTimeout(() => jobIoBadgeEl.classList.add('hidden'), 2400);
-      });
+        if (jobIoBadgeEl) {
+          jobIoBadgeEl.classList.remove('hidden');
+          setTimeout(() => jobIoBadgeEl.classList.add('hidden'), 2400);
+        }
+      }
+
+      document.getElementById('btn-apply-job-io').addEventListener('click', applyLoginProfileToCurrentJob);
+
+      // Setup auto mẫu theo chế độ SAP chuẩn hoặc ZWMS đang chọn
+      const autoSetupBtn = document.getElementById('btn-auto-setup-job');
+      if (autoSetupBtn) {
+        autoSetupBtn.addEventListener('click', () => {
+          persistJobLoginProfile();
+          const m = activeJobMode === 'zwms' ? 'zwms' : 'sap';
+          const prof = state.loginProfiles[m];
+          const job = state.jobs[state.currentJobKey];
+          if (!job) return;
+          const outPath = m === 'zwms' ? 'D:\\SAP\\TEST.xlsx' : 'Desktop\\ZMB52_duongkaka.xlsx';
+          if (job.steps.length && !window.confirm(`Thay ${job.steps.length} bước hiện tại bằng bộ bước mẫu "${modeLabelText(m)}"?`)) return;
+          if (m === 'zwms') {
+            job.steps = [
+              { type: 'Đăng nhập', mode: 'zwms', user: prof.user, connection: prof.connection, client: prof.client, sapPath: prof.exePath, detail: `Đăng nhập ZWMS · User: ${prof.user}`, qty: 1, delay: '3 giây' },
+              { type: 'Nhập mã', detail: 'C02', qty: 1, delay: '1 giây' },
+              { type: 'Dán List', detail: `Dán List 1 (${state.list1.join(', ')})`, qty: 1, delay: '1 giây' },
+              { type: 'Chọn phím', detail: 'F8 (Thực thi truy vấn ZWMS)', qty: 1, delay: '2 giây' },
+              { type: 'Chờ màn hình', detail: 'wait_change (chờ bảng dữ liệu ZWMS tải xong)', qty: 1, delay: '15 giây' },
+              { type: 'Xuất Excel', detail: `Ctrl+Shift+F7 → ${outPath}`, qty: 1, delay: '2 giây' },
+              { type: 'Up Google Sheets', detail: `Đẩy ${outPath} lên Google Sheets`, qty: 1, delay: '3 giây' }
+            ];
+          } else {
+            job.steps = [
+              { type: 'Đăng nhập', mode: 'sap', user: prof.user, connection: prof.connection, client: prof.client, sapPath: prof.exePath, detail: `Đăng nhập SAP chuẩn · User: ${prof.user}`, qty: 1, delay: '3 giây' },
+              { type: 'Nhập mã', detail: 'ZMB52', qty: 1, delay: '0.5 giây' },
+              { type: 'Chọn phím', detail: 'Enter', qty: 1, delay: '1.5 giây' },
+              { type: 'Chọn phím', detail: 'Tab (di chuyển đến ô Layout)', qty: 2, delay: '0.5 giây' },
+              { type: 'Chọn phím', detail: 'Ctrl + F9 (Mở Layout)', qty: 1, delay: '1 giây' },
+              { type: 'Nhập mã', detail: '/dươngkaka', qty: 1, delay: '1 giây' },
+              { type: 'Chọn phím', detail: 'F8 (Thực thi báo cáo SAP)', qty: 1, delay: '2 giây' },
+              { type: 'Chờ màn hình', detail: 'wait_change (chờ bảng kết quả tải xong)', qty: 1, delay: '10 giây' },
+              { type: 'Xuất Excel', detail: `Ctrl+Shift+F7 → ${outPath}`, qty: 1, delay: '2 giây' },
+              { type: 'Up Google Sheets', detail: `Đẩy ${outPath} lên Google Sheets`, qty: 1, delay: '3 giây' }
+            ];
+          }
+          applyLoginProfileToCurrentJob();
+          appendLog(`Đã tự động setup ${job.steps.length} bước mẫu theo chế độ ${modeLabelText(m)}!`, 'ok');
+        });
+      }
+
+      // Chạy trực tiếp Job đang khai báo ở tab Job
+      const runActiveJobBtn = document.getElementById('btn-run-active-job');
+      if (runActiveJobBtn) {
+        runActiveJobBtn.addEventListener('click', () => {
+          applyLoginProfileToCurrentJob();
+          const { labels, steps } = getJobRunData(state.currentJobKey);
+          startRun(labels, steps, getJobExcelPath(state.currentJobKey));
+        });
+      }
+
+      // Tạo link chia sẻ cấu hình Job (KHÔNG bao giờ chứa mật khẩu / Secret / Token)
+      function encodeJobConfigHash(jobKey) {
+        ensureLoginProfiles();
+        const job = state.jobs[jobKey];
+        if (!job) return '';
+        const mode = inferJobMode(job, jobKey);
+        const prof = state.loginProfiles[mode];
+        const safePayload = {
+          v: 1,
+          key: jobKey,
+          job: { label: job.label, title: job.title, sub: job.sub, mode, steps: job.steps },
+          profile: {
+            mode,
+            user: prof.user,
+            connection: prof.connection,
+            client: prof.client,
+            exePath: prof.exePath,
+            ggsLink: prof.ggsLink,
+            ggsSheetName: prof.ggsSheetName,
+            ggsMode: prof.ggsMode
+          },
+          list1: state.list1
+        };
+        const bytes = new TextEncoder().encode(JSON.stringify(safePayload));
+        let bin = '';
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+
+      function loadJobFromUrlHash() {
+        const h = window.location.hash || '';
+        const m = h.match(/jobcfg=([A-Za-z0-9\-_]+)/);
+        if (!m) return;
+        try {
+          let b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+          while (b64.length % 4) b64 += '=';
+          const bin = atob(b64);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          const data = JSON.parse(new TextDecoder().decode(bytes));
+          if (!data || !data.job || !Array.isArray(data.job.steps)) return;
+          ensureLoginProfiles();
+          const mode = (data.profile && data.profile.mode === 'zwms') || data.job.mode === 'zwms' ? 'zwms' : 'sap';
+          if (data.profile) {
+            state.loginProfiles[mode] = {
+              ...state.loginProfiles[mode],
+              user: data.profile.user || state.loginProfiles[mode].user,
+              connection: data.profile.connection || '',
+              client: data.profile.client || '',
+              exePath: data.profile.exePath || DEFAULT_SAP_PATH,
+              ggsLink: data.profile.ggsLink || state.loginProfiles[mode].ggsLink,
+              ggsSheetName: data.profile.ggsSheetName || '',
+              ggsMode: data.profile.ggsMode || 'clear_keep_header'
+            };
+          }
+          const k = data.key || `shared_${Date.now()}`;
+          state.jobs[k] = {
+            title: data.job.title || data.job.label || 'Job chia sẻ',
+            label: data.job.label || 'Job chia sẻ',
+            sub: data.job.sub || `${modeLabelText(mode)} · Nhập từ link cấu hình`,
+            mode,
+            custom: !['zwms', 'mb52', 'zmb52_dk'].includes(k),
+            steps: data.job.steps
+          };
+          state.currentJobKey = k;
+          if (Array.isArray(data.list1) && data.list1.length) state.list1 = data.list1;
+          saveState();
+          appendLog(`Đã nạp cấu hình Job "${state.jobs[k].label}" (${modeLabelText(mode)}, ${data.job.steps.length} bước) trực tiếp từ link!`, 'ok');
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          }
+        } catch (err) {
+          appendLog(`Không đọc được cấu hình Job từ link: ${err.message}`, 'warn');
+        }
+      }
+
+      const shareJobBtn = document.getElementById('btn-share-job-link');
+      if (shareJobBtn) {
+        shareJobBtn.addEventListener('click', async () => {
+          persistJobLoginProfile();
+          const tok = encodeJobConfigHash(state.currentJobKey);
+          const url = `${window.location.origin}${window.location.pathname}#jobcfg=${tok}`;
+          const ok = await copyTextReliable(url);
+          const lbl = document.getElementById('share-job-link-label');
+          if (lbl) {
+            lbl.textContent = ok ? 'Đã copy link!' : 'Không copy được';
+            setTimeout(() => { lbl.textContent = 'Copy link Job'; }, 2200);
+          }
+          appendLog(`Đã tạo link cấu hình Job "${state.jobs[state.currentJobKey].label}" (không kèm mật khẩu/secret). Mở trên máy khác là có sẵn toàn bộ bước!`, ok ? 'ok' : 'warn');
+        });
+      }
 
       // Copy & Download Buttons
       document.getElementById('btn-regen-autoit').addEventListener('click', renderAutoItScript);
@@ -2505,105 +2931,8 @@ EndFunc`;
         lbl.textContent = 'Đã sao chép agent.py!';
         setTimeout(() => { lbl.textContent = 'Sao chép agent.py'; }, 2000);
       });
-      const START_AGENT_BAT = `@echo off
-chcp 65001 >nul
-setlocal
-title duongkaka auto - Windows Local Agent (Auto-Update)
-
-set "APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto"
-set "AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1"
-set "AGENT_FILE=%~dp0agent.ps1"
-set "BIND_HOST=127.0.0.1"
-set "PORT=8765"
-set "TOKEN="
-
-if /I "%~1"=="lan" set "BIND_HOST=0.0.0.0"
-if not "%~2"=="" set "TOKEN=%~2"
-
-if not exist "%APP_DIR%" mkdir "%APP_DIR%" >nul 2>&1
-
-if not exist "%AGENT_FILE%" (
-  set "AGENT_FILE=%APP_DIR%\\agent.ps1"
-  echo [duongkaka auto] Dang kiem tra ban agent.ps1 moi nhat tu GitHub...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1.tmp' -TimeoutSec 6 -UseBasicParsing; if ((Get-Item '%APP_DIR%\\agent.ps1.tmp').Length -gt 2000) { Move-Item -Force '%APP_DIR%\\agent.ps1.tmp' '%APP_DIR%\\agent.ps1'; Write-Host 'Da cap nhat ban moi nhat!' -ForegroundColor Green } } catch { Write-Host 'Khong co mang - dung ban da luu tren may.' -ForegroundColor Yellow }"
-)
-
-if not exist "%AGENT_FILE%" (
-  echo [LOI] Khong tim thay hoac khong tai duoc agent.ps1! Hay kiem tra ket noi mang.
-  pause
-  exit /b 1
-)
-
-if /I "%BIND_HOST%"=="0.0.0.0" (
-  echo [LAN MODE] Dang bat Agent cho nhieu may tinh trong mang LAN tren port %PORT%...
-  echo Neu Windows chan, chay PowerShell Admin 1 lan: netsh http add urlacl url=http://+:%PORT%/ user=Everyone
-)
-
-powershell -NoProfile -ExecutionPolicy Bypass -File "%AGENT_FILE%" -Port %PORT% -BindHost "%BIND_HOST%" -Token "%TOKEN%"
-if errorlevel 1 (
-  echo.
-  echo [duongkaka auto] Agent dung voi ma loi %errorlevel%.
-  pause
-)
-`;
-      const INSTALL_AUTOSTART_BAT = `@echo off
-chcp 65001 >nul
-setlocal
-title duongkaka auto - Cai dat tu bat Agent tren Windows
-
-set "APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto"
-set "STARTUP_DIR=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"
-set "VBS_FILE=%STARTUP_DIR%\\DuongKakaAuto_Agent.vbs"
-set "AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1"
-set "BAT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/Start_Agent.bat"
-
-if /I "%~1"=="remove" (
-  if exist "%VBS_FILE%" del /f /q "%VBS_FILE%"
-  echo [OK] Da go bo tu dong khoi dong Agent khoi Startup.
-  pause
-  exit /b 0
-)
-
-echo ============================================================
-echo  duongkaka auto - Cai dat Agent tu bat cung Windows (1-click)
-echo  May tinh: %COMPUTERNAME% ^| User: %USERNAME%
-echo ============================================================
-
-if not exist "%APP_DIR%" mkdir "%APP_DIR%" >nul 2>&1
-
-if exist "%~dp0agent.ps1" (
-  copy /y "%~dp0agent.ps1" "%APP_DIR%\\agent.ps1" >nul
-) else (
-  echo [1/3] Dang tai agent.ps1 tu GitHub...
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1' -TimeoutSec 15 -UseBasicParsing"
-)
-
-if exist "%~dp0Start_Agent.bat" (
-  copy /y "%~dp0Start_Agent.bat" "%APP_DIR%\\Start_Agent.bat" >nul
-) else (
-  powershell -NoProfile -ExecutionPolicy Bypass -Command "try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%BAT_URL%' -OutFile '%APP_DIR%\\Start_Agent.bat' -TimeoutSec 10 -UseBasicParsing } catch {}"
-)
-
-if not exist "%APP_DIR%\\agent.ps1" (
-  echo [LOI] Khong tai duoc agent.ps1. Kiem tra internet va thu lai!
-  pause
-  exit /b 1
-)
-
-echo [2/3] Dang tao tu khoi dong trong Windows Startup...
-> "%VBS_FILE%" echo Set ws = CreateObject("WScript.Shell")
->> "%VBS_FILE%" echo ws.Run "powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File ""%APP_DIR%\\agent.ps1"" -Quiet", 0, False
-
-echo [3/3] Dang khoi dong Agent ngam va kiem tra ket noi...
-wscript.exe "%VBS_FILE%"
-timeout /t 2 /nobreak >nul
-powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/ping' -TimeoutSec 3; Write-Host ('[THANH CONG] Agent Online tren may: ' + $r.hostname + ' (v' + $r.version + ')') -ForegroundColor Green } catch { Write-Host '[CANH BAO] Chua ping duoc cong 8765. Thu mo Start_Agent.bat de xem log.' -ForegroundColor Yellow }"
-
-echo.
-echo Tu nay moi lan bat may tinh %COMPUTERNAME%, Agent se TU DONG CHAY ngam!
-echo De go bo: chay "Install_AutoStart.bat remove"
-pause
-`;
+      const START_AGENT_BAT = "@echo off\nchcp 65001 >nul\nsetlocal\ntitle duongkaka auto - Windows Local Agent (Auto-Update)\n\nset \"APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto\"\nset \"AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1\"\nset \"AGENT_FILE=%~dp0agent.ps1\"\nset \"BIND_HOST=127.0.0.1\"\nset \"PORT=8765\"\nset \"TOKEN=\"\n\nif /I \"%~1\"==\"lan\" set \"BIND_HOST=0.0.0.0\"\nif not \"%~2\"==\"\" set \"TOKEN=%~2\"\n\nif not exist \"%APP_DIR%\" mkdir \"%APP_DIR%\" >nul 2>&1\n\nif not exist \"%AGENT_FILE%\" (\n  set \"AGENT_FILE=%APP_DIR%\\agent.ps1\"\n  echo [duongkaka auto] Dang kiem tra ban agent.ps1 moi nhat tu GitHub...\n  powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1.tmp' -TimeoutSec 6 -UseBasicParsing; if ((Get-Item '%APP_DIR%\\agent.ps1.tmp').Length -gt 2000) { Move-Item -Force '%APP_DIR%\\agent.ps1.tmp' '%APP_DIR%\\agent.ps1'; Write-Host 'Da cap nhat ban moi nhat!' -ForegroundColor Green } } catch { Write-Host 'Khong co mang - dung ban da luu tren may.' -ForegroundColor Yellow }\"\n)\n\nif not exist \"%AGENT_FILE%\" (\n  echo [LOI] Khong tim thay hoac khong tai duoc agent.ps1! Hay kiem tra ket noi mang.\n  pause\n  exit /b 1\n)\n\nif /I \"%BIND_HOST%\"==\"0.0.0.0\" (\n  echo [LAN MODE] Dang bat Agent cho nhieu may tinh trong mang LAN tren port %PORT%...\n  echo Neu Windows chan, chay PowerShell Admin 1 lan: netsh http add urlacl url=http://+:%PORT%/ user=Everyone\n)\n\npowershell -NoProfile -ExecutionPolicy Bypass -File \"%AGENT_FILE%\" -Port %PORT% -BindHost \"%BIND_HOST%\" -Token \"%TOKEN%\"\nif errorlevel 1 (\n  echo.\n  echo [duongkaka auto] Agent dung voi ma loi %errorlevel%.\n  pause\n)\n";
+      const INSTALL_AUTOSTART_BAT = "@echo off\nchcp 65001 >nul\nsetlocal\ntitle duongkaka auto - Cai dat 1 lan (Tu bat cung Windows + duongkaka://)\n\nset \"APP_DIR=%LOCALAPPDATA%\\DuongKakaAuto\"\nset \"STARTUP_DIR=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\"\nset \"VBS_FILE=%STARTUP_DIR%\\DuongKakaAuto_Agent.vbs\"\nset \"HIDDEN_LAUNCHER=%APP_DIR%\\Run_Hidden.vbs\"\nset \"RUNNER_PS1=%APP_DIR%\\launch_hidden.ps1\"\nset \"AGENT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1\"\nset \"BAT_URL=https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/Start_Agent.bat\"\n\nif /I \"%~1\"==\"remove\" (\n  if exist \"%VBS_FILE%\" del /f /q \"%VBS_FILE%\"\n  if exist \"%HIDDEN_LAUNCHER%\" del /f /q \"%HIDDEN_LAUNCHER%\"\n  if exist \"%RUNNER_PS1%\" del /f /q \"%RUNNER_PS1%\"\n  reg delete \"HKCU\\Software\\Classes\\duongkaka\" /f >nul 2>&1\n  echo [OK] Da go bo tu khoi dong Startup va giao thuc duongkaka://.\n  pause\n  exit /b 0\n)\n\necho ============================================================\necho  duongkaka auto - Cai dat 1 lan duy nhat (Khong can Admin/Python)\necho  May tinh: %COMPUTERNAME% ^| User: %USERNAME%\necho  Sau khi cai: Mo link web la tu dong chay, khong can bat tay!\necho ============================================================\n\nif not exist \"%APP_DIR%\" mkdir \"%APP_DIR%\" >nul 2>&1\n\nif exist \"%~dp0agent.ps1\" (\n  copy /y \"%~dp0agent.ps1\" \"%APP_DIR%\\agent.ps1\" >nul\n) else (\n  echo [1/4] Dang tai agent.ps1 moi nhat tu GitHub...\n  powershell -NoProfile -ExecutionPolicy Bypass -Command \"[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%AGENT_URL%' -OutFile '%APP_DIR%\\agent.ps1' -TimeoutSec 15 -UseBasicParsing\"\n)\n\nif exist \"%~dp0Start_Agent.bat\" (\n  copy /y \"%~dp0Start_Agent.bat\" \"%APP_DIR%\\Start_Agent.bat\" >nul\n) else (\n  powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '%BAT_URL%' -OutFile '%APP_DIR%\\Start_Agent.bat' -TimeoutSec 10 -UseBasicParsing } catch {}\"\n)\n\nif not exist \"%APP_DIR%\\agent.ps1\" (\n  echo [LOI] Khong tai duoc agent.ps1. Kiem tra internet va thu lai!\n  pause\n  exit /b 1\n)\n\necho [2/4] Dang tao trinh chay ngam tu cap nhat (khong hien cua so den)...\n> \"%RUNNER_PS1%\" echo $ErrorActionPreference = 'SilentlyContinue'\n>> \"%RUNNER_PS1%\" echo $appDir = Join-Path $env:LOCALAPPDATA 'DuongKakaAuto'\n>> \"%RUNNER_PS1%\" echo $agentFile = Join-Path $appDir 'agent.ps1'\n>> \"%RUNNER_PS1%\" echo try { $p = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/ping' -TimeoutSec 1; if ($p.ok) { exit 0 } } catch {}\n>> \"%RUNNER_PS1%\" echo try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1' -OutFile \"$agentFile.new\" -TimeoutSec 5 -UseBasicParsing; if ((Test-Path \"$agentFile.new\") -and (Get-Item \"$agentFile.new\").Length -gt 2000) { Move-Item -Force \"$agentFile.new\" $agentFile } } catch {}\n>> \"%RUNNER_PS1%\" echo if (Test-Path $agentFile) { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', $agentFile, '-Quiet') }\n\n> \"%HIDDEN_LAUNCHER%\" echo Set ws = CreateObject(\"WScript.Shell\")\n>> \"%HIDDEN_LAUNCHER%\" echo ws.Run \"powershell.exe -WindowStyle Hidden -NoProfile -ExecutionPolicy Bypass -File \"\"%RUNNER_PS1%\"\"\", 0, False\n\necho [3/4] Dang cai tu khoi dong Windows Startup va giao thuc duongkaka://...\ncopy /y \"%HIDDEN_LAUNCHER%\" \"%VBS_FILE%\" >nul\nreg add \"HKCU\\Software\\Classes\\duongkaka\" /ve /d \"URL:DuongKaka Auto Agent\" /f >nul\nreg add \"HKCU\\Software\\Classes\\duongkaka\" /v \"URL Protocol\" /d \"\" /f >nul\nreg add \"HKCU\\Software\\Classes\\duongkaka\\shell\\open\\command\" /ve /d \"wscript.exe \\\"%HIDDEN_LAUNCHER%\\\"\" /f >nul\n\necho [4/4] Dang khoi dong Agent ngam va kiem tra ket noi...\nwscript.exe \"%HIDDEN_LAUNCHER%\"\ntimeout /t 3 /nobreak >nul\npowershell -NoProfile -ExecutionPolicy Bypass -Command \"try { $r = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/ping' -TimeoutSec 3; Write-Host ('[THANH CONG] Agent Online tren may: ' + $r.hostname + ' (v' + $r.version + ')') -ForegroundColor Green } catch { Write-Host '[CANH BAO] Chua ping duoc cong 8765. Thu doi 3 giay roi bam Kiem tra Agent tren web.' -ForegroundColor Yellow }\"\n\necho.\necho [HOAN TAT] Tu nay tren may %COMPUTERNAME%:\necho   - Agent TU DONG CHAY ngam moi khi mo Windows.\necho   - Lo bi tat: bam nut \"Bat ngam Agent\" ngay tren link web (duongkaka://start).\necho   - Go bo: chay \"Install_AutoStart.bat remove\"\npause\n";
       document.getElementById('btn-dl-agent').addEventListener('click', () => {
         downloadTextFile('agent.py', document.getElementById('agent-code').textContent);
       });
@@ -2763,6 +3092,40 @@ pause
         return false;
       }
       document.getElementById('btn-check-agent').addEventListener('click', () => checkLocalAgent(false));
+
+      function wakeLocalAgent() {
+        const badge = document.getElementById('agent-status-badge');
+        if (badge) {
+          badge.textContent = 'Đang đánh thức Agent...';
+          badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-primary font-label text-label-sm';
+        }
+        appendLog('Đang gửi lệnh đánh thức duongkaka://start tới Windows Agent...', 'info');
+        try {
+          const iframe = document.createElement('iframe');
+          iframe.style.display = 'none';
+          iframe.src = 'duongkaka://start';
+          document.body.appendChild(iframe);
+          setTimeout(() => { try { document.body.removeChild(iframe); } catch (_) {} }, 2500);
+        } catch (_) {
+          window.location.href = 'duongkaka://start';
+        }
+        let tries = 0;
+        const wakeTimer = setInterval(async () => {
+          tries++;
+          const ok = await checkLocalAgent(true);
+          if (ok) {
+            clearInterval(wakeTimer);
+            appendLog('Agent đã tự bật ngầm thành công — sẵn sàng chạy mọi Job từ link này!', 'ok');
+          } else if (tries >= 8) {
+            clearInterval(wakeTimer);
+            appendLog('Chưa thấy Agent phản hồi. Nếu đây là lần đầu trên máy này, bấm "Cài 1 lần (AutoStart)" và chạy Install_AutoStart.bat 1 lần duy nhất!', 'warn');
+          }
+        }, 1000);
+      }
+      ['btn-wake-agent', 'btn-wake-agent-code'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', wakeLocalAgent);
+      });
 
       // =========================================================
       // TÁC VỤ TỰ DO NGOÀI LUỒNG (ĐA BƯỚC TIẾNG VIỆT → TỰ CHẠY)
@@ -3467,6 +3830,7 @@ pause
       });
 
       // Initial Boot
+      loadJobFromUrlHash();
       hydrateInputsFromState();
       renderAgentPresets();
       syncWorkflowStatusUI();
@@ -3475,7 +3839,9 @@ pause
       renderAppsScript();
       refreshJobsUI();
       checkLocalAgent(true);
-      setInterval(() => { if (!agentWasOnline) checkLocalAgent(true); }, 5000);
+      setInterval(() => {
+        if (!agentWasOnline && document.visibilityState === 'visible') checkLocalAgent(true);
+      }, 10000);
     })();
   </script>
 </body>

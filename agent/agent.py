@@ -457,21 +457,51 @@ def run_steps(payload):
             push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})")
 
             if stype == "Đăng nhập":
-                if os.path.exists(sap_path):
+                creds_map = payload.get("credentialsByMode") or {}
+                step_mode = str(step.get("mode") or payload.get("mode") or "sap").strip().lower()
+                prof = creds_map.get(step_mode) if isinstance(creds_map, dict) else None
+                prof = prof if isinstance(prof, dict) else {}
+                login_path = str(step.get("sapPath") or prof.get("sapPath") or sap_path).strip()
+                login_user = str(step.get("user") or prof.get("user") or user).strip()
+                login_pass = str(prof.get("pass") if prof.get("pass") else password)
+                login_conn = str(step.get("connection") or prof.get("connection") or payload.get("connection") or "").strip()
+                login_client = str(step.get("client") or prof.get("client") or payload.get("client") or "").strip()
+                mode_lbl = "ZWMS" if step_mode == "zwms" else "SAP chuẩn"
+                push_log(f"Đăng nhập [{mode_lbl}] User={login_user}" + (f" | Conn={login_conn}" if login_conn else "") + (f" | Client={login_client}" if login_client else ""), "info")
+
+                if re.match(r"^https?://", login_path, re.I):
+                    webbrowser.open(login_path)
+                elif os.path.exists(login_path):
                     try:
-                        subprocess.Popen([sap_path])
+                        subprocess.Popen([login_path])
                     except OSError:
-                        os.startfile(sap_path)
+                        os.startfile(login_path)
                 else:
-                    push_log(f"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.", "warn")
+                    push_log(f"Cảnh báo: không thấy {login_path}, tiếp tục nếu ứng dụng đang mở.", "warn")
                 if not sleep_interruptible(sec):
                     break
-                if user:
-                    pyperclip.copy(user)
+
+                if login_conn and not re.match(r"^https?://", login_path, re.I):
+                    pyautogui.hotkey("ctrl", "f")
+                    time.sleep(0.3)
+                    pyperclip.copy(login_conn)
+                    pyautogui.hotkey("ctrl", "v")
+                    time.sleep(0.25)
+                    pyautogui.press("enter")
+                    if not sleep_interruptible(1.8):
+                        break
+                if login_client:
+                    pyperclip.copy(login_client)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("tab")
-                if password:
-                    pyperclip.copy(password)
+                    time.sleep(0.15)
+                if login_user:
+                    pyperclip.copy(login_user)
+                    pyautogui.hotkey("ctrl", "v")
+                    pyautogui.press("tab")
+                    time.sleep(0.12)
+                if login_pass:
+                    pyperclip.copy(login_pass)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("enter")
             elif stype == "Thao tác Excel":

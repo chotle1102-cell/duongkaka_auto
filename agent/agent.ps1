@@ -559,15 +559,49 @@ namespace DuongKaka {
 
             switch -Wildcard ($stype) {
                 'Đăng nhập' {
-                    if (Test-Path $sapPath) { Start-Process -FilePath $sapPath }
-                    else { WLog "Khong thay $sapPath, tiep tuc neu SAP dang mo." 'warn' }
-                    if (-not (Sleep-Interruptible $sec)) { break }
-                    if ($p.user) {
-                        Paste-Text ([string]$p.user)
-                        [DuongKaka.Win32]::PressVk(0x09)
+                    $stepMode = ([string]$(if ($s.mode) { $s.mode } elseif ($p.mode) { $p.mode } else { 'sap' })).Trim().ToLower()
+                    $prof = $null
+                    if ($p.credentialsByMode -and $p.credentialsByMode.$stepMode) {
+                        $prof = $p.credentialsByMode.$stepMode
                     }
-                    if ($p.pass) {
-                        Paste-Text ([string]$p.pass)
+                    $loginPath = [string]$(if ($s.sapPath) { $s.sapPath } elseif ($prof -and $prof.sapPath) { $prof.sapPath } else { $sapPath })
+                    $loginUser = [string]$(if ($s.user) { $s.user } elseif ($prof -and $prof.user) { $prof.user } else { $p.user })
+                    $loginPass = [string]$(if ($prof -and $prof.pass) { $prof.pass } else { $p.pass })
+                    $loginConn = [string]$(if ($s.connection) { $s.connection } elseif ($prof -and $prof.connection) { $prof.connection } else { $p.connection })
+                    $loginClient = [string]$(if ($s.client) { $s.client } elseif ($prof -and $prof.client) { $prof.client } else { $p.client })
+                    $modeLabel = if ($stepMode -eq 'zwms') { 'ZWMS' } else { 'SAP chuan' }
+                    WLog "Dang nhap [$modeLabel] User=$loginUser$(if ($loginConn) { " | Conn=$loginConn" })$(if ($loginClient) { " | Client=$loginClient" })" 'info'
+
+                    if ($loginPath -match '^https?://') {
+                        Start-Process $loginPath
+                    } elseif (Test-Path $loginPath) {
+                        Start-Process -FilePath $loginPath
+                    } else {
+                        WLog "Khong thay $loginPath, tiep tuc neu ung dung dang mo." 'warn'
+                    }
+                    if (-not (Sleep-Interruptible $sec)) { break }
+
+                    if ($loginConn -and ($loginPath -notmatch '^https?://')) {
+                        # Tim nhanh connection trong SAP Logon bang Ctrl+F -> Enter
+                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x46))
+                        Start-Sleep -Milliseconds 300
+                        Paste-Text $loginConn
+                        Start-Sleep -Milliseconds 250
+                        [DuongKaka.Win32]::PressVk(0x0D)
+                        if (-not (Sleep-Interruptible 1.8)) { break }
+                    }
+                    if ($loginClient) {
+                        Paste-Text $loginClient
+                        [DuongKaka.Win32]::PressVk(0x09)
+                        Start-Sleep -Milliseconds 150
+                    }
+                    if ($loginUser) {
+                        Paste-Text $loginUser
+                        [DuongKaka.Win32]::PressVk(0x09)
+                        Start-Sleep -Milliseconds 120
+                    }
+                    if ($loginPass) {
+                        Paste-Text $loginPass
                         [DuongKaka.Win32]::PressVk(0x0D)
                     }
                 }
