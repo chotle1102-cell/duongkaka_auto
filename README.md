@@ -10,8 +10,8 @@ duongkaka-auto/
 ├── agent/
 │   ├── Install_AutoStart.bat  # Cài đặt 1-click tự bật Agent ngầm cùng Windows (không cần Admin/Python)
 │   ├── Start_Agent.bat        # Khởi chạy 1-click trên Windows (tự cập nhật từ GitHub, hỗ trợ LAN mode)
-│   ├── agent.ps1              # Windows Local Agent v2.1.0 (PowerShell 5.1, hostname, X-Agent-Token, /upload-excel)
-│   ├── agent.py               # Windows Local Agent v2.1.0 (Python, --host/--port/--token, /upload-excel)
+│   ├── agent.ps1              # Windows Local Agent v2.1.0 (PowerShell 5.1, Excel COM, hostname, X-Agent-Token, /upload-excel)
+│   ├── agent.py               # Windows Local Agent v2.1.0 (Python, openpyxl, --host/--port/--token, /upload-excel)
 │   └── requirements.txt       # pyautogui, pyperclip, openpyxl
 ├── apps-script/
 │   └── Code.gs                # Google Apps Script v1.2.0 (clear_keep_header | append_last_row | replace_all)
@@ -31,8 +31,10 @@ duongkaka-auto/
    - **`Install_AutoStart.bat`**: chạy 1 lần trên bất kỳ máy Windows nào (không cần Python/Admin) → tự cài vào `%LOCALAPPDATA%\DuongKakaAuto\`, tạo Startup launcher chạy ngầm mỗi khi mở máy, và ping kiểm tra `hostname` ngay. Gỡ cài đặt: `Install_AutoStart.bat remove`.
    - **`Start_Agent.bat`**: tự cập nhật `agent.ps1` mới nhất từ GitHub (tự dùng bản cache khi mất mạng), kiểm tra **single-instance** không báo lỗi trùng cổng `8765`.
    - **Chế độ LAN đa máy tính**: `Start_Agent.bat lan <token>` (hoặc `python agent.py --host 0.0.0.0 --token <token>`), sau đó thêm URL `http://<IP_LAN>:8765` vào thanh **Máy chạy Agent** trên Web Console (tự hiển thị `Online: <COMPUTERNAME>`).
-3. **Bộ phân tích đa bước tiếng Việt (Unicode-safe)**
+3. **Bộ phân tích đa bước tiếng Việt & Engine `Thao tác Excel` trực tiếp (COM / `openpyxl`)**
    - Tab **Tác vụ tự do (Nói/Gõ)** xử lý chính xác mô tả **đa bước**: danh sách đánh số (`1. ... 2. ...`, `Bước 1: ...`), câu nối tiếng Việt (`sau đó`, `tiếp theo`, `rồi`, `xong`, `và <hành động>`), dấu phẩy/chấm/mũi tên (`→`, `->`), câu nói liền không dấu phẩy, và bảo vệ nội dung trong ngoặc kép (`"..."`).
+   - Hỗ trợ bước **`Thao tác Excel`** chạy **trực tiếp qua Excel COM (`agent.ps1`) hoặc `openpyxl` (`agent.py`)** không dùng phím tắt ribbon dễ lỗi hay khóa file: `open_file`, `rename_sheet`, `add_sheet`, `delete_sheet`, `select_sheet`, `copy_sheet`, `write_cell` (cả `ghi ô A1 giá trị "X"` và `ghi "X" vào ô A1`), `clear_sheet` (giữ tiêu đề hoặc toàn bộ), `autofit`, `save_file`, `close_excel`.
+   - Ví dụ mô tả chạy thẳng: `Mở file Excel D:\SAP\TEST.xlsx. Đổi tên sheet Sheet1 thành TonKho. Ghi "Tổng hợp" vào ô A1. Căn chỉnh cột. Lưu file. Up lên Google Sheets.`
    - Hỗ trợ xem tổng thời gian ước tính, **Thêm bước / Sửa / Lên / Xuống / Xóa**, hoặc lưu thẳng thành Job tái sử dụng.
 4. **Thực thi thật & Đồng bộ Google Sheets (`POST /upload-excel` + `Code.gs v1.2.0`)**
    - Endpoints trên Agent: `GET /ping`, `GET /status`, `POST /run`, `POST /stop`, `POST /upload-excel` (đọc `.xlsx` / `.csv` / `.tsv` rồi đẩy lên Apps Script).

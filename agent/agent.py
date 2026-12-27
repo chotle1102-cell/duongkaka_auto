@@ -265,6 +265,149 @@ def open_app_target(target_raw):
         os.startfile(target)
 
 
+def clean_sheet_name(name):
+    return re.sub(r'[\\/?*\[\]:]', '_', str(name or '')).strip()[:31]
+
+
+def find_excel_sheet(wb, sheet_ref):
+    ref = str(sheet_ref or "").strip()
+    if not ref:
+        return wb.active
+    if ref.isdigit():
+        idx = int(ref) - 1
+        if 0 <= idx < len(wb.sheetnames):
+            return wb[wb.sheetnames[idx]]
+        raise IndexError(f"Không có sheet thứ {ref} (file có {len(wb.sheetnames)} sheet).")
+    for name in wb.sheetnames:
+        if name.lower() == ref.lower():
+            return wb[name]
+    raise KeyError(f"Không tìm thấy sheet '{ref}'.")
+
+
+def ensure_excel_wb(ctx, file_path, default_path):
+    if not openpyxl:
+        raise RuntimeError("Thiếu thư viện openpyxl (chạy: pip install openpyxl)")
+    target = resolve_user_path(file_path or ctx.get("path") or default_path)
+    if not target:
+        raise ValueError("Chưa có đường dẫn file Excel.")
+    if ctx.get("wb") is not None and ctx.get("path", "").lower() == target.lower():
+        return ctx["wb"]
+    if ctx.get("wb") is not None and ctx.get("dirty"):
+        ctx["wb"].save(ctx["path"])
+        ctx["wb"].close()
+    if os.path.exists(target):
+        wb = openpyxl.load_workbook(target)
+    else:
+        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+        wb = openpyxl.Workbook()
+        wb.save(target)
+        push_log(f"Đã tạo file Excel mới: {target}", "ok")
+    ctx["wb"] = wb
+    ctx["path"] = target
+    ctx["dirty"] = False
+    return wb
+
+
+def run_excel_action(step, ctx, default_path):
+    action = str(step.get("action") or step.get("value") or "").strip().lower()
+    file_arg = str(step.get("file") or "")
+    sheet_arg = str(step.get("sheet") or "")
+    new_name = clean_sheet_name(step.get("newName") or "")
+    cell_arg = str(step.get("cell") or "").strip()
+    text_arg = "" if step.get("text") is None else str(step.get("text"))
+    keep_header = True if step.get("keepHeader") is None else bool(step.get("keepHeader"))
+
+    if action == "open_file":
+        ensure_excel_wb(ctx, file_arg, default_path)
+        ctx["open_after"] = True
+        push_log(f"Đã nạp Excel: {ctx['path']} (sheet: {ctx['wb'].active.title})", "ok")
+        return
+
+    wb = ensure_excel_wb(ctx, file_arg, default_path)
+
+    if action == "rename_sheet":
+        if not new_name:
+            raise ValueError("Thiếu tên sheet mới (newName).")
+        ws = find_excel_sheet(wb, sheet_arg)
+        old = ws.title
+        if old.lower() == new_name.lower():
+            push_log(f"Sheet '{old}' đã mang tên này.")
+            return
+        if any(n.lower() == new_name.lower() for n in wb.sheetnames):
+            raise ValueError(f"Tên sheet '{new_name}' đã tồn tại.")
+        ws.title = new_name
+        ctx["dirty"] = True
+        push_log(f"Đã đổi tên sheet '{old}' → '{new_name}'.", "ok")
+    elif action == "add_sheet":
+        tname = new_name or clean_sheet_name(sheet_arg)
+        if tname and any(n.lower() == tname.lower() for n in wb.sheetnames):
+            wb.active = wb.sheetnames.index(next(n for n in wb.sheetnames if n.lower() == tname.lower()))
+            push_log(f"Sheet '{tname}' đã tồn tại — đã chọn sheet này.")
+            return
+        ws = wb.create_sheet(title=tname or None)
+        wb.active = wb.sheetnames.index(ws.title)
+        ctx["dirty"] = True
+        push_log(f"Đã tạo sheet mới '{ws.title}'.", "ok")
+    elif action == "delete_sheet":
+        if len(wb.sheetnames) <= 1:
+            raise ValueError("Không thể xóa sheet cuối cùng trong file Excel.")
+        ws = find_excel_sheet(wb, sheet_arg)
+        dname = ws.title
+        del wb[dname]
+        ctx["dirty"] = True
+        push_log(f"Đã xóa sheet '{dname}'.", "ok")
+    elif action == "select_sheet":
+        ws = find_excel_sheet(wb, sheet_arg)
+        wb.active = wb.sheetnames.index(ws.title)
+        push_log(f"Đã chuyển sang sheet '{ws.title}'.", "ok")
+    elif action == "copy_sheet":
+        ws = find_excel_sheet(wb, sheet_arg)
+        copied = wb.copy_worksheet(ws)
+        if new_name:
+            if any(n.lower() == new_name.lower() for n in wb.sheetnames):
+                raise ValueError(f"Tên sheet '{new_name}' đã tồn tại.")
+            copied.title = new_name
+        ctx["dirty"] = True
+        push_log(f"Đã nhân bản sheet '{ws.title}' → '{copied.title}'.", "ok")
+    elif action == "write_cell":
+        if not cell_arg:
+            raise ValueError("Thiếu địa chỉ ô Excel (vd: A1).")
+        ws = find_excel_sheet(wb, sheet_arg)
+        ws[cell_arg] = text_arg
+        ctx["dirty"] = True
+        push_log(f"Đã ghi '{text_arg}' vào ô {cell_arg} (sheet '{ws.title}').", "ok")
+    elif action == "clear_sheet":
+        ws = find_excel_sheet(wb, sheet_arg)
+        start_r = 2 if keep_header else 1
+        for row in ws.iter_rows(min_row=start_r, max_row=ws.max_row, max_col=ws.max_column):
+            for c in row:
+                c.value = None
+        ctx["dirty"] = True
+        push_log(f"Đã xóa nội dung sheet '{ws.title}' ({'giữ tiêu đề' if keep_header else 'toàn bộ'}).", "ok")
+    elif action == "autofit":
+        ws = find_excel_sheet(wb, sheet_arg)
+        for col_cells in ws.columns:
+            max_len = max((len(str(c.value or "")) for c in col_cells), default=8)
+            col_letter = col_cells[0].column_letter
+            ws.column_dimensions[col_letter].width = min(max(max_len + 3, 10), 60)
+        ctx["dirty"] = True
+        push_log(f"Đã căn chỉnh độ rộng cột sheet '{ws.title}'.", "ok")
+    elif action == "save_file":
+        wb.save(ctx["path"])
+        ctx["dirty"] = False
+        push_log(f"Đã lưu file Excel: {ctx['path']}", "ok")
+    elif action == "close_excel":
+        if ctx.get("dirty"):
+            wb.save(ctx["path"])
+            ctx["dirty"] = False
+        wb.close()
+        ctx["wb"] = None
+        ctx["open_after"] = False
+        push_log(f"Đã lưu và đóng file Excel: {ctx['path']}", "ok")
+    else:
+        raise ValueError(f"Không hỗ trợ thao tác Excel: '{action}'.")
+
+
 def run_steps(payload):
     sap_path = payload.get("sapPath") or r"C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe"
     steps = payload.get("steps") or []
@@ -277,6 +420,8 @@ def run_steps(payload):
     ggs_sheet_name = str(payload.get("ggsSheetName") or "").strip()
     ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
     ggs_secret = str(payload.get("ggsSecret") or "")
+    has_excel_actions = any(s.get("type") == "Thao tác Excel" for s in steps)
+    excel_ctx = {"wb": None, "path": "", "dirty": False, "open_after": False}
 
     with STATE_LOCK:
         WORKER_STATE["running"] = True
@@ -318,6 +463,8 @@ def run_steps(payload):
                     pyperclip.copy(password)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("enter")
+            elif stype == "Thao tác Excel":
+                run_excel_action(step, excel_ctx, excel_path)
             elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
                 press_combo_or_key(value or detail, qty)
             elif stype in ("Mở ứng dụng", "open_app"):
@@ -329,9 +476,15 @@ def run_steps(payload):
                 webbrowser.open(url)
             elif stype in ("Mở file / thư mục", "open_path"):
                 target = resolve_user_path(value or detail)
-                if not os.path.exists(target):
-                    raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
-                os.startfile(target)
+                is_excel = bool(re.search(r"\.(xlsx|xls|xlsm)$", target, re.I))
+                if is_excel and has_excel_actions:
+                    ensure_excel_wb(excel_ctx, target, excel_path)
+                    excel_ctx["open_after"] = True
+                    push_log(f"Đã nạp Excel để thao tác trước khi mở hiển thị: {target}", "ok")
+                else:
+                    if not os.path.exists(target):
+                        raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
+                    os.startfile(target)
             elif stype in ("Gõ văn bản", "type_text"):
                 txt = value if value != "" else detail
                 for _ in range(qty):
@@ -381,7 +534,7 @@ def run_steps(payload):
                 pyautogui.hotkey("ctrl", "shift", "f7")
                 if not sleep_interruptible(1.0):
                     break
-                m_path = re.search(r"([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)", detail)
+                m_path = re.search(r"([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)", detail)
                 target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
                 if payload.get("deleteOldBeforeExport") and target_path and os.path.exists(target_path):
                     try:
@@ -391,9 +544,13 @@ def run_steps(payload):
                 pyperclip.copy(target_path)
                 pyautogui.hotkey("ctrl", "v")
                 pyautogui.press("enter")
+                excel_ctx["path"] = target_path
             elif stype == "Up Google Sheets":
-                m_path = re.search(r"([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)", detail)
-                src_excel = resolve_user_path(m_path.group(1) if m_path else excel_path)
+                if excel_ctx.get("wb") is not None and excel_ctx.get("dirty"):
+                    excel_ctx["wb"].save(excel_ctx["path"])
+                    excel_ctx["dirty"] = False
+                m_path = re.search(r"([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)", detail)
+                src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get("path") or excel_path))
                 upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)
             else:
                 text = (value or detail).split("→")[0].strip()
@@ -408,6 +565,19 @@ def run_steps(payload):
     except Exception as exc:
         push_log(f"Lỗi thực thi: {exc}", "error")
     finally:
+        if excel_ctx.get("wb") is not None:
+            try:
+                if excel_ctx.get("dirty"):
+                    excel_ctx["wb"].save(excel_ctx["path"])
+                    push_log(f"Đã tự động lưu file Excel: {excel_ctx['path']}", "ok")
+                excel_ctx["wb"].close()
+            except Exception as exc:
+                push_log(f"Cảnh báo lưu Excel: {exc}", "warn")
+        if excel_ctx.get("open_after") and excel_ctx.get("path") and os.path.exists(excel_ctx["path"]):
+            try:
+                os.startfile(excel_ctx["path"])
+            except Exception:
+                pass
         with STATE_LOCK:
             WORKER_STATE["running"] = False
         STOP_EVENT.clear()

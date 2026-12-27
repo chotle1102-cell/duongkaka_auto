@@ -282,6 +282,209 @@ namespace DuongKaka {
         return $resp
     }
 
+    $ExcelCtx = @{ App = $null; Wb = $null; Path = ''; Created = $false; Visible = $false }
+
+    function Get-CleanSheetName([string]$Name) {
+        $n = ($Name -replace '[\\/\?\*\[\]:]', '_').Trim()
+        if ($n.Length -gt 31) { $n = $n.Substring(0, 31) }
+        return $n
+    }
+
+    function Release-ExcelCom {
+        param([bool]$CloseHiddenOnly = $true)
+        try {
+            if ($ExcelCtx.Wb -and (-not $CloseHiddenOnly -or -not $ExcelCtx.Visible)) {
+                $ExcelCtx.Wb.Close($false) | Out-Null
+            }
+        } catch {}
+        try {
+            if ($ExcelCtx.App -and $ExcelCtx.Created -and (-not $CloseHiddenOnly -or -not $ExcelCtx.Visible)) {
+                $ExcelCtx.App.Quit()
+            }
+        } catch {}
+        if ($ExcelCtx.Wb) { try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($ExcelCtx.Wb) } catch {} }
+        if ($ExcelCtx.App) { try { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($ExcelCtx.App) } catch {} }
+        $ExcelCtx.Wb = $null; $ExcelCtx.App = $null; $ExcelCtx.Created = $false; $ExcelCtx.Visible = $false
+        [GC]::Collect()
+    }
+
+    function Ensure-ExcelWorkbook {
+        param([string]$FilePath, [bool]$ShowWindow = $false)
+        $target = Resolve-WinPath $(if ($FilePath) { $FilePath } elseif ($ExcelCtx.Path) { $ExcelCtx.Path } else { $excelPath })
+        if (-not $target) { throw 'Chua co duong dan file Excel.' }
+
+        if ($ExcelCtx.Wb -and ($ExcelCtx.Path -ieq $target)) {
+            if ($ShowWindow -and $ExcelCtx.App) {
+                $ExcelCtx.App.Visible = $true
+                $ExcelCtx.Visible = $true
+            }
+            return $ExcelCtx.Wb
+        }
+
+        if ($ExcelCtx.Wb) {
+            try { $ExcelCtx.Wb.Save() } catch {}
+            Release-ExcelCom -CloseHiddenOnly $true
+        }
+
+        $app = $null
+        $wb = $null
+        try {
+            $app = [System.Runtime.InteropServices.Marshal]::GetActiveObject('Excel.Application')
+            foreach ($openWb in $app.Workbooks) {
+                if ($openWb.FullName -ieq $target) {
+                    $wb = $openWb
+                    $ExcelCtx.Created = $false
+                    $ExcelCtx.Visible = [bool]$app.Visible
+                    break
+                }
+            }
+        } catch {}
+
+        if (-not $wb) {
+            if (-not $app) {
+                $app = New-Object -ComObject Excel.Application
+                $ExcelCtx.Created = $true
+            }
+            $app.DisplayAlerts = $false
+            $app.Visible = $ShowWindow
+            $ExcelCtx.Visible = $ShowWindow
+            if (Test-Path -LiteralPath $target) {
+                $wb = $app.Workbooks.Open($target)
+            } else {
+                $dir = Split-Path -Parent $target
+                if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+                $wb = $app.Workbooks.Add()
+                $wb.SaveAs($target)
+                WLog "Da tao file Excel moi: $target" 'ok'
+            }
+        }
+
+        $ExcelCtx.App = $app
+        $ExcelCtx.Wb = $wb
+        $ExcelCtx.Path = $target
+        return $wb
+    }
+
+    function Find-ExcelSheet($Wb, [string]$SheetRef) {
+        $ref = ([string]$SheetRef).Trim()
+        if (-not $ref) { return $Wb.ActiveSheet }
+        if ($ref -match '^\d+$') {
+            $idx = [int]$ref
+            if ($idx -ge 1 -and $idx -le $Wb.Worksheets.Count) { return $Wb.Worksheets.Item($idx) }
+            throw "Khong co sheet thu $idx (file co $($Wb.Worksheets.Count) sheet)."
+        }
+        foreach ($ws in $Wb.Worksheets) {
+            if ($ws.Name -ieq $ref) { return $ws }
+        }
+        throw "Khong tim thay sheet '$ref'."
+    }
+
+    function Invoke-ExcelStep($Step) {
+        $action = ([string]$(if ($Step.action) { $Step.action } else { $Step.value })).Trim().ToLower()
+        $fileArg = [string]$Step.file
+        $sheetArg = [string]$Step.sheet
+        $newName = Get-CleanSheetName ([string]$Step.newName)
+        $cellArg = ([string]$Step.cell).Trim()
+        $textArg = [string]$Step.text
+        $keepHeader = if ($null -ne $Step.keepHeader) { [bool]$Step.keepHeader } else { $true }
+
+        if ($action -eq 'open_file') {
+            $wb = Ensure-ExcelWorkbook -FilePath $fileArg -ShowWindow $true
+            WLog "Da mo Excel qua COM: $($ExcelCtx.Path) (sheet: $($wb.ActiveSheet.Name))" 'ok'
+            return
+        }
+
+        $wb = Ensure-ExcelWorkbook -FilePath $fileArg -ShowWindow $ExcelCtx.Visible
+
+        switch ($action) {
+            'rename_sheet' {
+                if (-not $newName) { throw 'Thieu ten sheet moi (newName).' }
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $old = $ws.Name
+                if ($old -ieq $newName) { WLog "Sheet '$old' da mang ten nay." 'info'; return }
+                foreach ($other in $wb.Worksheets) {
+                    if ($other.Name -ieq $newName) { throw "Ten sheet '$newName' da ton tai." }
+                }
+                $ws.Name = $newName
+                WLog "Da doi ten sheet '$old' -> '$newName'." 'ok'
+            }
+            'add_sheet' {
+                $targetName = if ($newName) { $newName } elseif ($sheetArg) { Get-CleanSheetName $sheetArg } else { '' }
+                foreach ($other in $wb.Worksheets) {
+                    if ($targetName -and ($other.Name -ieq $targetName)) {
+                        $other.Activate()
+                        WLog "Sheet '$targetName' da ton tai - da chuyen sang sheet nay." 'info'
+                        return
+                    }
+                }
+                $newWs = $wb.Worksheets.Add([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count))
+                if ($targetName) { $newWs.Name = $targetName }
+                $newWs.Activate()
+                WLog "Da tao sheet moi '$($newWs.Name)'." 'ok'
+            }
+            'delete_sheet' {
+                if ($wb.Worksheets.Count -le 1) { throw 'Khong the xoa sheet cuoi cung trong file Excel.' }
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $delName = $ws.Name
+                $ExcelCtx.App.DisplayAlerts = $false
+                $ws.Delete()
+                WLog "Da xoa sheet '$delName'." 'ok'
+            }
+            'select_sheet' {
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $ws.Activate()
+                WLog "Da chuyen sang sheet '$($ws.Name)'." 'ok'
+            }
+            'copy_sheet' {
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $ws.Copy([Type]::Missing, $wb.Worksheets.Item($wb.Worksheets.Count))
+                $copied = $wb.Worksheets.Item($wb.Worksheets.Count)
+                if ($newName) {
+                    foreach ($other in $wb.Worksheets) {
+                        if ($other.Name -ieq $newName) { throw "Ten sheet '$newName' da ton tai." }
+                    }
+                    $copied.Name = $newName
+                }
+                WLog "Da nhan ban sheet '$($ws.Name)' -> '$($copied.Name)'." 'ok'
+            }
+            'write_cell' {
+                if (-not $cellArg) { throw 'Thieu dia chi o Excel (vd: A1).' }
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $ws.Range($cellArg).Value2 = $textArg
+                WLog "Da ghi '$textArg' vao o $cellArg (sheet '$($ws.Name)')." 'ok'
+            }
+            'clear_sheet' {
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $used = $ws.UsedRange
+                if ($keepHeader -and $used.Rows.Count -gt 1) {
+                    $ws.Range($ws.Cells.Item(2, 1), $ws.Cells.Item($used.Rows.Count, $used.Columns.Count)).ClearContents() | Out-Null
+                    WLog "Da xoa noi dung sheet '$($ws.Name)' (giu dong tieu de)." 'ok'
+                } elseif (-not $keepHeader) {
+                    $ws.Cells.ClearContents() | Out-Null
+                    WLog "Da xoa toan bo sheet '$($ws.Name)'." 'ok'
+                }
+            }
+            'autofit' {
+                $ws = Find-ExcelSheet $wb $sheetArg
+                $ws.Columns.AutoFit() | Out-Null
+                WLog "Da can chinh do rong cot sheet '$($ws.Name)'." 'ok'
+            }
+            'save_file' {
+                $wb.Save()
+                WLog "Da luu file Excel: $($ExcelCtx.Path)" 'ok'
+            }
+            'close_excel' {
+                $wb.Save()
+                WLog "Da luu va dong file Excel: $($ExcelCtx.Path)" 'ok'
+                Release-ExcelCom -CloseHiddenOnly $false
+                $ExcelCtx.Path = ''
+            }
+            default {
+                throw "Khong ho tro thao tac Excel: '$action'."
+            }
+        }
+    }
+
     $State.Running = $true
     $State.CurrentStep = 0
     $State.LastError = ''
@@ -293,6 +496,7 @@ namespace DuongKaka {
 
         $sapPath = if ($p.sapPath) { [string]$p.sapPath } else { 'C:\Program Files (x86)\SAP\FrontEnd\SAPgui\saplogon.exe' }
         $excelPath = if ($p.excelPath) { [string]$p.excelPath } else { 'D:\SAP\TEST.xlsx' }
+        $hasExcelActions = (@($steps | Where-Object { [string]$_.type -eq 'Thao tác Excel' })).Count -gt 0
 
         for ($i = 0; $i -lt $steps.Count; $i++) {
             if ($State.Stop) {
@@ -327,6 +531,9 @@ namespace DuongKaka {
                         [DuongKaka.Win32]::PressVk(0x0D)
                     }
                 }
+                'Thao tác Excel' {
+                    Invoke-ExcelStep $s
+                }
                 'Chọn phím*' { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
                 'Phím*'      { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
                 'Mở ứng dụng' { Open-AppTarget $(if ($val) { $val } else { $detail }) }
@@ -337,8 +544,14 @@ namespace DuongKaka {
                 }
                 'Mở file / thư mục' {
                     $target = Resolve-WinPath $(if ($val) { $val } else { $detail })
-                    if (-not (Test-Path $target)) { throw "Khong tim thay: $target" }
-                    Start-Process -FilePath $target
+                    $isExcel = $target -match '\.(xlsx|xls|xlsm)$'
+                    if ($isExcel -and $hasExcelActions) {
+                        [void](Ensure-ExcelWorkbook -FilePath $target -ShowWindow $true)
+                        WLog "Da mo Excel truc tiep (khong khoa file): $target" 'ok'
+                    } else {
+                        if (-not (Test-Path $target)) { throw "Khong tim thay: $target" }
+                        Start-Process -FilePath $target
+                    }
                 }
                 'Gõ văn bản' {
                     $txt = if ($val -ne '') { $val } else { $detail }
@@ -415,15 +628,17 @@ namespace DuongKaka {
                     [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x10, 0x76)) # Ctrl+Shift+F7
                     if (-not (Sleep-Interruptible 1.0)) { break }
                     $outX = $excelPath
-                    if ($detail -match '([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)') { $outX = $Matches[1] }
+                    if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $outX = $Matches[1] }
                     $outX = Resolve-WinPath $outX
                     if ($p.deleteOldBeforeExport -and (Test-Path $outX)) { Remove-Item -Force $outX -ErrorAction SilentlyContinue }
                     Paste-Text $outX
                     [DuongKaka.Win32]::PressVk(0x0D)
+                    $ExcelCtx.Path = $outX
                 }
                 'Up Google Sheets' {
-                    $srcX = $excelPath
-                    if ($detail -match '([A-Za-z]:\\[^\s]+|Desktop\\[^\s]+)') { $srcX = $Matches[1] }
+                    if ($ExcelCtx.Wb) { try { $ExcelCtx.Wb.Save() } catch {} }
+                    $srcX = if ($ExcelCtx.Path) { $ExcelCtx.Path } else { $excelPath }
+                    if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $srcX = $Matches[1] }
                     [void](Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret) ([string]$p.ggsSheetName))
                 }
                 default {
@@ -443,6 +658,7 @@ namespace DuongKaka {
     } catch {
         WLog "Loi thuc thi: $($_.Exception.Message)" 'error'
     } finally {
+        Release-ExcelCom -CloseHiddenOnly $true
         $State.Running = $false
         $State.Stop = $false
     }
