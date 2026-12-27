@@ -150,6 +150,14 @@
             <span id="nav-workflow-count" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm tabular-nums">3</span>
           </button>
 
+          <button type="button" data-tab="adhoc" class="nav-tab flex items-center justify-between px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">mic</span>
+              <span>Tác vụ tự do (Nói/Gõ)</span>
+            </span>
+            <span class="px-1.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[10px]">Mới</span>
+          </button>
+
           <button type="button" data-tab="jobs" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
             <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">conversion_path</span>
             <span>Job &amp; Bước thao tác</span>
@@ -428,6 +436,121 @@
                 <div class="text-light-on-surface-variant">[duongkaka auto] Đã nạp cấu hình SAP_GoogleSheets.</div>
                 <div class="text-light-on-surface-variant">[duongkaka auto] Kiểm tra đường dẫn: saplogon.exe (750) · D:\SAP\</div>
                 <div class="text-light-on-surface-variant">[duongkaka auto] Nhấn "Chạy tất cả" hoặc "Chạy luồng" để bắt đầu.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- PANEL 1B: TÁC VỤ TỰ DO NGOÀI LUỒNG (NÓI / MÔ TẢ LÀ CHẠY)   -->
+      <!-- ========================================================= -->
+      <section id="panel-adhoc" class="tab-panel flex flex-col gap-gutter-lg" hidden>
+        <header class="flex flex-wrap items-center justify-between gap-gutter-md pb-gutter-md border-b border-light-outline-variant">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <h1 class="font-headline text-headline-lg text-light-on-surface">Tác vụ tự do ngoài luồng</h1>
+              <span id="adhoc-status-badge" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm">Sẵn sàng</span>
+            </div>
+            <p class="font-body text-body-sm text-light-on-surface-variant">
+              Nói bằng giọng nói hoặc mô tả thao tác bất kỳ trên máy tính Windows (mở app, vào web, gõ chữ, bấm phím tắt, click chuột, chụp màn hình, chạy CMD) → tự phân tích &amp; chạy ngay
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <button id="btn-adhoc-stop" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg hover:bg-light-surface-container-low">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">stop_circle</span>
+              <span>Dừng khẩn cấp</span>
+            </button>
+            <button id="btn-adhoc-run" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">bolt</span>
+              <span>Phân tích &amp; Chạy ngay</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+          <div class="lg:col-span-7 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">auto_awesome</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Mô tả yêu cầu bằng chữ hoặc giọng nói</h2>
+                </div>
+                <button id="btn-adhoc-voice" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">mic</span>
+                  <span id="adhoc-voice-label">Nói yêu cầu (Mic)</span>
+                </button>
+              </div>
+
+              <textarea id="adhoc-prompt" rows="3" placeholder='Ví dụ: Mở Notepad, chờ 1 giây, gõ "Xin chào anh Dương", nhấn Enter, nhấn Ctrl+S' class="w-full rounded border-light-outline-variant bg-light-surface font-body text-body-md px-gutter-md py-gutter-sm text-light-on-surface"></textarea>
+
+              <div class="flex flex-wrap items-center gap-gutter-xs">
+                <span class="font-label text-label-sm text-light-on-surface-variant mr-1">Mẫu thử nhanh:</span>
+                <button type="button" data-adhoc-preset='Mở Notepad, chờ 1 giây, gõ "Báo cáo đã xử lý xong", nhấn Enter' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Notepad &amp; gõ chữ</button>
+                <button type="button" data-adhoc-preset='Mở Chrome vào link https://www.google.com, chờ 2 giây' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Google</button>
+                <button type="button" data-adhoc-preset='Mở Calculator' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở Máy tính</button>
+                <button type="button" data-adhoc-preset='Chụp màn hình' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Chụp màn hình</button>
+                <button type="button" data-adhoc-preset='Mở thư mục D:\SAP' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Mở D:\SAP</button>
+                <button type="button" data-adhoc-preset='Chạy lệnh ipconfig' class="adhoc-preset-btn px-gutter-sm py-1 rounded bg-light-surface-container-low border border-light-outline-variant hover:border-light-primary font-label text-label-sm">Xem IP (CMD)</button>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+                <label class="inline-flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant cursor-pointer">
+                  <input id="adhoc-voice-autorun" type="checkbox" checked class="rounded border-light-outline-variant text-light-primary">
+                  <span>Nói xong tự động phân tích &amp; chạy ngay</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-gutter-xs">
+                  <button id="btn-adhoc-parse" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest hover:bg-light-surface-container font-label text-label-sm">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">schema</span><span>Chỉ phân tích</span>
+                  </button>
+                  <button id="btn-adhoc-save-job" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">bookmark_add</span><span>Lưu thành Job</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+                <span class="font-label text-label-sm text-light-on-surface-variant">AI Gemini Key (tùy chọn, để hiểu câu tự nhiên phức tạp):</span>
+                <input id="adhoc-gemini-key" type="password" placeholder="Không bắt buộc (đã có bộ phân tích tiếng Việt offline)..." autocomplete="off" class="flex-1 min-w-[200px] rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1 text-light-on-surface">
+              </div>
+            </div>
+
+            <!-- Parsed Steps Preview -->
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between pb-gutter-xs border-b border-light-outline-variant">
+                <span class="font-headline text-title-md text-light-on-surface">Các bước máy sẽ thực thi (<span id="adhoc-step-count">0</span> bước)</span>
+                <button id="btn-adhoc-run-parsed" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span><span>Chạy danh sách này</span>
+                </button>
+              </div>
+              <div id="adhoc-steps-list" class="flex flex-col gap-gutter-xs">
+                <div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Nhập hoặc nói yêu cầu ở trên để xem các bước tự động hóa.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Execution Log for Ad-hoc -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md h-full">
+              <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">terminal</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Nhật ký Tác vụ tự do</h2>
+                </div>
+                <button id="btn-adhoc-clear-log" type="button" class="px-gutter-sm py-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface">Xóa log</button>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <div class="flex items-center justify-between">
+                  <span id="adhoc-run-label" class="font-label text-label-sm text-light-on-surface-variant">Chờ lệnh tự do</span>
+                  <span id="adhoc-run-pct" class="font-mono text-mono-sm text-light-primary tabular-nums">0%</span>
+                </div>
+                <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+                  <div id="adhoc-progress-bar" class="h-full bg-light-primary transition-all duration-300" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div id="adhoc-log" class="flex-1 min-h-[260px] max-h-[380px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface flex flex-col gap-gutter-xs">
+                <div class="text-light-on-surface-variant">[Ngoài luồng] Sẵn sàng nhận mô tả chữ hoặc giọng nói tiếng Việt.</div>
+                <div class="text-light-on-surface-variant">[Lưu ý] Cần chạy "python agent.py" trên Windows để thao tác thật trên máy.</div>
               </div>
             </div>
           </div>
@@ -1034,6 +1157,7 @@
       const navButtons = document.querySelectorAll('.nav-tab');
       const panels = {
         workflows: document.getElementById('panel-workflows'),
+        adhoc: document.getElementById('panel-adhoc'),
         jobs: document.getElementById('panel-jobs'),
         sync: document.getElementById('panel-sync'),
         accounts: document.getElementById('panel-accounts'),
@@ -1709,6 +1833,30 @@ function doPost(e) {
           const p = mPath ? mPath[1] : 'D:\\SAP\\TEST.xlsx';
           return `    _UploadToGoogleSheets($g_GoogleSheetId, $g_GgsWriteMode, "${p.replace(/"/g, '""')}")\n    Sleep(${ms})`;
         }
+        if (s.type === 'Mở ứng dụng') {
+          const tgt = String(s.value || s.detail).trim().replace(/"/g, '""');
+          return `    ShellExecute("${tgt}")\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Mở trang web') {
+          let url = String(s.value || s.detail).trim();
+          if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+          return `    ShellExecute("${url.replace(/"/g, '""')}")\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Mở file / thư mục') {
+          const p = String(s.value || s.detail).trim().replace(/"/g, '""');
+          return `    ShellExecute("${p}")\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Chạy lệnh Windows') {
+          const cmd = String(s.value || s.detail).trim().replace(/"/g, '""');
+          return `    RunWait(@ComSpec & " /c " & "${cmd}", "", @SW_HIDE)\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Chụp màn hình') {
+          return `    Send("{PRINTSCREEN}") ; Chụp màn hình\n    Sleep(${ms})`;
+        }
+        if (s.type === 'Gõ văn bản') {
+          const txt = String(s.value ?? s.detail).replace(/"/g, '""');
+          return `    ClipPut("${txt}")\n    Send("^v")\n    Sleep(${ms})`;
+        }
         const safeText = s.detail.split('→')[0].trim().replace(/"/g, '""');
         return `    ClipPut("${safeText}")\n    Send("^v")\n    Sleep(${ms})`;
       }
@@ -1802,10 +1950,11 @@ EndFunc`;
       }
 
       const AGENT_PY_SOURCE = `"""duongkaka auto — Windows Local Agent (agent.py)
+Hỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows.
 Cài: pip install pyautogui pyperclip openpyxl
 Chạy: python agent.py  (http://127.0.0.1:8765)
 """
-import json, os, re, subprocess, threading, time, urllib.request
+import json, os, re, subprocess, threading, time, urllib.request, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pyautogui, pyperclip
 
@@ -1817,6 +1966,18 @@ except ImportError:
 pyautogui.FAILSAFE = True
 STATE_LOCK, STOP_EVENT = threading.Lock(), threading.Event()
 WORKER = {"running": False, "current_step": 0, "total_steps": 0, "last_message": "Sẵn sàng", "last_error": "", "logs": []}
+APPS = {
+    "notepad": "notepad.exe", "ghi chu": "notepad.exe", "calc": "calc.exe", "calculator": "calc.exe",
+    "may tinh": "calc.exe", "paint": "mspaint.exe", "mspaint": "mspaint.exe", "explorer": "explorer.exe",
+    "cmd": "cmd.exe", "powershell": "powershell.exe", "excel": "excel.exe", "word": "winword.exe",
+    "chrome": r"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "edge": r"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+}
+KEYS = {
+    "mũi tên xuống": "down", "down": "down", "mũi tên lên": "up", "up": "up",
+    "mũi tên phải": "right", "right": "right", "mũi tên trái": "left", "left": "left",
+    "enter": "enter", "tab": "tab", "esc": "esc", "win": "win", "space": "space", "delete": "delete"
+}
 
 def push_log(msg, level="info"):
     ts = time.strftime("%H:%M:%S")
@@ -1832,6 +1993,12 @@ def sleep_int(sec):
         if STOP_EVENT.is_set(): return False
         time.sleep(0.1)
     return not STOP_EVENT.is_set()
+
+def resolve_p(raw):
+    s = str(raw or "").strip().strip('"').strip("'")
+    if s.lower().startswith("desktop\\\\") or s.lower().startswith("desktop/"):
+        s = os.path.join(os.path.expanduser("~"), "Desktop", s[8:])
+    return os.path.expandvars(os.path.expanduser(s))
 
 def upload_xlsx(url, sheet_id, mode, xlsx_path):
     if not url or not openpyxl or not os.path.exists(xlsx_path): return
@@ -1851,30 +2018,58 @@ def run_steps(p):
         for i, s in enumerate(steps, 1):
             if STOP_EVENT.is_set(): break
             with STATE_LOCK: WORKER["current_step"] = i
-            t, d, qty = s.get("type", ""), str(s.get("detail", "")), max(1, int(s.get("qty") or 1))
-            m = re.search(r"([\\d.]+)", str(s.get("delay", "1")))
-            sec = float(m.group(1)) if m else 1.0
+            t, d, val, qty = s.get("type", ""), str(s.get("detail", "")), str(s.get("value", "")), max(1, int(s.get("qty") or 1))
+            m = re.search(r"([\\d.]+)", str(s.get("delay", "0.8")))
+            sec = float(m.group(1)) if m else 0.8
             push_log(f"Bước {i}/{len(steps)}: [{t}] {d}")
             if t == "Đăng nhập" and os.path.exists(p.get("sapPath", "")):
                 subprocess.Popen([p["sapPath"]])
-            elif t in ("Chọn phím", "Phím"):
-                dl = d.lower()
-                if "ctrl + shift + f7" in dl: pyautogui.hotkey("ctrl", "shift", "f7")
-                elif "ctrl + f9" in dl: pyautogui.hotkey("ctrl", "f9")
-                elif "ctrl + a" in dl: pyautogui.hotkey("ctrl", "a")
-                elif "ctrl + c" in dl: pyautogui.hotkey("ctrl", "c")
-                elif "ctrl + v" in dl: pyautogui.hotkey("ctrl", "v")
-                elif "tab" in dl: pyautogui.press("tab", presses=qty)
-                elif "enter" in dl: pyautogui.press("enter", presses=qty)
-                elif "f8" in dl: pyautogui.press("f8")
+            elif t in ("Chọn phím", "Phím", "Phím tắt"):
+                raw = re.sub(r"\\([^)]*\\)", "", val or d).strip().lower()
+                if "+" in raw:
+                    parts = [KEYS.get(x.strip(), x.strip()) for x in raw.split("+") if x.strip()]
+                    for _ in range(qty): pyautogui.hotkey(*parts)
+                else:
+                    k = next((v for kk, v in KEYS.items() if kk in raw), raw)
+                    for _ in range(qty): pyautogui.press(k)
+            elif t == "Mở ứng dụng":
+                tgt = APPS.get((val or d).strip().lower(), val or d)
+                try: os.startfile(resolve_p(tgt))
+                except OSError: os.startfile(os.path.basename(tgt))
+            elif t == "Mở trang web":
+                u = (val or d).strip()
+                webbrowser.open(u if re.match(r"^https?://", u, re.I) else "https://" + u)
+            elif t == "Mở file / thư mục":
+                os.startfile(resolve_p(val or d))
+            elif t == "Gõ văn bản":
+                for _ in range(qty): pyperclip.copy(val or d); pyautogui.hotkey("ctrl", "v")
+            elif t == "Chụp màn hình":
+                out_img = resolve_p(val or d)
+                if not re.search(r"\\.(png|jpg|jpeg)$", out_img, re.I):
+                    out_img = os.path.join(os.path.expanduser("~"), "Desktop", f"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png")
+                pyautogui.screenshot(out_img); push_log(f"Đã chụp: {out_img}", "ok")
+            elif t == "Chạy lệnh Windows":
+                r = subprocess.run(["cmd.exe", "/c", (val or d).strip()], capture_output=True, text=True, timeout=30)
+                if (r.stdout or r.stderr).strip(): push_log((r.stdout or r.stderr).strip()[:300], "ok")
+            elif t == "Rê / Click chuột":
+                txt = (val or d).lower()
+                if "cuộn xuống" in txt: pyautogui.scroll(-400 * qty)
+                elif "cuộn lên" in txt: pyautogui.scroll(400 * qty)
+                else:
+                    mc = re.search(r"(\\d+)\\s*,\\s*(\\d+)", txt)
+                    x, y = (int(mc.group(1)), int(mc.group(2))) if mc else (540, 320)
+                    if "rê" in txt: pyautogui.moveTo(x, y, duration=0.2)
+                    elif "phải" in txt: pyautogui.rightClick(x, y)
+                    elif "đúp" in txt: pyautogui.doubleClick(x, y)
+                    else: pyautogui.click(x, y)
             elif t == "Dán List":
                 pyperclip.copy(p.get("list1", "")); pyautogui.hotkey("ctrl", "v")
             elif t == "Xuất Excel":
                 pyautogui.hotkey("ctrl", "shift", "f7")
             elif t == "Up Google Sheets":
-                upload_xlsx(p.get("ggsWebAppUrl", ""), p.get("ggsSheetId", ""), p.get("ggsMode", "clear_keep_header"), p.get("excelPath", ""))
+                upload_xlsx(p.get("ggsWebAppUrl", ""), p.get("ggsSheetId", ""), p.get("ggsMode", "clear_keep_header"), resolve_p(p.get("excelPath", "")))
             elif t != "Chờ màn hình":
-                pyperclip.copy(d.split("→")[0].strip()); pyautogui.hotkey("ctrl", "v")
+                pyperclip.copy((val or d).split("→")[0].strip()); pyautogui.hotkey("ctrl", "v")
             if not sleep_int(sec): break
     except Exception as e:
         push_log(f"Lỗi: {e}", "error")
@@ -2092,6 +2287,391 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
         return false;
       }
       document.getElementById('btn-check-agent').addEventListener('click', checkLocalAgent);
+
+      // =========================================================
+      // TÁC VỤ TỰ DO NGOÀI LUỒNG (NÓI / MÔ TẢ THAO TÁC → TỰ CHẠY)
+      // =========================================================
+      const adhocPromptEl = document.getElementById('adhoc-prompt');
+      const adhocStepsEl = document.getElementById('adhoc-steps-list');
+      const adhocLogEl = document.getElementById('adhoc-log');
+      const adhocBarEl = document.getElementById('adhoc-progress-bar');
+      const adhocLblEl = document.getElementById('adhoc-run-label');
+      const adhocPctEl = document.getElementById('adhoc-run-pct');
+      const adhocBadgeEl = document.getElementById('adhoc-status-badge');
+      const adhocCountEl = document.getElementById('adhoc-step-count');
+      let adhocParsedSteps = [];
+      let adhocPollTimer = null;
+      let adhocSimTimer = null;
+
+      function appendAdhocLog(msg, tone) {
+        const div = document.createElement('div');
+        div.className = tone === 'ok' ? 'text-success' : tone === 'warn' ? 'text-warning' : tone === 'error' ? 'text-light-error' : 'text-light-on-surface';
+        div.textContent = `[${new Date().toTimeString().slice(0, 8)}] ${msg}`;
+        adhocLogEl.appendChild(div);
+        adhocLogEl.scrollTop = adhocLogEl.scrollHeight;
+      }
+
+      function parseSingleClauseVN(clause) {
+        const raw = String(clause || '').trim();
+        if (!raw) return null;
+        const low = raw.toLowerCase();
+
+        // 1. Chờ / Đợi N giây hoặc ms
+        let m = low.match(/^(?:chờ|đợi|ngừng|nghỉ|wait)\s+([\d.,]+)\s*(giây|s|sec|ms|phút|m)?$/i);
+        if (m) {
+          let num = parseFloat(m[1].replace(',', '.')) || 1;
+          const unit = (m[2] || 's').toLowerCase();
+          if (unit.startsWith('ms')) num = num / 1000;
+          else if (unit.startsWith('phút') || unit === 'm') num = num * 60;
+          return { type: 'Chờ màn hình', detail: `Chờ ${num} giây`, value: '', qty: 1, delay: `${num} giây` };
+        }
+
+        // 2. Chụp màn hình
+        if (/(?:chụp|screenshot|capture).*(?:màn hình|ảnh|screen)?/i.test(low) && /(chụp|screenshot)/i.test(low)) {
+          const pathMatch = raw.match(/([A-Za-z]:\\[^\s"']+|Desktop\\[^\s"']+)/i);
+          const out = pathMatch ? pathMatch[1] : 'Desktop\\capture.png';
+          return { type: 'Chụp màn hình', detail: `Chụp màn hình → ${out}`, value: out, qty: 1, delay: '0.8 giây' };
+        }
+
+        // 3. Mở trang web / URL
+        m = raw.match(/(?:mở|vào|truy cập|open)\s+(?:web|trang web|trình duyệt|chrome|edge|link)?\s*(https?:\/\/[^\s,]+|(?:www\.|[a-z0-9-]+\.)[a-z]{2,}(?:\/[^\s,]*)?)/i);
+        if (m) {
+          return { type: 'Mở trang web', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '2 giây' };
+        }
+
+        // 4. Mở file hoặc thư mục (có ổ đĩa hoặc Desktop\)
+        m = raw.match(/(?:mở|chạy|open)\s+(?:thư mục|folder|file|tệp|đường dẫn)?\s*([A-Za-z]:\\[^,;]+|Desktop\\[^,;]+)/i);
+        if (m) {
+          const p = m[1].trim().replace(/^["']|["']$/g, '');
+          return { type: 'Mở file / thư mục', detail: p, value: p, qty: 1, delay: '1.5 giây' };
+        }
+
+        // 5. Mở ứng dụng quen thuộc
+        m = raw.match(/^(?:mở|bật|khởi động|chạy|open)\s+(?:ứng dụng|app|phần mềm|chương trình)?\s*(.+)$/i);
+        if (m && !/^lệnh\b/i.test(m[1].trim())) {
+          const appRaw = m[1].trim();
+          const mapApp = {
+            'máy tính': 'Calculator', 'calculator': 'Calculator', 'calc': 'Calculator',
+            'ghi chú': 'Notepad', 'notepad': 'Notepad', 'paint': 'Paint', 'mspaint': 'Paint',
+            'trình duyệt': 'chrome', 'chrome': 'chrome', 'google chrome': 'chrome', 'edge': 'edge',
+            'excel': 'excel', 'word': 'word', 'cmd': 'cmd', 'terminal': 'cmd', 'powershell': 'powershell',
+            'explorer': 'explorer', 'file explorer': 'explorer', 'quản lý tác vụ': 'taskmgr', 'task manager': 'taskmgr'
+          };
+          const norm = mapApp[appRaw.toLowerCase()] || appRaw;
+          return { type: 'Mở ứng dụng', detail: appRaw, value: norm, qty: 1, delay: '1.5 giây' };
+        }
+
+        // 6. Chạy lệnh Windows / CMD
+        m = raw.match(/^(?:chạy lệnh|thực thi lệnh|lệnh cmd|cmd|powershell)\s+(.+)$/i);
+        if (m) {
+          return { type: 'Chạy lệnh Windows', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '1 giây' };
+        }
+
+        // 7. Gõ / Nhập / Viết / Dán văn bản
+        m = raw.match(/^(?:gõ|nhập|viết|điền|type|paste)\s+(?:chữ|văn bản|nội dung|dòng)?\s*["“]?(.+?)["”]?$/i);
+        if (m) {
+          const txt = m[1].trim();
+          return { type: 'Gõ văn bản', detail: txt, value: txt, qty: 1, delay: '0.6 giây' };
+        }
+
+        // 8. Cuộn chuột / Click / Rê chuột
+        if (/(?:cuộn|lăn|scroll)\s*(?:chuột)?\s*(xuống|lên|down|up)/i.test(low)) {
+          const isUp = /(lên|up)/i.test(low);
+          const cntM = low.match(/(\d+)\s*(?:lần|cái)?/);
+          return { type: 'Rê / Click chuột', detail: isUp ? 'Cuộn lên' : 'Cuộn xuống', value: isUp ? 'cuộn lên' : 'cuộn xuống', qty: cntM ? Number(cntM[1]) : 1, delay: '0.5 giây' };
+        }
+        m = raw.match(/(click đúp|nhấp đúp|double click|click phải|nhấp phải|right click|rê chuột|di chuột|click trái|click|nhấp)\s*(?:tại|vào|ở|tới)?\s*\(?(\d+)\s*[,x\s]\s*(\d+)\)?/i);
+        if (m) {
+          const act = m[1].toLowerCase();
+          const label = /rê|di/.test(act) ? 'Rê chuột' : /đúp|double/.test(act) ? 'Click đúp' : /phải|right/.test(act) ? 'Click phải' : 'Click trái';
+          return { type: 'Rê / Click chuột', detail: `${label} → (${m[2]}, ${m[3]})`, value: `${label} (${m[2]}, ${m[3]})`, qty: 1, delay: '0.5 giây' };
+        }
+
+        // 9. Bấm / Nhấn phím hoặc tổ hợp phím
+        m = raw.match(/^(?:nhấn|bấm|ấm|ấn|gõ phím|phím|press|hotkey)\s+(.+?)(?:\s+(\d+)\s*lần)?$/i);
+        if (m || /^(?:ctrl|alt|shift|win)\s*\+/i.test(low) || /^(enter|tab|esc|f[1-9]|f1[0-2])$/i.test(low)) {
+          let keyPart = (m ? m[1] : raw).trim();
+          const qty = m && m[2] ? Math.max(1, parseInt(m[2], 10)) : 1;
+          keyPart = keyPart
+            .replace(/\bxuống\b/gi, 'Mũi tên ↓')
+            .replace(/\blên\b/gi, 'Mũi tên ↑')
+            .replace(/\bphải\b/gi, 'Mũi tên →')
+            .replace(/\btrái\b/gi, 'Mũi tên ←')
+            .replace(/\bwindows\b/gi, 'Win');
+          return { type: 'Chọn phím', detail: keyPart, value: keyPart, qty, delay: '0.5 giây' };
+        }
+
+        // Fallback: coi như gõ chữ hoặc chọn phím
+        return { type: 'Gõ văn bản', detail: raw, value: raw, qty: 1, delay: '0.6 giây' };
+      }
+
+      function parseAdhocOffline(prompt) {
+        const cleaned = String(prompt || '')
+          .replace(/\b(?:sau đó|rồi tiếp theo|tiếp theo|tiếp đó|và rồi|rồi)\b/gi, '|');
+        const parts = cleaned.split(/\s*(?:\n|;|,|\|)\s*/).filter(Boolean);
+        // Nối lại dấu phẩy tọa độ (x, y) nếu bị tách nhầm
+        const merged = [];
+        for (let i = 0; i < parts.length; i++) {
+          if (/^\d+\)?$/.test(parts[i]) && merged.length && /\(\d+$|\d+$/.test(merged[merged.length - 1])) {
+            merged[merged.length - 1] += ', ' + parts[i];
+          } else {
+            merged.push(parts[i]);
+          }
+        }
+        return merged.map(parseSingleClauseVN).filter(Boolean);
+      }
+
+      async function parseAdhocWithOptionalAI(prompt) {
+        const keyEl = document.getElementById('adhoc-gemini-key');
+        const apiKey = keyEl ? keyEl.value.trim() : '';
+        if (!apiKey) return parseAdhocOffline(prompt);
+
+        appendAdhocLog('Đang phân tích yêu cầu bằng Gemini AI...', 'info');
+        const sysPrompt = `Chuyển mô tả thao tác Windows/SAP tiếng Việt thành JSON array gồm các object: {"type","detail","value","qty","delay"}. ` +
+          `type chỉ chọn trong: ["Mở ứng dụng","Mở trang web","Mở file / thư mục","Gõ văn bản","Chọn phím","Rê / Click chuột","Chờ màn hình","Chụp màn hình","Chạy lệnh Windows"]. ` +
+          `Chỉ trả JSON thuần, không markdown.`;
+        try {
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: `${sysPrompt}\n\nYêu cầu: ${prompt}` }] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            })
+          });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const data = await resp.json();
+          const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+          const parsed = JSON.parse(txt);
+          if (Array.isArray(parsed) && parsed.length) return parsed;
+        } catch (err) {
+          appendAdhocLog(`Gemini fallback về bộ phân tích Offline (${err.message}).`, 'warn');
+        }
+        return parseAdhocOffline(prompt);
+      }
+
+      function renderAdhocSteps(steps) {
+        adhocParsedSteps = steps || [];
+        adhocCountEl.textContent = String(adhocParsedSteps.length);
+        if (!adhocParsedSteps.length) {
+          adhocStepsEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy mô tả thao tác ở trên.</div>`;
+          return;
+        }
+        adhocStepsEl.innerHTML = adhocParsedSteps.map((s, idx) => `
+          <div class="grid grid-cols-12 items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
+            <div class="col-span-1"><span class="font-mono text-mono-sm px-1.5 py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">${String(idx + 1).padStart(2, '0')}</span></div>
+            <div class="col-span-7 flex items-center gap-gutter-sm min-w-0">
+              <span class="px-gutter-sm py-0.5 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-sm shrink-0">${escapeHtml(s.type)}</span>
+              <span class="font-body text-body-sm text-light-on-surface truncate" title="${escapeHtml(s.detail)}">${escapeHtml(s.detail)}</span>
+            </div>
+            <div class="col-span-1 text-center font-mono text-mono-sm text-light-primary tabular-nums">×${Number(s.qty) || 1}</div>
+            <div class="col-span-2 text-right font-mono text-mono-sm text-light-on-surface-variant tabular-nums">${escapeHtml(s.delay || '0.8 giây')}</div>
+            <div class="col-span-1 text-right">
+              <button type="button" data-adhoc-del="${idx}" aria-label="Xóa bước" class="p-1 rounded hover:bg-light-surface-container text-light-on-surface-variant hover:text-light-error"><span class="material-symbols-outlined text-title-md">delete</span></button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      adhocStepsEl.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-adhoc-del]');
+        if (!b) return;
+        adhocParsedSteps.splice(Number(b.dataset.adhocDel), 1);
+        renderAdhocSteps(adhocParsedSteps);
+      });
+
+      function stopAdhocTimers() {
+        if (adhocPollTimer) { clearInterval(adhocPollTimer); adhocPollTimer = null; }
+        if (adhocSimTimer) { clearInterval(adhocSimTimer); adhocSimTimer = null; }
+      }
+
+      async function runAdhocSteps(steps) {
+        stopAdhocTimers();
+        if (!steps.length) {
+          appendAdhocLog('Chưa có bước nào để chạy.', 'warn');
+          return;
+        }
+        adhocBarEl.style.width = '5%';
+        adhocPctEl.textContent = '5%';
+        adhocBadgeEl.textContent = 'Đang gửi lệnh...';
+        appendAdhocLog(`Đang kết nối Local Agent để chạy ${steps.length} bước...`);
+
+        const payload = buildRunPayload(steps, 'D:\\SAP\\TEST.xlsx');
+        try {
+          const ctrl = new AbortController();
+          const t = setTimeout(() => ctrl.abort(), 1400);
+          const res = await fetch(`${AGENT_URL}/run`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: ctrl.signal
+          });
+          clearTimeout(t);
+          const data = await res.json().catch(() => ({}));
+          if (res.ok) {
+            adhocBadgeEl.textContent = 'Đang chạy trên Windows';
+            adhocLblEl.textContent = `Agent đang thực thi ${steps.length} bước...`;
+            appendAdhocLog(`[Local Agent] Bắt đầu chạy thật ${steps.length} bước trên máy tính!`, 'ok');
+            let seen = 0;
+            adhocPollTimer = setInterval(async () => {
+              try {
+                const sr = await fetch(`${AGENT_URL}/status`);
+                if (!sr.ok) return;
+                const st = await sr.json();
+                const logs = st.logs || [];
+                if (logs.length > seen) {
+                  logs.slice(seen).forEach((l) => appendAdhocLog(`[Agent] ${l.msg}`, l.level));
+                  seen = logs.length;
+                }
+                const tot = st.total_steps || steps.length || 1;
+                const pct = st.running ? Math.min(99, Math.round(((st.current_step || 0) / tot) * 100)) : 100;
+                adhocBarEl.style.width = `${pct}%`;
+                adhocPctEl.textContent = `${pct}%`;
+                adhocLblEl.textContent = st.running ? `Bước ${st.current_step}/${tot}: ${st.last_message}` : (st.last_error ? 'Lỗi Agent' : 'Hoàn tất trên Windows');
+                if (!st.running) {
+                  stopAdhocTimers();
+                  adhocBadgeEl.textContent = st.last_error ? 'Lỗi' : 'Hoàn tất';
+                }
+              } catch (_) {
+                stopAdhocTimers();
+              }
+            }, 600);
+            return;
+          }
+          appendAdhocLog(`Agent báo lỗi: ${data.error || res.status}`, 'error');
+          adhocBadgeEl.textContent = 'Lỗi';
+          return;
+        } catch (_) {
+          appendAdhocLog('Chưa bật agent.py trên Windows → chạy mô phỏng kiểm tra từng bước.', 'warn');
+        }
+
+        // Fallback mô phỏng
+        let idx = 0;
+        adhocBadgeEl.textContent = 'Đang mô phỏng';
+        adhocSimTimer = setInterval(() => {
+          if (idx >= steps.length) {
+            stopAdhocTimers();
+            adhocBarEl.style.width = '100%';
+            adhocPctEl.textContent = '100%';
+            adhocLblEl.textContent = 'Hoàn tất mô phỏng';
+            adhocBadgeEl.textContent = 'Hoàn tất';
+            appendAdhocLog('Hoàn tất mô phỏng tác vụ tự do!', 'ok');
+            return;
+          }
+          const st = steps[idx];
+          const pct = Math.round(((idx + 1) / steps.length) * 100);
+          adhocBarEl.style.width = `${pct}%`;
+          adhocPctEl.textContent = `${pct}%`;
+          adhocLblEl.textContent = `Bước ${idx + 1}/${steps.length}: [${st.type}] ${st.detail}`;
+          appendAdhocLog(`[Mô phỏng ${idx + 1}/${steps.length}] [${st.type}] ${st.detail} → OK`);
+          idx++;
+        }, 650);
+      }
+
+      document.querySelectorAll('.adhoc-preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          adhocPromptEl.value = btn.dataset.adhocPreset || '';
+          renderAdhocSteps(parseAdhocOffline(adhocPromptEl.value));
+        });
+      });
+
+      document.getElementById('btn-adhoc-parse').addEventListener('click', async () => {
+        const steps = await parseAdhocWithOptionalAI(adhocPromptEl.value);
+        renderAdhocSteps(steps);
+        appendAdhocLog(`Đã phân tích thành ${steps.length} bước.`, 'ok');
+      });
+
+      const handleRunAdhocNow = async () => {
+        const steps = await parseAdhocWithOptionalAI(adhocPromptEl.value);
+        renderAdhocSteps(steps);
+        await runAdhocSteps(steps);
+      };
+      document.getElementById('btn-adhoc-run').addEventListener('click', handleRunAdhocNow);
+      document.getElementById('btn-adhoc-run-parsed').addEventListener('click', () => runAdhocSteps(adhocParsedSteps));
+
+      document.getElementById('btn-adhoc-stop').addEventListener('click', async () => {
+        stopAdhocTimers();
+        adhocBadgeEl.textContent = 'Đã dừng';
+        adhocLblEl.textContent = 'Đã dừng khẩn cấp';
+        appendAdhocLog('Người dùng nhấn Dừng khẩn cấp.', 'warn');
+        try { await fetch(`${AGENT_URL}/stop`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }); } catch (_) {}
+      });
+
+      document.getElementById('btn-adhoc-clear-log').addEventListener('click', () => {
+        adhocLogEl.innerHTML = '';
+        adhocBarEl.style.width = '0%';
+        adhocPctEl.textContent = '0%';
+        adhocLblEl.textContent = 'Chờ lệnh tự do';
+        adhocBadgeEl.textContent = 'Sẵn sàng';
+      });
+
+      document.getElementById('btn-adhoc-save-job').addEventListener('click', async () => {
+        if (!adhocParsedSteps.length) {
+          const steps = await parseAdhocWithOptionalAI(adhocPromptEl.value);
+          renderAdhocSteps(steps);
+        }
+        if (!adhocParsedSteps.length) return;
+        const shortName = (adhocPromptEl.value.trim() || 'Tác vụ tự do').slice(0, 28);
+        const key = 'adhoc_' + Date.now();
+        state.jobs[key] = {
+          title: `Tác vụ tự do: ${shortName}`,
+          label: shortName,
+          sub: 'Tạo từ bộ phân tích Ngoài luồng',
+          custom: true,
+          steps: adhocParsedSteps.map((s) => ({ ...s }))
+        };
+        state.currentJobKey = key;
+        refreshJobsUI();
+        appendAdhocLog(`Đã lưu "${shortName}" vào tab Job & Bước thao tác!`, 'ok');
+      });
+
+      // Voice Recognition (Web Speech API - vi-VN)
+      const voiceBtn = document.getElementById('btn-adhoc-voice');
+      const voiceLbl = document.getElementById('adhoc-voice-label');
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let activeRec = null;
+      if (!SpeechRec && voiceBtn) {
+        voiceBtn.title = 'Trình duyệt không hỗ trợ Web Speech API (khuyên dùng Chrome/Edge)';
+      }
+      voiceBtn.addEventListener('click', () => {
+        if (!SpeechRec) {
+          appendAdhocLog('Trình duyệt hiện tại không hỗ trợ nhận diện giọng nói. Vui lòng dùng Chrome/Edge hoặc gõ trực tiếp.', 'warn');
+          return;
+        }
+        if (activeRec) {
+          try { activeRec.stop(); } catch (_) {}
+          return;
+        }
+        const rec = new SpeechRec();
+        rec.lang = 'vi-VN';
+        rec.interimResults = true;
+        rec.continuous = false;
+        activeRec = rec;
+        voiceLbl.textContent = 'Đang nghe... (bấm để dừng)';
+        voiceBtn.classList.add('bg-light-error', 'text-light-on-error');
+        rec.onresult = (ev) => {
+          const transcript = Array.from(ev.results).map((r) => r[0].transcript).join(' ');
+          adhocPromptEl.value = transcript;
+        };
+        rec.onerror = (ev) => {
+          appendAdhocLog(`Lỗi Micro: ${ev.error}`, 'error');
+        };
+        rec.onend = () => {
+          activeRec = null;
+          voiceLbl.textContent = 'Nói yêu cầu (Mic)';
+          voiceBtn.classList.remove('bg-light-error', 'text-light-on-error');
+          const txt = adhocPromptEl.value.trim();
+          if (txt) {
+            appendAdhocLog(`Nhận diện giọng nói: "${txt}"`, 'ok');
+            const steps = parseAdhocOffline(txt);
+            renderAdhocSteps(steps);
+            if (document.getElementById('adhoc-voice-autorun').checked) {
+              runAdhocSteps(steps);
+            }
+          }
+        };
+        rec.start();
+      });
 
       // Initial Boot
       hydrateInputsFromState();
