@@ -52,7 +52,7 @@ $runnerLines = @(
     "`$agentFile = Join-Path `$appDir 'agent.ps1'",
     "try { `$p = Invoke-RestMethod -Uri 'http://127.0.0.1:8765/ping' -TimeoutSec 1; if (`$p.ok) { exit 0 } } catch {}",
     "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri '$agentUrl' -OutFile `"`$agentFile.new`" -TimeoutSec 5 -UseBasicParsing; if ((Test-Path `"`$agentFile.new`") -and (Get-Item `"`$agentFile.new`").Length -gt 2000) { Move-Item -Force `"`$agentFile.new`" `$agentFile } } catch {}",
-    "if (Test-Path `$agentFile) { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', `$agentFile, '-Quiet') }"
+    "if (Test-Path `$agentFile) { Start-Process -FilePath 'powershell.exe' -WindowStyle Hidden -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File', ('`"' + `$agentFile + '`"'), '-Quiet') }"
 )
 [System.IO.File]::WriteAllText($runnerPs1, ($runnerLines -join "`r`n") + "`r`n", (New-Object System.Text.UTF8Encoding($true)))
 

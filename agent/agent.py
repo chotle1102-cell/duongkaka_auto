@@ -32,7 +32,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.2.0"
+AGENT_VERSION = "2.3.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
@@ -669,7 +669,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/status":
             with STATE_LOCK:
                 snap = dict(WORKER_STATE)
-                snap["logs"] = list(WORKER_STATE["logs"][-40:])
+                snap["logs"] = list(WORKER_STATE["logs"])
             self._send_json(200, {**meta, **snap})
             return
         self._send_json(200, meta)
@@ -710,14 +710,23 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(500, {"ok": False, "error": str(exc)})
             return
 
-        with STATE_LOCK:
-            already_running = WORKER_STATE["running"]
-        if already_running:
-            self._send_json(409, {"ok": False, "error": "Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới."})
+        if path not in ("/run", ""):
+            self._send_json(404, {"ok": False, "error": f"Không hỗ trợ endpoint: {path}"})
             return
 
-        STOP_EVENT.clear()
         steps = payload.get("steps") or []
+        with STATE_LOCK:
+            if WORKER_STATE["running"]:
+                self._send_json(409, {"ok": False, "error": "Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới."})
+                return
+            WORKER_STATE["running"] = True
+            WORKER_STATE["current_step"] = 0
+            WORKER_STATE["total_steps"] = len(steps)
+            WORKER_STATE["last_error"] = ""
+            WORKER_STATE["last_message"] = "Đang khởi động..."
+            WORKER_STATE["logs"] = []
+
+        STOP_EVENT.clear()
         threading.Thread(target=run_steps, args=(payload,), daemon=True).start()
         self._send_json(200, {"ok": True, "stepsCount": len(steps)})
 

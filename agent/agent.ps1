@@ -11,10 +11,19 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.2.0'
+$AgentVersion = '2.3.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
+
+function Write-AgentFileLog([string]$Text) {
+    try {
+        $dir = Join-Path $env:LOCALAPPDATA 'DuongKakaAuto'
+        if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $line = "[{0}] {1}`r`n" -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $Text
+        [System.IO.File]::AppendAllText((Join-Path $dir 'agent.log'), $line, [System.Text.Encoding]::UTF8)
+    } catch {}
+}
 
 $State = [hashtable]::Synchronized(@{
     Running     = $false
@@ -896,8 +905,7 @@ try {
                 if ($path -eq '/status') {
                     $recent = @()
                     $count = $State.Logs.Count
-                    $start = [Math]::Max(0, $count - 40)
-                    for ($k = $start; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
+                    for ($k = 0; $k -lt $count; $k++) { $recent += $State.Logs[$k] }
                     $meta.running      = [bool]$State.Running
                     $meta.current_step = [int]$State.CurrentStep
                     $meta.total_steps  = [int]$State.TotalSteps
@@ -943,6 +951,11 @@ try {
                     continue
                 }
 
+                if ($path -ne '/run' -and $path -ne '') {
+                    Send-JsonResponse $res 404 @{ ok = $false; error = "Khong ho tro endpoint: $path" }
+                    continue
+                }
+
                 if ($State.Running) {
                     Send-JsonResponse $res 409 @{ ok = $false; error = 'Agent dang chay luong khac. Hay dung truoc khi chay moi.' }
                     continue
@@ -955,8 +968,15 @@ try {
                     $ActivePs = $null; $ActiveRs = $null; $ActiveHandle = $null
                 }
 
-                $State.Stop = $false
                 $stepCnt = @($parsed.steps).Count
+                # Dat trang thai dong bo truoc khi tra HTTP 200 de tranh race condition khi Web poll /status
+                $State.Stop = $false
+                $State.Running = $true
+                $State.CurrentStep = 0
+                $State.TotalSteps = $stepCnt
+                $State.LastError = ''
+                $State.LastMessage = 'Dang khoi dong...'
+                $State.Logs.Clear()
 
                 $ActiveRs = [RunspaceFactory]::CreateRunspace()
                 $ActiveRs.ApartmentState = [System.Threading.ApartmentState]::STA
@@ -971,11 +991,15 @@ try {
             }
         } catch {
             Add-AgentLog "Loi xu ly HTTP: $($_.Exception.Message)" 'error'
+            Write-AgentFileLog "HTTP ERROR: $($_.Exception.Message)"
             try { Send-JsonResponse $res 400 @{ ok = $false; error = $_.Exception.Message } } catch {}
         }
     }
+} catch {
+    Write-AgentFileLog "FATAL: $($_.Exception.Message)"
+    if (-not $Quiet) { Write-Host "[LOI NGHIEM TRONG] $($_.Exception.Message)" -ForegroundColor Red }
 } finally {
     if ($ActivePs) { try { $ActivePs.Dispose() } catch {} }
     if ($ActiveRs) { try { $ActiveRs.Close(); $ActiveRs.Dispose() } catch {} }
-    if ($Listener) { $Listener.Stop(); $Listener.Close() }
+    if ($Listener) { try { $Listener.Stop(); $Listener.Close() } catch {} }
 }
