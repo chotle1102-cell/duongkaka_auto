@@ -237,6 +237,9 @@
               <span id="quick-autosave-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Dán link tự lưu</span>
               <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Chưa bật Local Agent</span>
               <button id="btn-check-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface-variant transition-colors">Kiểm tra Agent</button>
+              <button id="btn-dl-bat-quick" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-surface-container text-light-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-sm transition-colors" title="Tải file chạy 1-click trên Windows (không cần Python)">
+                <span class="material-symbols-outlined text-[14px]" aria-hidden="true">download</span><span>Tải Start_Agent.bat</span>
+              </button>
             </div>
             <div class="flex items-center gap-gutter-sm">
               <button id="btn-save-quick" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-surface-container text-light-primary hover:bg-light-surface-container-high font-label text-label-sm transition-colors">
@@ -550,7 +553,7 @@
               </div>
               <div id="adhoc-log" class="flex-1 min-h-[260px] max-h-[380px] overflow-y-auto rounded bg-light-surface-container-low border border-light-outline-variant p-gutter-md font-mono text-mono-sm text-light-on-surface flex flex-col gap-gutter-xs">
                 <div class="text-light-on-surface-variant">[Ngoài luồng] Sẵn sàng nhận mô tả chữ hoặc giọng nói tiếng Việt.</div>
-                <div class="text-light-on-surface-variant">[Lưu ý] Cần chạy "python agent.py" trên Windows để thao tác thật trên máy.</div>
+                <div class="text-light-on-surface-variant">[Lưu ý] Để chạy thật trên Windows (không cần Python): bấm "Tải Start_Agent.bat" ở tab Bảng chạy luồng hoặc Mã chạy &amp; Agent rồi mở file đó.</div>
               </div>
             </div>
           </div>
@@ -968,9 +971,10 @@
                 <span class="font-title text-title-md text-light-on-surface">Local Agent — Bấm RUN trên web là chạy thật trên Windows</span>
                 <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">127.0.0.1:8765</span>
               </div>
-              <span class="font-body text-body-sm text-light-on-surface-variant">Cài 1 lần: <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">pip install pyautogui pyperclip openpyxl</code> rồi chạy <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">python agent.py</code></span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Cách dễ nhất (không cần Python): bấm <strong class="text-light-on-surface">Tải Start_Agent.bat</strong> rồi nhấp đúp để chạy ngay. Hoặc dùng Python: <code class="font-mono text-mono-sm px-1 rounded bg-light-surface-container">python agent.py</code></span>
             </div>
             <div class="flex items-center gap-gutter-xs">
+              <button id="btn-dl-bat" type="button" class="inline-flex items-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm">Tải Start_Agent.bat (1-click)</button>
               <button id="btn-dl-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm">Tải agent.py</button>
               <button id="btn-copy-agent" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
@@ -1348,7 +1352,7 @@
           appendLog(`Agent báo lỗi: ${data.error || res.status}`, 'error');
           return;
         } catch (_) {
-          appendLog('Chưa bật agent.py trên Windows → chuyển sang chạy mô phỏng kiểm tra luồng.', 'warn');
+          appendLog('Chưa bật Windows Agent (Start_Agent.bat / agent.py tại 127.0.0.1:8765) → chuyển sang chạy mô phỏng kiểm tra luồng. Bấm "Tải Start_Agent.bat" rồi mở file để chạy thật trên Windows!', 'warn');
         }
 
         const tickMs = Math.min(Math.max(Number(state.waitMs) || 2000, 350), 2200);
@@ -2081,7 +2085,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a): return
     def _send(self, code, data):
         b = json.dumps(data, ensure_ascii=False).encode()
-        self.send_response(code); self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Headers", "Content-Type"); self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers(); self.wfile.write(b)
+        self.send_response(code); self.send_header("Access-Control-Allow-Origin", "*"); self.send_header("Access-Control-Allow-Private-Network", "true"); self.send_header("Access-Control-Allow-Headers", "Content-Type, Access-Control-Request-Private-Network"); self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS"); self.send_header("Content-Type", "application/json; charset=utf-8"); self.end_headers()
+        if code != 204: self.wfile.write(b)
     def do_OPTIONS(self): self._send(204, {})
     def do_GET(self):
         with STATE_LOCK: snap = dict(WORKER)
@@ -2232,8 +2237,32 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
         lbl.textContent = 'Đã sao chép agent.py!';
         setTimeout(() => { lbl.textContent = 'Sao chép agent.py'; }, 2000);
       });
+      const START_AGENT_BAT = `@echo off
+chcp 65001 >nul
+title duongkaka auto — Windows Local Agent (127.0.0.1:8765)
+set "SCRIPT_DIR=%~dp0"
+if exist "%SCRIPT_DIR%agent.ps1" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%agent.ps1"
+) else (
+  echo Dang tai agent.ps1 tu GitHub...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12; Invoke-WebRequest -Uri 'https://raw.githubusercontent.com/chotle1102-cell/duongkaka_auto/main/agent/agent.ps1' -OutFile '%SCRIPT_DIR%agent.ps1'"
+  if exist "%SCRIPT_DIR%agent.ps1" (
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%agent.ps1"
+  ) else (
+    echo Khong tai duoc agent.ps1. Kiem tra ket noi mang!
+    pause
+  )
+)
+`;
       document.getElementById('btn-dl-agent').addEventListener('click', () => {
         downloadTextFile('agent.py', document.getElementById('agent-code').textContent);
+      });
+      ['btn-dl-bat', 'btn-dl-bat-quick'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', () => {
+          downloadTextFile('Start_Agent.bat', START_AGENT_BAT);
+          appendLog('Đã tải Start_Agent.bat! Hãy mở (nhấp đúp) file vừa tải trên Windows rồi đợi 2 giây.', 'ok');
+        });
       });
 
       // Export / Import JSON Config
@@ -2262,13 +2291,14 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
       });
 
       // Agent Ping Check
-      async function checkLocalAgent() {
+      let agentWasOnline = false;
+      async function checkLocalAgent(silent) {
         const badge = document.getElementById('agent-status-badge');
         const sideDot = document.getElementById('sidebar-agent-dot');
         const sideTxt = document.getElementById('sidebar-agent-text');
         try {
           const ctrl = new AbortController();
-          const t = setTimeout(() => ctrl.abort(), 1000);
+          const t = setTimeout(() => ctrl.abort(), 1200);
           const res = await fetch(`${AGENT_URL}/ping`, { signal: ctrl.signal });
           clearTimeout(t);
           if (res.ok) {
@@ -2276,17 +2306,24 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
             badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
             if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-success';
             if (sideTxt) sideTxt.textContent = 'Agent Online';
-            appendLog('[Local Agent] Kết nối thành công tới Windows Agent (127.0.0.1:8765)!', 'ok');
+            if (!silent || !agentWasOnline) {
+              appendLog('[Local Agent] Kết nối thành công tới Windows Agent (127.0.0.1:8765)!', 'ok');
+            }
+            agentWasOnline = true;
             return true;
           }
         } catch (_) {}
+        agentWasOnline = false;
         badge.textContent = 'Chưa bật Local Agent';
         badge.className = 'inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm';
         if (sideDot) sideDot.className = 'inline-block w-2 h-2 rounded-full bg-warning';
         if (sideTxt) sideTxt.textContent = 'Chờ Agent';
+        if (!silent) {
+          appendLog('Chưa kết nối được Windows Agent (127.0.0.1:8765). Hãy tải & mở Start_Agent.bat (không cần Python).', 'warn');
+        }
         return false;
       }
-      document.getElementById('btn-check-agent').addEventListener('click', checkLocalAgent);
+      document.getElementById('btn-check-agent').addEventListener('click', () => checkLocalAgent(false));
 
       // =========================================================
       // TÁC VỤ TỰ DO NGOÀI LUỒNG (NÓI / MÔ TẢ THAO TÁC → TỰ CHẠY)
@@ -2542,7 +2579,7 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
           adhocBadgeEl.textContent = 'Lỗi';
           return;
         } catch (_) {
-          appendAdhocLog('Chưa bật agent.py trên Windows → chạy mô phỏng kiểm tra từng bước.', 'warn');
+          appendAdhocLog('Chưa bật Windows Agent (Start_Agent.bat / agent.py tại 127.0.0.1:8765) → chạy mô phỏng kiểm tra. Để chạy thật: bấm "Tải Start_Agent.bat" ở tab Bảng chạy luồng rồi mở file đó!', 'warn');
         }
 
         // Fallback mô phỏng
@@ -2680,6 +2717,8 @@ ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()`;
       renderSyncTasks();
       renderAppsScript();
       refreshJobsUI();
+      checkLocalAgent(true);
+      setInterval(() => { if (!agentWasOnline) checkLocalAgent(true); }, 5000);
     })();
   </script>
 </body>
