@@ -65,6 +65,9 @@ APP_ALIASES = {
     "edge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     "msedge": r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
     "excel": "excel.exe",
+    "file excel": "excel.exe",
+    "bảng tính": "excel.exe",
+    "bang tinh": "excel.exe",
     "word": "winword.exe",
     "snipping": "snippingtool.exe",
     "taskmgr": "taskmgr.exe",
@@ -287,9 +290,17 @@ def find_excel_sheet(wb, sheet_ref):
 def ensure_excel_wb(ctx, file_path, default_path):
     if not openpyxl:
         raise RuntimeError("Thiếu thư viện openpyxl (chạy: pip install openpyxl)")
-    target = resolve_user_path(file_path or ctx.get("path") or default_path)
+    explicit = resolve_user_path(file_path) if str(file_path or "").strip() else ""
+    if not explicit and ctx.get("wb") is not None:
+        return ctx["wb"]
+    target = explicit or resolve_user_path(ctx.get("path") or "")
     if not target:
-        raise ValueError("Chưa có đường dẫn file Excel.")
+        cand = resolve_user_path(default_path) if default_path else ""
+        drive_root = os.path.splitdrive(cand)[0]
+        if cand and (os.path.exists(cand) or (drive_root and os.path.exists(drive_root + os.sep)) or not drive_root):
+            target = cand
+        else:
+            target = os.path.join(os.path.expanduser("~"), "Desktop", f"duongkaka_excel_{time.strftime('%Y%m%d_%H%M%S')}.xlsx")
     if ctx.get("wb") is not None and ctx.get("path", "").lower() == target.lower():
         return ctx["wb"]
     if ctx.get("wb") is not None and ctx.get("dirty"):
@@ -468,7 +479,13 @@ def run_steps(payload):
             elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
                 press_combo_or_key(value or detail, qty)
             elif stype in ("Mở ứng dụng", "open_app"):
-                open_app_target(value or detail)
+                app_target = (value or detail).strip()
+                if has_excel_actions and app_target.lower() in ("excel", "file excel", "excel.exe", "bảng tính", "bang tinh"):
+                    ensure_excel_wb(excel_ctx, "", excel_path)
+                    excel_ctx["open_after"] = True
+                    push_log(f"Đã nạp Excel để thao tác trước khi mở hiển thị: {excel_ctx['path']}", "ok")
+                else:
+                    open_app_target(app_target)
             elif stype in ("Mở trang web", "open_url"):
                 url = (value or detail).strip()
                 if not re.match(r"^https?://", url, re.I):

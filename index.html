@@ -2362,707 +2362,7 @@ EndFunc`;
         return script;
       }
 
-      const AGENT_PY_SOURCE = `"""
-duongkaka auto — Windows Local Agent (agent.py)
-Hỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).
-Cài 1 lần: pip install -r requirements.txt
-Chạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)
-"""
-
-import argparse
-import getpass
-import json
-import os
-import re
-import socket
-import subprocess
-import threading
-import time
-import urllib.request
-import webbrowser
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-
-import pyautogui
-import pyperclip
-
-try:
-    import openpyxl
-except ImportError:
-    openpyxl = None
-
-pyautogui.FAILSAFE = True
-pyautogui.PAUSE = 0.05
-
-HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
-PORT = int(os.environ.get("AGENT_PORT", "8765"))
-AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.1.0"
-HOSTNAME = socket.gethostname()
-USERNAME = getpass.getuser()
-
-STATE_LOCK = threading.Lock()
-STOP_EVENT = threading.Event()
-WORKER_STATE = {
-    "running": False,
-    "current_step": 0,
-    "total_steps": 0,
-    "last_message": "Sẵn sàng",
-    "last_error": "",
-    "logs": [],
-}
-
-APP_ALIASES = {
-    "sap": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
-    "saplogon": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
-    "sap gui": r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe",
-    "notepad": "notepad.exe",
-    "ghi chu": "notepad.exe",
-    "calc": "calc.exe",
-    "calculator": "calc.exe",
-    "may tinh": "calc.exe",
-    "mspaint": "mspaint.exe",
-    "paint": "mspaint.exe",
-    "explorer": "explorer.exe",
-    "cmd": "cmd.exe",
-    "powershell": "powershell.exe",
-    "chrome": r"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-    "edge": r"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-    "msedge": r"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
-    "excel": "excel.exe",
-    "word": "winword.exe",
-    "snipping": "snippingtool.exe",
-    "taskmgr": "taskmgr.exe",
-}
-
-KEY_ALIASES = {
-    "mui ten xuong": "down",
-    "mũi tên xuống": "down",
-    "mui ten ↓": "down",
-    "mũi tên ↓": "down",
-    "down": "down",
-    "mui ten len": "up",
-    "mũi tên lên": "up",
-    "mui ten ↑": "up",
-    "mũi tên ↑": "up",
-    "up": "up",
-    "mui ten phai": "right",
-    "mũi tên phải": "right",
-    "mui ten →": "right",
-    "mũi tên →": "right",
-    "right": "right",
-    "mui ten trai": "left",
-    "mũi tên trái": "left",
-    "mui ten ←": "left",
-    "mũi tên ←": "left",
-    "left": "left",
-    "win": "win",
-    "windows": "win",
-    "space": "space",
-    "dau cach": "space",
-    "del": "delete",
-    "delete": "delete",
-    "backspace": "backspace",
-    "pgdn": "pagedown",
-    "pagedown": "pagedown",
-    "pgup": "pageup",
-    "pageup": "pageup",
-    "esc": "esc",
-    "escape": "esc",
-    "enter": "enter",
-    "return": "enter",
-    "tab": "tab",
-    "home": "home",
-    "end": "end",
-}
-
-
-def push_log(msg, level="info"):
-    ts = time.strftime("%H:%M:%S")
-    entry = f"[{ts}] {msg}"
-    print(entry, flush=True)
-    with STATE_LOCK:
-        WORKER_STATE["last_message"] = msg
-        if level == "error":
-            WORKER_STATE["last_error"] = msg
-        WORKER_STATE["logs"].append({"ts": ts, "level": level, "msg": msg})
-        if len(WORKER_STATE["logs"]) > 200:
-            WORKER_STATE["logs"] = WORKER_STATE["logs"][-200:]
-
-
-def parse_delay_sec(raw_delay, default_sec=0.8):
-    m = re.search(r"([\\d.]+)", str(raw_delay or ""))
-    if not m:
-        return default_sec
-    val = float(m.group(1))
-    if "ms" in str(raw_delay).lower():
-        return max(0.05, val / 1000.0)
-    return max(0.05, val)
-
-
-def sleep_interruptible(seconds):
-    deadline = time.monotonic() + max(0.0, seconds)
-    while time.monotonic() < deadline:
-        if STOP_EVENT.is_set():
-            return False
-        time.sleep(min(0.1, deadline - time.monotonic()))
-    return not STOP_EVENT.is_set()
-
-
-def resolve_user_path(raw_path):
-    p = str(raw_path or "").strip().strip('"').strip("'")
-    if not p:
-        return ""
-    if p.lower().startswith("desktop\\\\") or p.lower().startswith("desktop/"):
-        p = os.path.join(os.path.expanduser("~"), "Desktop", p[8:])
-    return os.path.expandvars(os.path.expanduser(p))
-
-
-def extract_sheet_id(raw):
-    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9-_]+)", str(raw or ""))
-    return m.group(1) if m else str(raw or "").strip()
-
-
-def read_excel_rows(xlsx_path, skip_header=True):
-    if not openpyxl:
-        raise RuntimeError("Thiếu thư viện openpyxl (chạy: pip install openpyxl)")
-    if not os.path.exists(xlsx_path):
-        raise FileNotFoundError(f"Không thấy file Excel: {xlsx_path}")
-    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)
-    try:
-        ws = wb.active
-        rows = []
-        for idx, row in enumerate(ws.iter_rows(values_only=True)):
-            if skip_header and idx == 0:
-                continue
-            if row and any(cell is not None and str(cell).strip() != "" for cell in row):
-                rows.append(["" if c is None else c for c in row])
-        return rows
-    finally:
-        wb.close()
-
-
-def upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name="", secret=""):
-    if not webapp_url:
-        push_log("Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.", "warn")
-        return
-    rows = read_excel_rows(xlsx_path, skip_header=(mode != "replace_all"))
-    body = json.dumps({
-        "sheetId": extract_sheet_id(sheet_id),
-        "sheetName": str(sheet_name or "").strip(),
-        "mode": mode or "clear_keep_header",
-        "secret": secret or "",
-        "rows": rows,
-    }, default=str).encode("utf-8")
-    req = urllib.request.Request(
-        webapp_url,
-        data=body,
-        headers={"Content-Type": "text/plain; charset=utf-8"},
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        res_text = resp.read().decode("utf-8", errors="replace")
-    res_json = json.loads(res_text)
-    if not res_json.get("ok"):
-        raise RuntimeError(f"Apps Script trả lỗi: {res_json.get('error', res_text)}")
-    push_log(f"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})", "ok")
-    return res_json
-
-
-def normalize_key_token(tok):
-    t = tok.strip().lower()
-    t = re.sub(r"\\s*\\(.*?\\)\\s*", "", t).strip()
-    if t in KEY_ALIASES:
-        return KEY_ALIASES[t]
-    return t
-
-
-def press_combo_or_key(detail, qty):
-    raw = re.sub(r"\\([^)]*\\)", "", str(detail or "")).strip()
-    raw_lower = raw.lower()
-    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...
-    if "+" in raw_lower:
-        parts = [normalize_key_token(p) for p in raw_lower.split("+") if p.strip()]
-        if parts:
-            for _ in range(qty):
-                if STOP_EVENT.is_set():
-                    return
-                pyautogui.hotkey(*parts)
-            return
-
-    for k, v in KEY_ALIASES.items():
-        if k in raw_lower:
-            for _ in range(qty):
-                if STOP_EVENT.is_set():
-                    return
-                pyautogui.press(v)
-            return
-
-    m_fn = re.search(r"\\b(f1[0-2]|f[1-9])\\b", raw_lower)
-    key_name = m_fn.group(1) if m_fn else raw_lower
-    if key_name:
-        for _ in range(qty):
-            if STOP_EVENT.is_set():
-                return
-            pyautogui.press(key_name)
-
-
-def open_app_target(target_raw):
-    t = str(target_raw or "").strip()
-    low = t.lower()
-    resolved = APP_ALIASES.get(low, "")
-    if not resolved:
-        for alias, exe_path in APP_ALIASES.items():
-            if alias in low:
-                resolved = exe_path
-                break
-    target = resolve_user_path(resolved or t)
-    if resolved and resolved.endswith(".exe") and os.path.isabs(resolved) and not os.path.exists(resolved):
-        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)
-        os.startfile(os.path.basename(resolved))
-        return
-    try:
-        if os.path.exists(target):
-            os.startfile(target)
-        else:
-            subprocess.Popen([target])
-    except OSError:
-        os.startfile(target)
-
-
-def clean_sheet_name(name):
-    return re.sub(r'[\\\\/?*\\[\\]:]', '_', str(name or '')).strip()[:31]
-
-
-def find_excel_sheet(wb, sheet_ref):
-    ref = str(sheet_ref or "").strip()
-    if not ref:
-        return wb.active
-    if ref.isdigit():
-        idx = int(ref) - 1
-        if 0 <= idx < len(wb.sheetnames):
-            return wb[wb.sheetnames[idx]]
-        raise IndexError(f"Không có sheet thứ {ref} (file có {len(wb.sheetnames)} sheet).")
-    for name in wb.sheetnames:
-        if name.lower() == ref.lower():
-            return wb[name]
-    raise KeyError(f"Không tìm thấy sheet '{ref}'.")
-
-
-def ensure_excel_wb(ctx, file_path, default_path):
-    if not openpyxl:
-        raise RuntimeError("Thiếu thư viện openpyxl (chạy: pip install openpyxl)")
-    target = resolve_user_path(file_path or ctx.get("path") or default_path)
-    if not target:
-        raise ValueError("Chưa có đường dẫn file Excel.")
-    if ctx.get("wb") is not None and ctx.get("path", "").lower() == target.lower():
-        return ctx["wb"]
-    if ctx.get("wb") is not None and ctx.get("dirty"):
-        ctx["wb"].save(ctx["path"])
-        ctx["wb"].close()
-    if os.path.exists(target):
-        wb = openpyxl.load_workbook(target)
-    else:
-        os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
-        wb = openpyxl.Workbook()
-        wb.save(target)
-        push_log(f"Đã tạo file Excel mới: {target}", "ok")
-    ctx["wb"] = wb
-    ctx["path"] = target
-    ctx["dirty"] = False
-    return wb
-
-
-def run_excel_action(step, ctx, default_path):
-    action = str(step.get("action") or step.get("value") or "").strip().lower()
-    file_arg = str(step.get("file") or "")
-    sheet_arg = str(step.get("sheet") or "")
-    new_name = clean_sheet_name(step.get("newName") or "")
-    cell_arg = str(step.get("cell") or "").strip()
-    text_arg = "" if step.get("text") is None else str(step.get("text"))
-    keep_header = True if step.get("keepHeader") is None else bool(step.get("keepHeader"))
-
-    if action == "open_file":
-        ensure_excel_wb(ctx, file_arg, default_path)
-        ctx["open_after"] = True
-        push_log(f"Đã nạp Excel: {ctx['path']} (sheet: {ctx['wb'].active.title})", "ok")
-        return
-
-    wb = ensure_excel_wb(ctx, file_arg, default_path)
-
-    if action == "rename_sheet":
-        if not new_name:
-            raise ValueError("Thiếu tên sheet mới (newName).")
-        ws = find_excel_sheet(wb, sheet_arg)
-        old = ws.title
-        if old.lower() == new_name.lower():
-            push_log(f"Sheet '{old}' đã mang tên này.")
-            return
-        if any(n.lower() == new_name.lower() for n in wb.sheetnames):
-            raise ValueError(f"Tên sheet '{new_name}' đã tồn tại.")
-        ws.title = new_name
-        ctx["dirty"] = True
-        push_log(f"Đã đổi tên sheet '{old}' → '{new_name}'.", "ok")
-    elif action == "add_sheet":
-        tname = new_name or clean_sheet_name(sheet_arg)
-        if tname and any(n.lower() == tname.lower() for n in wb.sheetnames):
-            wb.active = wb.sheetnames.index(next(n for n in wb.sheetnames if n.lower() == tname.lower()))
-            push_log(f"Sheet '{tname}' đã tồn tại — đã chọn sheet này.")
-            return
-        ws = wb.create_sheet(title=tname or None)
-        wb.active = wb.sheetnames.index(ws.title)
-        ctx["dirty"] = True
-        push_log(f"Đã tạo sheet mới '{ws.title}'.", "ok")
-    elif action == "delete_sheet":
-        if len(wb.sheetnames) <= 1:
-            raise ValueError("Không thể xóa sheet cuối cùng trong file Excel.")
-        ws = find_excel_sheet(wb, sheet_arg)
-        dname = ws.title
-        del wb[dname]
-        ctx["dirty"] = True
-        push_log(f"Đã xóa sheet '{dname}'.", "ok")
-    elif action == "select_sheet":
-        ws = find_excel_sheet(wb, sheet_arg)
-        wb.active = wb.sheetnames.index(ws.title)
-        push_log(f"Đã chuyển sang sheet '{ws.title}'.", "ok")
-    elif action == "copy_sheet":
-        ws = find_excel_sheet(wb, sheet_arg)
-        copied = wb.copy_worksheet(ws)
-        if new_name:
-            if any(n.lower() == new_name.lower() for n in wb.sheetnames):
-                raise ValueError(f"Tên sheet '{new_name}' đã tồn tại.")
-            copied.title = new_name
-        ctx["dirty"] = True
-        push_log(f"Đã nhân bản sheet '{ws.title}' → '{copied.title}'.", "ok")
-    elif action == "write_cell":
-        if not cell_arg:
-            raise ValueError("Thiếu địa chỉ ô Excel (vd: A1).")
-        ws = find_excel_sheet(wb, sheet_arg)
-        ws[cell_arg] = text_arg
-        ctx["dirty"] = True
-        push_log(f"Đã ghi '{text_arg}' vào ô {cell_arg} (sheet '{ws.title}').", "ok")
-    elif action == "clear_sheet":
-        ws = find_excel_sheet(wb, sheet_arg)
-        start_r = 2 if keep_header else 1
-        for row in ws.iter_rows(min_row=start_r, max_row=ws.max_row, max_col=ws.max_column):
-            for c in row:
-                c.value = None
-        ctx["dirty"] = True
-        push_log(f"Đã xóa nội dung sheet '{ws.title}' ({'giữ tiêu đề' if keep_header else 'toàn bộ'}).", "ok")
-    elif action == "autofit":
-        ws = find_excel_sheet(wb, sheet_arg)
-        for col_cells in ws.columns:
-            max_len = max((len(str(c.value or "")) for c in col_cells), default=8)
-            col_letter = col_cells[0].column_letter
-            ws.column_dimensions[col_letter].width = min(max(max_len + 3, 10), 60)
-        ctx["dirty"] = True
-        push_log(f"Đã căn chỉnh độ rộng cột sheet '{ws.title}'.", "ok")
-    elif action == "save_file":
-        wb.save(ctx["path"])
-        ctx["dirty"] = False
-        push_log(f"Đã lưu file Excel: {ctx['path']}", "ok")
-    elif action == "close_excel":
-        if ctx.get("dirty"):
-            wb.save(ctx["path"])
-            ctx["dirty"] = False
-        wb.close()
-        ctx["wb"] = None
-        ctx["open_after"] = False
-        push_log(f"Đã lưu và đóng file Excel: {ctx['path']}", "ok")
-    else:
-        raise ValueError(f"Không hỗ trợ thao tác Excel: '{action}'.")
-
-
-def run_steps(payload):
-    sap_path = payload.get("sapPath") or r"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe"
-    steps = payload.get("steps") or []
-    user = str(payload.get("user") or "").strip()
-    password = str(payload.get("pass") or "")
-    list1 = str(payload.get("list1") or "")
-    excel_path = resolve_user_path(payload.get("excelPath") or r"D:\\SAP\\TEST.xlsx")
-    ggs_url = str(payload.get("ggsWebAppUrl") or "").strip()
-    ggs_id = str(payload.get("ggsSheetId") or "").strip()
-    ggs_sheet_name = str(payload.get("ggsSheetName") or "").strip()
-    ggs_mode = str(payload.get("ggsMode") or "clear_keep_header")
-    ggs_secret = str(payload.get("ggsSecret") or "")
-    has_excel_actions = any(s.get("type") == "Thao tác Excel" for s in steps)
-    excel_ctx = {"wb": None, "path": "", "dirty": False, "open_after": False}
-
-    with STATE_LOCK:
-        WORKER_STATE["running"] = True
-        WORKER_STATE["current_step"] = 0
-        WORKER_STATE["total_steps"] = len(steps)
-        WORKER_STATE["last_error"] = ""
-
-    push_log(f"Bắt đầu thực thi {len(steps)} bước trên Windows...", "ok")
-    try:
-        for idx, step in enumerate(steps, start=1):
-            if STOP_EVENT.is_set():
-                push_log("Đã dừng theo lệnh người dùng.", "warn")
-                break
-            with STATE_LOCK:
-                WORKER_STATE["current_step"] = idx
-
-            stype = step.get("type", "")
-            detail = str(step.get("detail", ""))
-            value = str(step.get("value", ""))
-            qty = max(1, int(step.get("qty") or 1))
-            sec = parse_delay_sec(step.get("delay"), 0.8)
-            push_log(f"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})")
-
-            if stype == "Đăng nhập":
-                if os.path.exists(sap_path):
-                    try:
-                        subprocess.Popen([sap_path])
-                    except OSError:
-                        os.startfile(sap_path)
-                else:
-                    push_log(f"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.", "warn")
-                if not sleep_interruptible(sec):
-                    break
-                if user:
-                    pyperclip.copy(user)
-                    pyautogui.hotkey("ctrl", "v")
-                    pyautogui.press("tab")
-                if password:
-                    pyperclip.copy(password)
-                    pyautogui.hotkey("ctrl", "v")
-                    pyautogui.press("enter")
-            elif stype == "Thao tác Excel":
-                run_excel_action(step, excel_ctx, excel_path)
-            elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
-                press_combo_or_key(value or detail, qty)
-            elif stype in ("Mở ứng dụng", "open_app"):
-                open_app_target(value or detail)
-            elif stype in ("Mở trang web", "open_url"):
-                url = (value or detail).strip()
-                if not re.match(r"^https?://", url, re.I):
-                    url = "https://" + url
-                webbrowser.open(url)
-            elif stype in ("Mở file / thư mục", "open_path"):
-                target = resolve_user_path(value or detail)
-                is_excel = bool(re.search(r"\\.(xlsx|xls|xlsm)$", target, re.I))
-                if is_excel and has_excel_actions:
-                    ensure_excel_wb(excel_ctx, target, excel_path)
-                    excel_ctx["open_after"] = True
-                    push_log(f"Đã nạp Excel để thao tác trước khi mở hiển thị: {target}", "ok")
-                else:
-                    if not os.path.exists(target):
-                        raise FileNotFoundError(f"Không tìm thấy đường dẫn: {target}")
-                    os.startfile(target)
-            elif stype in ("Gõ văn bản", "type_text"):
-                txt = value if value != "" else detail
-                for _ in range(qty):
-                    if STOP_EVENT.is_set():
-                        break
-                    pyperclip.copy(txt)
-                    pyautogui.hotkey("ctrl", "v")
-            elif stype in ("Sao chép Clipboard", "copy_text"):
-                pyperclip.copy(value if value != "" else detail)
-            elif stype in ("Chụp màn hình", "screenshot"):
-                out_img = resolve_user_path(value or detail)
-                if not out_img or not re.search(r"\\.(png|jpg|jpeg)$", out_img, re.I):
-                    fname = f"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png"
-                    out_img = os.path.join(os.path.expanduser("~"), "Desktop", fname)
-                os.makedirs(os.path.dirname(out_img), exist_ok=True)
-                pyautogui.screenshot(out_img)
-                push_log(f"Đã lưu ảnh chụp màn hình: {out_img}", "ok")
-            elif stype in ("Chạy lệnh Windows", "run_cmd"):
-                cmd_str = (value or detail).strip()
-                proc = subprocess.run(["cmd.exe", "/c", cmd_str], capture_output=True, text=True, timeout=30)
-                out_txt = (proc.stdout or proc.stderr or "").strip()
-                if out_txt:
-                    push_log(f"CMD output: {out_txt[:300]}", "ok" if proc.returncode == 0 else "warn")
-            elif stype == "Dán List":
-                pyperclip.copy(list1)
-                pyautogui.hotkey("ctrl", "v")
-            elif stype in ("Rê / Click chuột", "Click / Tọa độ", "mouse"):
-                target_txt = value or detail
-                if "cuộn xuống" in target_txt.lower() or "scroll down" in target_txt.lower():
-                    pyautogui.scroll(-400 * qty)
-                elif "cuộn lên" in target_txt.lower() or "scroll up" in target_txt.lower():
-                    pyautogui.scroll(400 * qty)
-                else:
-                    m = re.search(r"(\\d+)\\s*,\\s*(\\d+)", target_txt)
-                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)
-                    if "rê chuột" in target_txt.lower():
-                        pyautogui.moveTo(x, y, duration=0.2)
-                    elif "phải" in target_txt.lower():
-                        pyautogui.rightClick(x, y)
-                    elif "đúp" in target_txt.lower():
-                        pyautogui.doubleClick(x, y)
-                    else:
-                        pyautogui.click(x, y)
-            elif stype in ("Chờ màn hình", "wait"):
-                pass
-            elif stype == "Xuất Excel":
-                pyautogui.hotkey("ctrl", "shift", "f7")
-                if not sleep_interruptible(1.0):
-                    break
-                m_path = re.search(r"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)", detail)
-                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
-                if payload.get("deleteOldBeforeExport") and target_path and os.path.exists(target_path):
-                    try:
-                        os.remove(target_path)
-                    except OSError:
-                        pass
-                pyperclip.copy(target_path)
-                pyautogui.hotkey("ctrl", "v")
-                pyautogui.press("enter")
-                excel_ctx["path"] = target_path
-            elif stype == "Up Google Sheets":
-                if excel_ctx.get("wb") is not None and excel_ctx.get("dirty"):
-                    excel_ctx["wb"].save(excel_ctx["path"])
-                    excel_ctx["dirty"] = False
-                m_path = re.search(r"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)", detail)
-                src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get("path") or excel_path))
-                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)
-            else:
-                text = (value or detail).split("→")[0].strip()
-                pyperclip.copy(text)
-                pyautogui.hotkey("ctrl", "v")
-
-            if not sleep_interruptible(sec):
-                push_log("Đã dừng giữa bước chờ.", "warn")
-                break
-        else:
-            push_log("Hoàn tất toàn bộ tác vụ trên Windows!", "ok")
-    except Exception as exc:
-        push_log(f"Lỗi thực thi: {exc}", "error")
-    finally:
-        if excel_ctx.get("wb") is not None:
-            try:
-                if excel_ctx.get("dirty"):
-                    excel_ctx["wb"].save(excel_ctx["path"])
-                    push_log(f"Đã tự động lưu file Excel: {excel_ctx['path']}", "ok")
-                excel_ctx["wb"].close()
-            except Exception as exc:
-                push_log(f"Cảnh báo lưu Excel: {exc}", "warn")
-        if excel_ctx.get("open_after") and excel_ctx.get("path") and os.path.exists(excel_ctx["path"]):
-            try:
-                os.startfile(excel_ctx["path"])
-            except Exception:
-                pass
-        with STATE_LOCK:
-            WORKER_STATE["running"] = False
-        STOP_EVENT.clear()
-
-
-class Handler(BaseHTTPRequestHandler):
-    def log_message(self, format, *args):
-        return
-
-    def _send_json(self, code, data):
-        body = json.dumps(data, ensure_ascii=False).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Private-Network", "true")
-        self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Agent-Token, Access-Control-Request-Private-Network")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        if code != 204:
-            self.wfile.write(body)
-
-    def _is_authorized(self):
-        if not AGENT_TOKEN:
-            return True
-        return self.headers.get("X-Agent-Token", "") == AGENT_TOKEN
-
-    def do_OPTIONS(self):
-        self._send_json(204, {})
-
-    def do_GET(self):
-        path = self.path.split("?", 1)[0].rstrip("/")
-        meta = {
-            "ok": True,
-            "agent": "duongkaka-auto-py",
-            "version": AGENT_VERSION,
-            "hostname": HOSTNAME,
-            "username": USERNAME,
-            "port": PORT,
-            "authRequired": bool(AGENT_TOKEN),
-        }
-        if path == "/status":
-            with STATE_LOCK:
-                snap = dict(WORKER_STATE)
-                snap["logs"] = list(WORKER_STATE["logs"][-40:])
-            self._send_json(200, {**meta, **snap})
-            return
-        self._send_json(200, meta)
-
-    def do_POST(self):
-        if not self._is_authorized():
-            self._send_json(401, {"ok": False, "error": "Sai hoặc thiếu X-Agent-Token."})
-            return
-        path = self.path.split("?", 1)[0].rstrip("/")
-        try:
-            length = int(self.headers.get("Content-Length", 0) or 0)
-            raw = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
-            payload = json.loads(raw or "{}")
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._send_json(400, {"ok": False, "error": f"JSON không hợp lệ: {exc}"})
-            return
-
-        if path == "/stop":
-            STOP_EVENT.set()
-            push_log("Nhận lệnh dừng khẩn cấp từ Web Console.", "warn")
-            self._send_json(200, {"ok": True, "stopping": True})
-            return
-
-        if path == "/upload-excel":
-            try:
-                src_excel = resolve_user_path(payload.get("excelPath") or r"D:\\SAP\\TEST.xlsx")
-                res = upload_excel_to_ggs(
-                    str(payload.get("webappUrl") or payload.get("ggsWebAppUrl") or "").strip(),
-                    str(payload.get("sheetId") or payload.get("ggsSheetId") or "").strip(),
-                    str(payload.get("mode") or payload.get("ggsMode") or "clear_keep_header"),
-                    src_excel,
-                    sheet_name=str(payload.get("sheetName") or payload.get("ggsSheetName") or "").strip(),
-                    secret=str(payload.get("secret") or payload.get("ggsSecret") or ""),
-                )
-                self._send_json(200, {"ok": True, **(res or {})})
-            except Exception as exc:
-                push_log(f"Lỗi upload-excel: {exc}", "error")
-                self._send_json(500, {"ok": False, "error": str(exc)})
-            return
-
-        with STATE_LOCK:
-            already_running = WORKER_STATE["running"]
-        if already_running:
-            self._send_json(409, {"ok": False, "error": "Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới."})
-            return
-
-        STOP_EVENT.clear()
-        steps = payload.get("steps") or []
-        threading.Thread(target=run_steps, args=(payload,), daemon=True).start()
-        self._send_json(200, {"ok": True, "stepsCount": len(steps)})
-
-
-if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="duongkaka auto Windows Local Agent")
-    parser.add_argument("--host", default=HOST, help="Bind host (127.0.0.1 or 0.0.0.0 for LAN)")
-    parser.add_argument("--port", type=int, default=PORT, help="Listen port (default 8765)")
-    parser.add_argument("--token", default=AGENT_TOKEN, help="Optional X-Agent-Token for LAN security")
-    args = parser.parse_args()
-    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token
-
-    # Single-instance check
-    try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/ping", timeout=1.0) as r:
-            if r.status == 200:
-                print(f"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).", flush=True)
-                raise SystemExit(0)
-    except SystemExit:
-        raise
-    except Exception:
-        pass
-
-    print(f"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}", flush=True)
-    if AGENT_TOKEN:
-        print("Đã bật bảo vệ X-Agent-Token.", flush=True)
-    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()
-`;
+      const AGENT_PY_SOURCE = "\"\"\"\nduongkaka auto — Windows Local Agent (agent.py)\nHỗ trợ cả luồng SAP GUI & tác vụ tự do trên Windows (Mở app/web/file, Gõ tiếng Việt, Phím tắt, Chuột, Chụp màn hình, Lệnh CMD, Up Google Sheets).\nCài 1 lần: pip install -r requirements.txt\nChạy nền:  python agent.py  (lắng nghe tại http://127.0.0.1:8765)\n\"\"\"\n\nimport argparse\nimport getpass\nimport json\nimport os\nimport re\nimport socket\nimport subprocess\nimport threading\nimport time\nimport urllib.request\nimport webbrowser\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\n\nimport pyautogui\nimport pyperclip\n\ntry:\n    import openpyxl\nexcept ImportError:\n    openpyxl = None\n\npyautogui.FAILSAFE = True\npyautogui.PAUSE = 0.05\n\nHOST = os.environ.get(\"AGENT_HOST\", \"127.0.0.1\")\nPORT = int(os.environ.get(\"AGENT_PORT\", \"8765\"))\nAGENT_TOKEN = os.environ.get(\"AGENT_TOKEN\", \"\")\nAGENT_VERSION = \"2.1.0\"\nHOSTNAME = socket.gethostname()\nUSERNAME = getpass.getuser()\n\nSTATE_LOCK = threading.Lock()\nSTOP_EVENT = threading.Event()\nWORKER_STATE = {\n    \"running\": False,\n    \"current_step\": 0,\n    \"total_steps\": 0,\n    \"last_message\": \"Sẵn sàng\",\n    \"last_error\": \"\",\n    \"logs\": [],\n}\n\nAPP_ALIASES = {\n    \"sap\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"saplogon\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"sap gui\": r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\",\n    \"notepad\": \"notepad.exe\",\n    \"ghi chu\": \"notepad.exe\",\n    \"calc\": \"calc.exe\",\n    \"calculator\": \"calc.exe\",\n    \"may tinh\": \"calc.exe\",\n    \"mspaint\": \"mspaint.exe\",\n    \"paint\": \"mspaint.exe\",\n    \"explorer\": \"explorer.exe\",\n    \"cmd\": \"cmd.exe\",\n    \"powershell\": \"powershell.exe\",\n    \"chrome\": r\"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe\",\n    \"edge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"msedge\": r\"C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe\",\n    \"excel\": \"excel.exe\",\n    \"file excel\": \"excel.exe\",\n    \"bảng tính\": \"excel.exe\",\n    \"bang tinh\": \"excel.exe\",\n    \"word\": \"winword.exe\",\n    \"snipping\": \"snippingtool.exe\",\n    \"taskmgr\": \"taskmgr.exe\",\n}\n\nKEY_ALIASES = {\n    \"mui ten xuong\": \"down\",\n    \"mũi tên xuống\": \"down\",\n    \"mui ten ↓\": \"down\",\n    \"mũi tên ↓\": \"down\",\n    \"down\": \"down\",\n    \"mui ten len\": \"up\",\n    \"mũi tên lên\": \"up\",\n    \"mui ten ↑\": \"up\",\n    \"mũi tên ↑\": \"up\",\n    \"up\": \"up\",\n    \"mui ten phai\": \"right\",\n    \"mũi tên phải\": \"right\",\n    \"mui ten →\": \"right\",\n    \"mũi tên →\": \"right\",\n    \"right\": \"right\",\n    \"mui ten trai\": \"left\",\n    \"mũi tên trái\": \"left\",\n    \"mui ten ←\": \"left\",\n    \"mũi tên ←\": \"left\",\n    \"left\": \"left\",\n    \"win\": \"win\",\n    \"windows\": \"win\",\n    \"space\": \"space\",\n    \"dau cach\": \"space\",\n    \"del\": \"delete\",\n    \"delete\": \"delete\",\n    \"backspace\": \"backspace\",\n    \"pgdn\": \"pagedown\",\n    \"pagedown\": \"pagedown\",\n    \"pgup\": \"pageup\",\n    \"pageup\": \"pageup\",\n    \"esc\": \"esc\",\n    \"escape\": \"esc\",\n    \"enter\": \"enter\",\n    \"return\": \"enter\",\n    \"tab\": \"tab\",\n    \"home\": \"home\",\n    \"end\": \"end\",\n}\n\n\ndef push_log(msg, level=\"info\"):\n    ts = time.strftime(\"%H:%M:%S\")\n    entry = f\"[{ts}] {msg}\"\n    print(entry, flush=True)\n    with STATE_LOCK:\n        WORKER_STATE[\"last_message\"] = msg\n        if level == \"error\":\n            WORKER_STATE[\"last_error\"] = msg\n        WORKER_STATE[\"logs\"].append({\"ts\": ts, \"level\": level, \"msg\": msg})\n        if len(WORKER_STATE[\"logs\"]) > 200:\n            WORKER_STATE[\"logs\"] = WORKER_STATE[\"logs\"][-200:]\n\n\ndef parse_delay_sec(raw_delay, default_sec=0.8):\n    m = re.search(r\"([\\d.]+)\", str(raw_delay or \"\"))\n    if not m:\n        return default_sec\n    val = float(m.group(1))\n    if \"ms\" in str(raw_delay).lower():\n        return max(0.05, val / 1000.0)\n    return max(0.05, val)\n\n\ndef sleep_interruptible(seconds):\n    deadline = time.monotonic() + max(0.0, seconds)\n    while time.monotonic() < deadline:\n        if STOP_EVENT.is_set():\n            return False\n        time.sleep(min(0.1, deadline - time.monotonic()))\n    return not STOP_EVENT.is_set()\n\n\ndef resolve_user_path(raw_path):\n    p = str(raw_path or \"\").strip().strip('\"').strip(\"'\")\n    if not p:\n        return \"\"\n    if p.lower().startswith(\"desktop\\\\\") or p.lower().startswith(\"desktop/\"):\n        p = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", p[8:])\n    return os.path.expandvars(os.path.expanduser(p))\n\n\ndef extract_sheet_id(raw):\n    m = re.search(r\"/spreadsheets/d/([a-zA-Z0-9-_]+)\", str(raw or \"\"))\n    return m.group(1) if m else str(raw or \"\").strip()\n\n\ndef read_excel_rows(xlsx_path, skip_header=True):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    if not os.path.exists(xlsx_path):\n        raise FileNotFoundError(f\"Không thấy file Excel: {xlsx_path}\")\n    wb = openpyxl.load_workbook(xlsx_path, data_only=True, read_only=True)\n    try:\n        ws = wb.active\n        rows = []\n        for idx, row in enumerate(ws.iter_rows(values_only=True)):\n            if skip_header and idx == 0:\n                continue\n            if row and any(cell is not None and str(cell).strip() != \"\" for cell in row):\n                rows.append([\"\" if c is None else c for c in row])\n        return rows\n    finally:\n        wb.close()\n\n\ndef upload_excel_to_ggs(webapp_url, sheet_id, mode, xlsx_path, sheet_name=\"\", secret=\"\"):\n    if not webapp_url:\n        push_log(\"Chưa cấu hình URL Web App Apps Script — bỏ qua bước gửi HTTP.\", \"warn\")\n        return\n    rows = read_excel_rows(xlsx_path, skip_header=(mode != \"replace_all\"))\n    body = json.dumps({\n        \"sheetId\": extract_sheet_id(sheet_id),\n        \"sheetName\": str(sheet_name or \"\").strip(),\n        \"mode\": mode or \"clear_keep_header\",\n        \"secret\": secret or \"\",\n        \"rows\": rows,\n    }, default=str).encode(\"utf-8\")\n    req = urllib.request.Request(\n        webapp_url,\n        data=body,\n        headers={\"Content-Type\": \"text/plain; charset=utf-8\"},\n        method=\"POST\",\n    )\n    with urllib.request.urlopen(req, timeout=30) as resp:\n        res_text = resp.read().decode(\"utf-8\", errors=\"replace\")\n    res_json = json.loads(res_text)\n    if not res_json.get(\"ok\"):\n        raise RuntimeError(f\"Apps Script trả lỗi: {res_json.get('error', res_text)}\")\n    push_log(f\"Đã ghi {res_json.get('written', len(rows))} dòng vào Google Sheet ({res_json.get('sheet', '')})\", \"ok\")\n    return res_json\n\n\ndef normalize_key_token(tok):\n    t = tok.strip().lower()\n    t = re.sub(r\"\\s*\\(.*?\\)\\s*\", \"\", t).strip()\n    if t in KEY_ALIASES:\n        return KEY_ALIASES[t]\n    return t\n\n\ndef press_combo_or_key(detail, qty):\n    raw = re.sub(r\"\\([^)]*\\)\", \"\", str(detail or \"\")).strip()\n    raw_lower = raw.lower()\n    # Kiểm tra tổ hợp Ctrl+..., Alt+..., Shift+..., Win+...\n    if \"+\" in raw_lower:\n        parts = [normalize_key_token(p) for p in raw_lower.split(\"+\") if p.strip()]\n        if parts:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.hotkey(*parts)\n            return\n\n    for k, v in KEY_ALIASES.items():\n        if k in raw_lower:\n            for _ in range(qty):\n                if STOP_EVENT.is_set():\n                    return\n                pyautogui.press(v)\n            return\n\n    m_fn = re.search(r\"\\b(f1[0-2]|f[1-9])\\b\", raw_lower)\n    key_name = m_fn.group(1) if m_fn else raw_lower\n    if key_name:\n        for _ in range(qty):\n            if STOP_EVENT.is_set():\n                return\n            pyautogui.press(key_name)\n\n\ndef open_app_target(target_raw):\n    t = str(target_raw or \"\").strip()\n    low = t.lower()\n    resolved = APP_ALIASES.get(low, \"\")\n    if not resolved:\n        for alias, exe_path in APP_ALIASES.items():\n            if alias in low:\n                resolved = exe_path\n                break\n    target = resolve_user_path(resolved or t)\n    if resolved and resolved.endswith(\".exe\") and os.path.isabs(resolved) and not os.path.exists(resolved):\n        # Fallback thử mở qua Windows shell App Paths (vd chrome / msedge)\n        os.startfile(os.path.basename(resolved))\n        return\n    try:\n        if os.path.exists(target):\n            os.startfile(target)\n        else:\n            subprocess.Popen([target])\n    except OSError:\n        os.startfile(target)\n\n\ndef clean_sheet_name(name):\n    return re.sub(r'[\\\\/?*\\[\\]:]', '_', str(name or '')).strip()[:31]\n\n\ndef find_excel_sheet(wb, sheet_ref):\n    ref = str(sheet_ref or \"\").strip()\n    if not ref:\n        return wb.active\n    if ref.isdigit():\n        idx = int(ref) - 1\n        if 0 <= idx < len(wb.sheetnames):\n            return wb[wb.sheetnames[idx]]\n        raise IndexError(f\"Không có sheet thứ {ref} (file có {len(wb.sheetnames)} sheet).\")\n    for name in wb.sheetnames:\n        if name.lower() == ref.lower():\n            return wb[name]\n    raise KeyError(f\"Không tìm thấy sheet '{ref}'.\")\n\n\ndef ensure_excel_wb(ctx, file_path, default_path):\n    if not openpyxl:\n        raise RuntimeError(\"Thiếu thư viện openpyxl (chạy: pip install openpyxl)\")\n    explicit = resolve_user_path(file_path) if str(file_path or \"\").strip() else \"\"\n    if not explicit and ctx.get(\"wb\") is not None:\n        return ctx[\"wb\"]\n    target = explicit or resolve_user_path(ctx.get(\"path\") or \"\")\n    if not target:\n        cand = resolve_user_path(default_path) if default_path else \"\"\n        drive_root = os.path.splitdrive(cand)[0]\n        if cand and (os.path.exists(cand) or (drive_root and os.path.exists(drive_root + os.sep)) or not drive_root):\n            target = cand\n        else:\n            target = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", f\"duongkaka_excel_{time.strftime('%Y%m%d_%H%M%S')}.xlsx\")\n    if ctx.get(\"wb\") is not None and ctx.get(\"path\", \"\").lower() == target.lower():\n        return ctx[\"wb\"]\n    if ctx.get(\"wb\") is not None and ctx.get(\"dirty\"):\n        ctx[\"wb\"].save(ctx[\"path\"])\n        ctx[\"wb\"].close()\n    if os.path.exists(target):\n        wb = openpyxl.load_workbook(target)\n    else:\n        os.makedirs(os.path.dirname(target) or \".\", exist_ok=True)\n        wb = openpyxl.Workbook()\n        wb.save(target)\n        push_log(f\"Đã tạo file Excel mới: {target}\", \"ok\")\n    ctx[\"wb\"] = wb\n    ctx[\"path\"] = target\n    ctx[\"dirty\"] = False\n    return wb\n\n\ndef run_excel_action(step, ctx, default_path):\n    action = str(step.get(\"action\") or step.get(\"value\") or \"\").strip().lower()\n    file_arg = str(step.get(\"file\") or \"\")\n    sheet_arg = str(step.get(\"sheet\") or \"\")\n    new_name = clean_sheet_name(step.get(\"newName\") or \"\")\n    cell_arg = str(step.get(\"cell\") or \"\").strip()\n    text_arg = \"\" if step.get(\"text\") is None else str(step.get(\"text\"))\n    keep_header = True if step.get(\"keepHeader\") is None else bool(step.get(\"keepHeader\"))\n\n    if action == \"open_file\":\n        ensure_excel_wb(ctx, file_arg, default_path)\n        ctx[\"open_after\"] = True\n        push_log(f\"Đã nạp Excel: {ctx['path']} (sheet: {ctx['wb'].active.title})\", \"ok\")\n        return\n\n    wb = ensure_excel_wb(ctx, file_arg, default_path)\n\n    if action == \"rename_sheet\":\n        if not new_name:\n            raise ValueError(\"Thiếu tên sheet mới (newName).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        old = ws.title\n        if old.lower() == new_name.lower():\n            push_log(f\"Sheet '{old}' đã mang tên này.\")\n            return\n        if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n            raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n        ws.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã đổi tên sheet '{old}' → '{new_name}'.\", \"ok\")\n    elif action == \"add_sheet\":\n        tname = new_name or clean_sheet_name(sheet_arg)\n        if tname and any(n.lower() == tname.lower() for n in wb.sheetnames):\n            wb.active = wb.sheetnames.index(next(n for n in wb.sheetnames if n.lower() == tname.lower()))\n            push_log(f\"Sheet '{tname}' đã tồn tại — đã chọn sheet này.\")\n            return\n        ws = wb.create_sheet(title=tname or None)\n        wb.active = wb.sheetnames.index(ws.title)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã tạo sheet mới '{ws.title}'.\", \"ok\")\n    elif action == \"delete_sheet\":\n        if len(wb.sheetnames) <= 1:\n            raise ValueError(\"Không thể xóa sheet cuối cùng trong file Excel.\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        dname = ws.title\n        del wb[dname]\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa sheet '{dname}'.\", \"ok\")\n    elif action == \"select_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        wb.active = wb.sheetnames.index(ws.title)\n        push_log(f\"Đã chuyển sang sheet '{ws.title}'.\", \"ok\")\n    elif action == \"copy_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        copied = wb.copy_worksheet(ws)\n        if new_name:\n            if any(n.lower() == new_name.lower() for n in wb.sheetnames):\n                raise ValueError(f\"Tên sheet '{new_name}' đã tồn tại.\")\n            copied.title = new_name\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã nhân bản sheet '{ws.title}' → '{copied.title}'.\", \"ok\")\n    elif action == \"write_cell\":\n        if not cell_arg:\n            raise ValueError(\"Thiếu địa chỉ ô Excel (vd: A1).\")\n        ws = find_excel_sheet(wb, sheet_arg)\n        ws[cell_arg] = text_arg\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã ghi '{text_arg}' vào ô {cell_arg} (sheet '{ws.title}').\", \"ok\")\n    elif action == \"clear_sheet\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        start_r = 2 if keep_header else 1\n        for row in ws.iter_rows(min_row=start_r, max_row=ws.max_row, max_col=ws.max_column):\n            for c in row:\n                c.value = None\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã xóa nội dung sheet '{ws.title}' ({'giữ tiêu đề' if keep_header else 'toàn bộ'}).\", \"ok\")\n    elif action == \"autofit\":\n        ws = find_excel_sheet(wb, sheet_arg)\n        for col_cells in ws.columns:\n            max_len = max((len(str(c.value or \"\")) for c in col_cells), default=8)\n            col_letter = col_cells[0].column_letter\n            ws.column_dimensions[col_letter].width = min(max(max_len + 3, 10), 60)\n        ctx[\"dirty\"] = True\n        push_log(f\"Đã căn chỉnh độ rộng cột sheet '{ws.title}'.\", \"ok\")\n    elif action == \"save_file\":\n        wb.save(ctx[\"path\"])\n        ctx[\"dirty\"] = False\n        push_log(f\"Đã lưu file Excel: {ctx['path']}\", \"ok\")\n    elif action == \"close_excel\":\n        if ctx.get(\"dirty\"):\n            wb.save(ctx[\"path\"])\n            ctx[\"dirty\"] = False\n        wb.close()\n        ctx[\"wb\"] = None\n        ctx[\"open_after\"] = False\n        push_log(f\"Đã lưu và đóng file Excel: {ctx['path']}\", \"ok\")\n    else:\n        raise ValueError(f\"Không hỗ trợ thao tác Excel: '{action}'.\")\n\n\ndef run_steps(payload):\n    sap_path = payload.get(\"sapPath\") or r\"C:\\Program Files (x86)\\SAP\\FrontEnd\\SAPgui\\saplogon.exe\"\n    steps = payload.get(\"steps\") or []\n    user = str(payload.get(\"user\") or \"\").strip()\n    password = str(payload.get(\"pass\") or \"\")\n    list1 = str(payload.get(\"list1\") or \"\")\n    excel_path = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n    ggs_url = str(payload.get(\"ggsWebAppUrl\") or \"\").strip()\n    ggs_id = str(payload.get(\"ggsSheetId\") or \"\").strip()\n    ggs_sheet_name = str(payload.get(\"ggsSheetName\") or \"\").strip()\n    ggs_mode = str(payload.get(\"ggsMode\") or \"clear_keep_header\")\n    ggs_secret = str(payload.get(\"ggsSecret\") or \"\")\n    has_excel_actions = any(s.get(\"type\") == \"Thao tác Excel\" for s in steps)\n    excel_ctx = {\"wb\": None, \"path\": \"\", \"dirty\": False, \"open_after\": False}\n\n    with STATE_LOCK:\n        WORKER_STATE[\"running\"] = True\n        WORKER_STATE[\"current_step\"] = 0\n        WORKER_STATE[\"total_steps\"] = len(steps)\n        WORKER_STATE[\"last_error\"] = \"\"\n\n    push_log(f\"Bắt đầu thực thi {len(steps)} bước trên Windows...\", \"ok\")\n    try:\n        for idx, step in enumerate(steps, start=1):\n            if STOP_EVENT.is_set():\n                push_log(\"Đã dừng theo lệnh người dùng.\", \"warn\")\n                break\n            with STATE_LOCK:\n                WORKER_STATE[\"current_step\"] = idx\n\n            stype = step.get(\"type\", \"\")\n            detail = str(step.get(\"detail\", \"\"))\n            value = str(step.get(\"value\", \"\"))\n            qty = max(1, int(step.get(\"qty\") or 1))\n            sec = parse_delay_sec(step.get(\"delay\"), 0.8)\n            push_log(f\"Bước {idx}/{len(steps)}: [{stype}] {detail} (×{qty})\")\n\n            if stype == \"Đăng nhập\":\n                if os.path.exists(sap_path):\n                    try:\n                        subprocess.Popen([sap_path])\n                    except OSError:\n                        os.startfile(sap_path)\n                else:\n                    push_log(f\"Cảnh báo: không thấy {sap_path}, tiếp tục nếu SAP đang mở.\", \"warn\")\n                if not sleep_interruptible(sec):\n                    break\n                if user:\n                    pyperclip.copy(user)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"tab\")\n                if password:\n                    pyperclip.copy(password)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n                    pyautogui.press(\"enter\")\n            elif stype == \"Thao tác Excel\":\n                run_excel_action(step, excel_ctx, excel_path)\n            elif stype in (\"Chọn phím\", \"Phím\", \"Phím tắt\", \"hotkey\"):\n                press_combo_or_key(value or detail, qty)\n            elif stype in (\"Mở ứng dụng\", \"open_app\"):\n                app_target = (value or detail).strip()\n                if has_excel_actions and app_target.lower() in (\"excel\", \"file excel\", \"excel.exe\", \"bảng tính\", \"bang tinh\"):\n                    ensure_excel_wb(excel_ctx, \"\", excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {excel_ctx['path']}\", \"ok\")\n                else:\n                    open_app_target(app_target)\n            elif stype in (\"Mở trang web\", \"open_url\"):\n                url = (value or detail).strip()\n                if not re.match(r\"^https?://\", url, re.I):\n                    url = \"https://\" + url\n                webbrowser.open(url)\n            elif stype in (\"Mở file / thư mục\", \"open_path\"):\n                target = resolve_user_path(value or detail)\n                is_excel = bool(re.search(r\"\\.(xlsx|xls|xlsm)$\", target, re.I))\n                if is_excel and has_excel_actions:\n                    ensure_excel_wb(excel_ctx, target, excel_path)\n                    excel_ctx[\"open_after\"] = True\n                    push_log(f\"Đã nạp Excel để thao tác trước khi mở hiển thị: {target}\", \"ok\")\n                else:\n                    if not os.path.exists(target):\n                        raise FileNotFoundError(f\"Không tìm thấy đường dẫn: {target}\")\n                    os.startfile(target)\n            elif stype in (\"Gõ văn bản\", \"type_text\"):\n                txt = value if value != \"\" else detail\n                for _ in range(qty):\n                    if STOP_EVENT.is_set():\n                        break\n                    pyperclip.copy(txt)\n                    pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Sao chép Clipboard\", \"copy_text\"):\n                pyperclip.copy(value if value != \"\" else detail)\n            elif stype in (\"Chụp màn hình\", \"screenshot\"):\n                out_img = resolve_user_path(value or detail)\n                if not out_img or not re.search(r\"\\.(png|jpg|jpeg)$\", out_img, re.I):\n                    fname = f\"duongkaka_shot_{time.strftime('%Y%m%d_%H%M%S')}.png\"\n                    out_img = os.path.join(os.path.expanduser(\"~\"), \"Desktop\", fname)\n                os.makedirs(os.path.dirname(out_img), exist_ok=True)\n                pyautogui.screenshot(out_img)\n                push_log(f\"Đã lưu ảnh chụp màn hình: {out_img}\", \"ok\")\n            elif stype in (\"Chạy lệnh Windows\", \"run_cmd\"):\n                cmd_str = (value or detail).strip()\n                proc = subprocess.run([\"cmd.exe\", \"/c\", cmd_str], capture_output=True, text=True, timeout=30)\n                out_txt = (proc.stdout or proc.stderr or \"\").strip()\n                if out_txt:\n                    push_log(f\"CMD output: {out_txt[:300]}\", \"ok\" if proc.returncode == 0 else \"warn\")\n            elif stype == \"Dán List\":\n                pyperclip.copy(list1)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n            elif stype in (\"Rê / Click chuột\", \"Click / Tọa độ\", \"mouse\"):\n                target_txt = value or detail\n                if \"cuộn xuống\" in target_txt.lower() or \"scroll down\" in target_txt.lower():\n                    pyautogui.scroll(-400 * qty)\n                elif \"cuộn lên\" in target_txt.lower() or \"scroll up\" in target_txt.lower():\n                    pyautogui.scroll(400 * qty)\n                else:\n                    m = re.search(r\"(\\d+)\\s*,\\s*(\\d+)\", target_txt)\n                    x, y = (int(m.group(1)), int(m.group(2))) if m else (540, 320)\n                    if \"rê chuột\" in target_txt.lower():\n                        pyautogui.moveTo(x, y, duration=0.2)\n                    elif \"phải\" in target_txt.lower():\n                        pyautogui.rightClick(x, y)\n                    elif \"đúp\" in target_txt.lower():\n                        pyautogui.doubleClick(x, y)\n                    else:\n                        pyautogui.click(x, y)\n            elif stype in (\"Chờ màn hình\", \"wait\"):\n                pass\n            elif stype == \"Xuất Excel\":\n                pyautogui.hotkey(\"ctrl\", \"shift\", \"f7\")\n                if not sleep_interruptible(1.0):\n                    break\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)\n                if payload.get(\"deleteOldBeforeExport\") and target_path and os.path.exists(target_path):\n                    try:\n                        os.remove(target_path)\n                    except OSError:\n                        pass\n                pyperclip.copy(target_path)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n                pyautogui.press(\"enter\")\n                excel_ctx[\"path\"] = target_path\n            elif stype == \"Up Google Sheets\":\n                if excel_ctx.get(\"wb\") is not None and excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    excel_ctx[\"dirty\"] = False\n                m_path = re.search(r\"([A-Za-z]:\\\\[^\\s,;|]+|Desktop\\\\[^\\s,;|]+)\", detail)\n                src_excel = resolve_user_path(m_path.group(1) if m_path else (excel_ctx.get(\"path\") or excel_path))\n                upload_excel_to_ggs(ggs_url, ggs_id, ggs_mode, src_excel, sheet_name=ggs_sheet_name, secret=ggs_secret)\n            else:\n                text = (value or detail).split(\"→\")[0].strip()\n                pyperclip.copy(text)\n                pyautogui.hotkey(\"ctrl\", \"v\")\n\n            if not sleep_interruptible(sec):\n                push_log(\"Đã dừng giữa bước chờ.\", \"warn\")\n                break\n        else:\n            push_log(\"Hoàn tất toàn bộ tác vụ trên Windows!\", \"ok\")\n    except Exception as exc:\n        push_log(f\"Lỗi thực thi: {exc}\", \"error\")\n    finally:\n        if excel_ctx.get(\"wb\") is not None:\n            try:\n                if excel_ctx.get(\"dirty\"):\n                    excel_ctx[\"wb\"].save(excel_ctx[\"path\"])\n                    push_log(f\"Đã tự động lưu file Excel: {excel_ctx['path']}\", \"ok\")\n                excel_ctx[\"wb\"].close()\n            except Exception as exc:\n                push_log(f\"Cảnh báo lưu Excel: {exc}\", \"warn\")\n        if excel_ctx.get(\"open_after\") and excel_ctx.get(\"path\") and os.path.exists(excel_ctx[\"path\"]):\n            try:\n                os.startfile(excel_ctx[\"path\"])\n            except Exception:\n                pass\n        with STATE_LOCK:\n            WORKER_STATE[\"running\"] = False\n        STOP_EVENT.clear()\n\n\nclass Handler(BaseHTTPRequestHandler):\n    def log_message(self, format, *args):\n        return\n\n    def _send_json(self, code, data):\n        body = json.dumps(data, ensure_ascii=False).encode(\"utf-8\")\n        self.send_response(code)\n        self.send_header(\"Access-Control-Allow-Origin\", \"*\")\n        self.send_header(\"Access-Control-Allow-Private-Network\", \"true\")\n        self.send_header(\"Access-Control-Allow-Headers\", \"Content-Type, X-Agent-Token, Access-Control-Request-Private-Network\")\n        self.send_header(\"Access-Control-Allow-Methods\", \"GET, POST, OPTIONS\")\n        self.send_header(\"Content-Type\", \"application/json; charset=utf-8\")\n        self.send_header(\"Content-Length\", str(len(body)))\n        self.end_headers()\n        if code != 204:\n            self.wfile.write(body)\n\n    def _is_authorized(self):\n        if not AGENT_TOKEN:\n            return True\n        return self.headers.get(\"X-Agent-Token\", \"\") == AGENT_TOKEN\n\n    def do_OPTIONS(self):\n        self._send_json(204, {})\n\n    def do_GET(self):\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        meta = {\n            \"ok\": True,\n            \"agent\": \"duongkaka-auto-py\",\n            \"version\": AGENT_VERSION,\n            \"hostname\": HOSTNAME,\n            \"username\": USERNAME,\n            \"port\": PORT,\n            \"authRequired\": bool(AGENT_TOKEN),\n        }\n        if path == \"/status\":\n            with STATE_LOCK:\n                snap = dict(WORKER_STATE)\n                snap[\"logs\"] = list(WORKER_STATE[\"logs\"][-40:])\n            self._send_json(200, {**meta, **snap})\n            return\n        self._send_json(200, meta)\n\n    def do_POST(self):\n        if not self._is_authorized():\n            self._send_json(401, {\"ok\": False, \"error\": \"Sai hoặc thiếu X-Agent-Token.\"})\n            return\n        path = self.path.split(\"?\", 1)[0].rstrip(\"/\")\n        try:\n            length = int(self.headers.get(\"Content-Length\", 0) or 0)\n            raw = self.rfile.read(length).decode(\"utf-8\") if length > 0 else \"{}\"\n            payload = json.loads(raw or \"{}\")\n        except (ValueError, json.JSONDecodeError) as exc:\n            self._send_json(400, {\"ok\": False, \"error\": f\"JSON không hợp lệ: {exc}\"})\n            return\n\n        if path == \"/stop\":\n            STOP_EVENT.set()\n            push_log(\"Nhận lệnh dừng khẩn cấp từ Web Console.\", \"warn\")\n            self._send_json(200, {\"ok\": True, \"stopping\": True})\n            return\n\n        if path == \"/upload-excel\":\n            try:\n                src_excel = resolve_user_path(payload.get(\"excelPath\") or r\"D:\\SAP\\TEST.xlsx\")\n                res = upload_excel_to_ggs(\n                    str(payload.get(\"webappUrl\") or payload.get(\"ggsWebAppUrl\") or \"\").strip(),\n                    str(payload.get(\"sheetId\") or payload.get(\"ggsSheetId\") or \"\").strip(),\n                    str(payload.get(\"mode\") or payload.get(\"ggsMode\") or \"clear_keep_header\"),\n                    src_excel,\n                    sheet_name=str(payload.get(\"sheetName\") or payload.get(\"ggsSheetName\") or \"\").strip(),\n                    secret=str(payload.get(\"secret\") or payload.get(\"ggsSecret\") or \"\"),\n                )\n                self._send_json(200, {\"ok\": True, **(res or {})})\n            except Exception as exc:\n                push_log(f\"Lỗi upload-excel: {exc}\", \"error\")\n                self._send_json(500, {\"ok\": False, \"error\": str(exc)})\n            return\n\n        with STATE_LOCK:\n            already_running = WORKER_STATE[\"running\"]\n        if already_running:\n            self._send_json(409, {\"ok\": False, \"error\": \"Agent đang chạy luồng khác. Hãy dừng trước khi chạy mới.\"})\n            return\n\n        STOP_EVENT.clear()\n        steps = payload.get(\"steps\") or []\n        threading.Thread(target=run_steps, args=(payload,), daemon=True).start()\n        self._send_json(200, {\"ok\": True, \"stepsCount\": len(steps)})\n\n\nif __name__ == \"__main__\":\n    parser = argparse.ArgumentParser(description=\"duongkaka auto Windows Local Agent\")\n    parser.add_argument(\"--host\", default=HOST, help=\"Bind host (127.0.0.1 or 0.0.0.0 for LAN)\")\n    parser.add_argument(\"--port\", type=int, default=PORT, help=\"Listen port (default 8765)\")\n    parser.add_argument(\"--token\", default=AGENT_TOKEN, help=\"Optional X-Agent-Token for LAN security\")\n    args = parser.parse_args()\n    HOST, PORT, AGENT_TOKEN = args.host, args.port, args.token\n\n    # Single-instance check\n    try:\n        with urllib.request.urlopen(f\"http://127.0.0.1:{PORT}/ping\", timeout=1.0) as r:\n            if r.status == 200:\n                print(f\"Agent đang chạy sẵn trên {HOSTNAME} (port {PORT}).\", flush=True)\n                raise SystemExit(0)\n    except SystemExit:\n        raise\n    except Exception:\n        pass\n\n    print(f\"duongkaka auto Local Agent v{AGENT_VERSION} | PC: {HOSTNAME} ({USERNAME}) | http://{HOST}:{PORT}\", flush=True)\n    if AGENT_TOKEN:\n        print(\"Đã bật bảo vệ X-Agent-Token.\", flush=True)\n    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()\n";
 
       document.getElementById('agent-code').textContent = AGENT_PY_SOURCE;
 
@@ -3492,207 +2792,275 @@ pause
         return String(str || '').trim().replace(/^["“'‘]+|["”'’]+$/g, '').trim();
       }
 
+      // Chuyển tiếng Việt về chữ thường không dấu với độ dài ký tự giữ nguyên 1-1 (trên chuỗi NFC)
+      function foldVN1to1(str) {
+        const s = String(str || '').normalize('NFC');
+        let out = '';
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          const f = ch.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+          out += (f.length === 1) ? f : ch.toLowerCase();
+        }
+        return out;
+      }
+
+      // Khớp regex trên chuỗi không dấu nhưng trả về nhóm bắt giữ đúng chữ gốc (giữ nguyên HOA/thường và dấu)
+      function matchVN(rawNfc, re) {
+        const folded = foldVN1to1(rawNfc);
+        const m = re.exec(folded);
+        if (!m) return null;
+        // Dùng chỉ mục nhóm thông qua exec với flags có 'd' (indices) khi trình duyệt hỗ trợ
+        if (m.indices) {
+          return m.indices.map((pair) => pair ? rawNfc.slice(pair[0], pair[1]) : undefined);
+        }
+        return Array.from(m);
+      }
+
+      // Tạo regex hỗ trợ indices ('d') nếu JS runtime hỗ trợ
+      function vnRe(source, extraFlags) {
+        const f = (extraFlags || '') + 'd';
+        try { return new RegExp(source, f); } catch (_) { return new RegExp(source, extraFlags || ''); }
+      }
+
       function parseSingleClauseVN(clause, ctx) {
-        const c = ctx || { excelPath: '' };
-        let raw = String(clause || '').trim();
-        raw = raw.replace(/^(?:bước\s*\d+\s*[:.)\-]?|\d+\s*[.)\-:]|[-*•]+)\s*/i, '').trim();
+        const c = ctx || { excelPath: '', hasExcel: false };
+        let raw = String(clause || '').normalize('NFC').trim();
+        raw = raw.replace(/^(?:buoc|bước)\s*\d+\s*[:.)\-]?/i, '').replace(/^(?:\d+\s*[.)\-:]|[-*•]+)\s*/, '').trim();
         if (!raw) return null;
-        const low = raw.toLowerCase();
+        const f = foldVN1to1(raw);
+        const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+        let m;
 
         // 1. Chờ / Đợi N giây, ms hoặc phút
-        let m = low.match(/^(?:chờ|đợi|ngừng|nghỉ|wait)\s+([\d.,]+)\s*(giây|s|sec|ms|phút|m)?$/i);
+        m = f.match(/^(?:cho|doi|ngung|nghi|wait)\s+([\d.,]+)\s*(giay|s|sec|ms|phut|m)?$/);
         if (m) {
           let num = parseFloat(m[1].replace(',', '.')) || 1;
-          const unit = (m[2] || 's').toLowerCase();
+          const unit = m[2] || 's';
           if (unit.startsWith('ms')) num = num / 1000;
-          else if (unit.startsWith('phút') || unit === 'm') num = num * 60;
+          else if (unit.startsWith('phut') || unit === 'm') num = num * 60;
           return { type: 'Chờ màn hình', detail: `Chờ ${num} giây`, value: '', qty: 1, delay: `${num} giây` };
         }
 
         // 2. Chụp màn hình
-        if (/^(?:chụp|screenshot|capture)\b/i.test(low)) {
+        if (/^(?:chup|screenshot|capture)\b/.test(f)) {
           const pathMatch = raw.match(/([A-Za-z]:\\[^\s,;|"']+|Desktop\\[^\s,;|"']+)/i);
           const out = pathMatch ? pathMatch[1] : 'Desktop\\capture.png';
           return { type: 'Chụp màn hình', detail: `Chụp màn hình → ${out}`, value: out, qty: 1, delay: '0.8 giây' };
         }
 
-        // 3. Thao tác Excel — ĐỔI TÊN SHEET ("đổi tên sheet Sheet1 thành BaoCao" / "đổi tên sheet thành BaoCao" / "đổi tên sheet 1 thành Tổng hợp")
-        m = raw.match(/^(?:đổi\s*tên|sửa\s*tên|đặt\s*lại\s*tên|rename)\s+(?:sheet|trang\s*tính|tab)\s+(?:["“']([^"”']+)["”']\s+|(.+?)\s+)?(?:thành|sang|làm|->|→)\s*["“']?(.+?)["”']?$/i);
+        // 3. Thao tác Excel — ĐỔI TÊN SHEET (có dấu hoặc không dấu)
+        m = matchVN(raw, vnRe('^(?:doi\\s*ten|sua\\s*ten|dat\\s*lai\\s*ten|rename)\\s+(?:sheet|trang\\s*tinh|tab)\\s+(?:["“\']([^"”\']+)["”\']\\s+|(.+?)\\s+)?(?:thanh|sang|lam|->|→)\\s*["“\']?(.+?)["”\']?$'));
         if (m) {
           const oldSheet = stripQuotes(m[1] || m[2] || '');
           const newName = stripQuotes(m[3]);
           const targetDesc = oldSheet ? `"${oldSheet}"` : 'đang mở';
-          const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'rename_sheet', value: 'rename_sheet', file: c.excelPath, sheet: oldSheet, newName, detail: `Đổi tên sheet ${targetDesc} → "${newName}"${fileNote}`, qty: 1, delay: '0.6 giây' };
         }
 
-        // 4. Thao tác Excel — TẠO / THÊM SHEET ("tạo sheet TongHop" / "thêm sheet mới tên DuLieu")
-        m = raw.match(/^(?:tạo|thêm|add|new)\s+(?:một\s+)?(?:sheet|trang\s*tính|tab)\s*(?:mới\s*)?(?:tên(?:\s*là)?\s*|:\s*)?["“']?(.+?)["”']?$/i);
+        // 4. Thao tác Excel — TẠO / THÊM SHEET ("tao sheet TONGHOP", "thêm sheet mới tên DuLieu")
+        m = matchVN(raw, vnRe('^(?:tao|them|add|new)\\s+(?:mot\\s+)?(?:sheet|trang\\s*tinh|tab)\\s*(?:moi\\s*)?(?:ten(?:\\s*la)?\\s*|:\\s*)?["“\']?(.+?)["”\']?$'));
         if (m) {
-          const newName = stripQuotes(m[1]).replace(/^(?:mới|new)$/i, '');
-          const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+          const newName = stripQuotes(m[1]).replace(/^(?:mới|moi|new)$/i, '');
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'add_sheet', value: 'add_sheet', file: c.excelPath, sheet: '', newName, detail: `Tạo sheet mới "${newName || '(mặc định)'}"${fileNote}`, qty: 1, delay: '0.6 giây' };
         }
 
-        // 5. Thao tác Excel — NHÂN BẢN / COPY SHEET ("copy sheet Sheet1 thành Backup")
-        m = raw.match(/^(?:nhân\s*bản|copy|sao\s*chép)\s+(?:sheet|trang\s*tính|tab)\s+(?:["“']([^"”']+)["”']|(\S+))(?:\s+(?:thành|sang|ra|tên|->|→)\s*["“']?(.+?)["”']?)?$/i);
+        // 5. Thao tác Excel — NHÂN BẢN / COPY SHEET
+        m = matchVN(raw, vnRe('^(?:nhan\\s*ban|copy|sao\\s*chep)\\s+(?:sheet|trang\\s*tinh|tab)\\s+(?:["“\']([^"”\']+)["”\']|(\\S+))(?:\\s+(?:thanh|sang|ra|ten|->|→)\\s*["“\']?(.+?)["”\']?)?$'));
         if (m) {
           const srcSheet = stripQuotes(m[1] || m[2] || '');
           const newName = stripQuotes(m[3] || '');
-          const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'copy_sheet', value: 'copy_sheet', file: c.excelPath, sheet: srcSheet, newName, detail: `Nhân bản sheet "${srcSheet}" → "${newName || srcSheet + '_copy'}"${fileNote}`, qty: 1, delay: '0.6 giây' };
         }
 
-        // 6. Thao tác Excel — XÓA SHEET ("xóa sheet Sheet2")
-        m = raw.match(/^(?:xóa|xoá|bỏ|delete|remove)\s+(?:sheet|trang\s*tính|tab)\s+["“']?(.+?)["”']?$/i);
+        // 6. Thao tác Excel — XÓA SHEET
+        m = matchVN(raw, vnRe('^(?:xoa|bo|delete|remove)\\s+(?:sheet|trang\\s*tinh|tab)\\s+["“\']?(.+?)["”\']?$'));
         if (m) {
           const targetSheet = stripQuotes(m[1]);
-          const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'delete_sheet', value: 'delete_sheet', file: c.excelPath, sheet: targetSheet, detail: `Xóa sheet "${targetSheet}"${fileNote}`, qty: 1, delay: '0.6 giây' };
         }
 
-        // 7. Thao tác Excel — CHỌN / CHUYỂN / MỞ SHEET ("chọn sheet BaoCao" / "chuyển sang sheet 2" / "mở sheet TongHop")
-        m = raw.match(/^(?:chọn|chuyển|mở|vào|qua|select|switch)\s+(?:sang\s+|đến\s+|tới\s+)?(?:sheet|trang\s*tính|tab)\s+["“']?(.+?)["”']?$/i);
+        // 7. Thao tác Excel — CHỌN / CHUYỂN / MỞ SHEET
+        m = matchVN(raw, vnRe('^(?:chon|chuyen|mo|vao|qua|select|switch)\\s+(?:sang\\s+|den\\s+|toi\\s+)?(?:sheet|trang\\s*tinh|tab)\\s+["“\']?(.+?)["”\']?$'));
         if (m) {
           const targetSheet = stripQuotes(m[1]);
-          const fileNote = c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : '';
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'select_sheet', value: 'select_sheet', file: c.excelPath, sheet: targetSheet, detail: `Chọn sheet "${targetSheet}"${fileNote}`, qty: 1, delay: '0.5 giây' };
         }
 
-        // 8. Thao tác Excel — GHI Ô ("ghi ô A1 giá trị Xin chào" / "ghi "Tong" vào ô B2" / "xóa ô C3")
-        m = raw.match(/^(?:ghi|điền|nhập|đặt|sửa)\s+(?:giá\s*trị\s+|chữ\s+|nội\s*dung\s+)?(?:ô|cell)\s+([A-Za-z]{1,3}\d{1,7})\s+(?:giá\s*trị\s+|là\s+|bằng\s+|:|=)?\s*["“']?(.*?)["”']?(?:\s+(?:sheet|tab)\s+["“']?(.+?)["”']?)?$/i);
+        // 8a. Thao tác Excel — GHI Ô dạng đặt ô lên trước: "tại A1 gõ duonglv", "ở ô B2 điền 123", "ô A1 ghi OK", "cell C3 = ABC", "tại ô A1 sheet TONGHOP gõ duonglv"
+        m = matchVN(raw, vnRe('^(?:tai|o|vao)\\s+(?:(?:o|cell)\\s+)?([a-z]{1,3}\\d{1,7})(?:\\s+(?:sheet|tab)\\s+["“\']?([^"\']+?)["”\']?)?\\s+(?:go|ghi|dien|nhap|viet|dat|=|:)\\s*(?:gia\\s*tri\\s+|chu\\s+|noi\\s*dung\\s+)?["“\']?(.*?)["”\']?$'));
+        if (m) {
+          const cell = m[1].toUpperCase();
+          const sheet = stripQuotes(m[2] || '');
+          const text = stripQuotes(m[3]);
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}${fileNote}`, qty: 1, delay: '0.5 giây' };
+        }
+        m = matchVN(raw, vnRe('^(?:o|cell)\\s+([a-z]{1,3}\\d{1,7})(?:\\s+(?:sheet|tab)\\s+["“\']?([^"\']+?)["”\']?)?\\s*(?:go|ghi|dien|nhap|viet|dat|=|:)\\s*(?:gia\\s*tri\\s+|chu\\s+|noi\\s*dung\\s+)?["“\']?(.*?)["”\']?$'));
+        if (m) {
+          const cell = m[1].toUpperCase();
+          const sheet = stripQuotes(m[2] || '');
+          const text = stripQuotes(m[3]);
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}${fileNote}`, qty: 1, delay: '0.5 giây' };
+        }
+
+        // 8b. Thao tác Excel — GHI Ô dạng động từ + ô + giá trị: "ghi ô A1 giá trị Xin chào", "gõ A1 duonglv"
+        m = matchVN(raw, vnRe('^(?:ghi|go|dien|nhap|dat|sua|viet)\\s+(?:gia\\s*tri\\s+|chu\\s+|noi\\s*dung\\s+)?(?:o|cell)\\s+([a-z]{1,3}\\d{1,7})\\s+(?:gia\\s*tri\\s+|la\\s+|bang\\s+|:|=)?\\s*["“\']?(.*?)["”\']?(?:\\s+(?:sheet|tab)\\s+["“\']?(.+?)["”\']?)?$'));
         if (m) {
           const cell = m[1].toUpperCase();
           const text = stripQuotes(m[2]);
           const sheet = stripQuotes(m[3] || '');
-          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}`, qty: 1, delay: '0.5 giây' };
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}${fileNote}`, qty: 1, delay: '0.5 giây' };
         }
-        m = raw.match(/^(?:ghi|điền|nhập|đặt)\s+["“']?(.+?)["”']?\s+(?:vào|tại|ở)\s+(?:ô|cell)\s+([A-Za-z]{1,3}\d{1,7})(?:\s+(?:sheet|tab)\s+["“']?(.+?)["”']?)?$/i);
+
+        // 8c. Thao tác Excel — GHI Ô dạng đảo: "ghi "Tong" vào ô B2", "gõ duonglv tại A1"
+        m = matchVN(raw, vnRe('^(?:ghi|go|dien|nhap|dat|viet)\\s+["“\']?(.+?)["”\']?\\s+(?:vao|tai|o)\\s+(?:(?:o|cell)\\s+)?([a-z]{1,3}\\d{1,7})(?:\\s+(?:sheet|tab)\\s+["“\']?(.+?)["”\']?)?$'));
         if (m) {
           const text = stripQuotes(m[1]);
           const cell = m[2].toUpperCase();
           const sheet = stripQuotes(m[3] || '');
-          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}`, qty: 1, delay: '0.5 giây' };
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet, cell, text, detail: `Ghi "${text}" → ô ${cell}${sheet ? ` (sheet ${sheet})` : ''}${fileNote}`, qty: 1, delay: '0.5 giây' };
         }
-        m = raw.match(/^(?:xóa|xoá)\s+(?:ô|cell)\s+([A-Za-z]{1,3}\d{1,7})$/i);
+
+        // 8d. Xóa ô
+        m = matchVN(raw, vnRe('^(?:xoa|clear)\\s+(?:o|cell)\\s+([a-z]{1,3}\\d{1,7})$'));
         if (m) {
           const cell = m[1].toUpperCase();
-          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet: '', cell, text: '', detail: `Xóa ô ${cell}`, qty: 1, delay: '0.4 giây' };
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'write_cell', value: 'write_cell', file: c.excelPath, sheet: '', cell, text: '', detail: `Xóa ô ${cell}${fileNote}`, qty: 1, delay: '0.4 giây' };
         }
 
         // 9. Thao tác Excel — XÓA NỘI DUNG SHEET / CĂN CỘT / LƯU / ĐÓNG
-        m = raw.match(/^(?:xóa|xoá|clear)\s+(?:hết\s+|toàn\s*bộ\s+)?(?:nội\s*dung|dữ\s*liệu)\s+(?:sheet|trang\s*tính)\s*["“']?(.*?)["”']?$/i);
+        m = matchVN(raw, vnRe('^(?:xoa|clear)\\s+(?:het\\s+|toan\\s*bo\\s+)?(?:noi\\s*dung|du\\s*lieu)\\s+(?:sheet|trang\\s*tinh)\\s*["“\']?(.*?)["”\']?$'));
         if (m) {
-          const keepHeader = !/toàn\s*bộ|hết/i.test(raw);
+          const keepHeader = !/(?:toan\s*bo|\bhet\b)/.test(f);
           const sheet = stripQuotes(m[1] || '');
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'clear_sheet', value: 'clear_sheet', file: c.excelPath, sheet, keepHeader, detail: `Xóa dữ liệu sheet "${sheet || 'đang mở'}" (${keepHeader ? 'giữ tiêu đề' : 'toàn bộ'})`, qty: 1, delay: '0.6 giây' };
         }
-        if (/^(?:căn|canh|tự\s*giãn|autofit)\s*(?:chỉnh\s*)?(?:độ\s*rộng\s*)?cột/i.test(low)) {
+        if (/^(?:can|canh|tu\s*gian|autofit)\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot\b|^autofit\b/.test(f)) {
+          c.hasExcel = true;
           return { type: 'Thao tác Excel', action: 'autofit', value: 'autofit', file: c.excelPath, sheet: '', detail: 'Căn chỉnh độ rộng cột (AutoFit)', qty: 1, delay: '0.5 giây' };
         }
-        if (/^(?:lưu|save)(?:\s+(?:file|excel|lại|bảng\s*tính))?$/i.test(low)) {
-          if (c.excelPath) {
-            return { type: 'Thao tác Excel', action: 'save_file', value: 'save_file', file: c.excelPath, detail: `Lưu file Excel (${c.excelPath.split('\\').pop()})`, qty: 1, delay: '0.6 giây' };
+        if (/^(?:luu|save)(?:\s+(?:file|excel|lai|bang\s*tinh))?$/.test(f)) {
+          if (c.excelPath || c.hasExcel) {
+            return { type: 'Thao tác Excel', action: 'save_file', value: 'save_file', file: c.excelPath, detail: `Lưu file Excel${fileNote}`, qty: 1, delay: '0.6 giây' };
           }
           return { type: 'Chọn phím', detail: 'Ctrl+S', value: 'Ctrl+S', qty: 1, delay: '0.5 giây' };
         }
-        if (/^(?:đóng|tắt|thoát|close)\s+(?:file\s*)?excel$/i.test(low) || (c.excelPath && /^(?:đóng|tắt|close)\s+file$/i.test(low))) {
-          return { type: 'Thao tác Excel', action: 'close_excel', value: 'close_excel', file: c.excelPath, detail: `Lưu & đóng Excel${c.excelPath ? ` (${c.excelPath.split('\\').pop()})` : ''}`, qty: 1, delay: '0.6 giây' };
+        if (/^(?:dong|tat|thoat|close)\s+(?:file\s*)?excel$/.test(f) || ((c.excelPath || c.hasExcel) && /^(?:dong|tat|close)\s+file$/.test(f))) {
+          return { type: 'Thao tác Excel', action: 'close_excel', value: 'close_excel', file: c.excelPath, detail: `Lưu & đóng Excel${fileNote}`, qty: 1, delay: '0.6 giây' };
         }
-        if (/^(?:đóng|tắt|close)\s+(?:cửa\s*sổ|ứng\s*dụng|app|chương\s*trình)$/i.test(low)) {
+        if (/^(?:dong|tat|close)\s+(?:cua\s*so|ung\s*dung|app|chuong\s*trinh)$/.test(f)) {
           return { type: 'Chọn phím', detail: 'Alt+F4', value: 'Alt+F4', qty: 1, delay: '0.5 giây' };
         }
 
         // 10. Xuất Excel / Up Google Sheets / Dán List
-        if (/^(?:xuất|lưu)\s*(?:file\s*)?excel\b/i.test(low)) {
+        if (/^(?:xuat|luu)\s*(?:file\s*)?excel\b/.test(f)) {
           const pathMatch = raw.match(/([A-Za-z]:\\[^\s,;|"']+|Desktop\\[^\s,;|"']+)/i);
           const out = pathMatch ? pathMatch[1] : (c.excelPath || 'D:\\SAP\\TEST.xlsx');
           c.excelPath = out;
+          c.hasExcel = true;
           return { type: 'Xuất Excel', detail: `Ctrl+Shift+F7 → ${out}`, value: out, qty: 1, delay: '2 giây' };
         }
-        if (/^(?:up|đẩy|gửi|đồng bộ)\s*(?:lên\s*)?(?:google\s*sheets?|ggs)\b/i.test(low)) {
+        if (/^(?:up|day|gui|dong\s*bo)\s*(?:len\s*)?(?:google\s*sheets?|ggs)\b/.test(f)) {
           const pathMatch = raw.match(/([A-Za-z]:\\[^\s,;|"']+|Desktop\\[^\s,;|"']+)/i);
           const src = pathMatch ? pathMatch[1] : c.excelPath;
           return { type: 'Up Google Sheets', detail: src ? `Đẩy ${src} lên Google Sheets` : 'Đẩy file Excel lên Google Sheets', value: src || '', qty: 1, delay: '3 giây' };
         }
-        if (/^dán\s*list\s*1?\b/i.test(low)) {
+        if (/^dan\s*list\s*1?\b/.test(f)) {
           return { type: 'Dán List', detail: 'Dán List 1 từ bộ nhớ đệm', value: '', qty: 1, delay: '1 giây' };
         }
 
         // 11. Mở trang web / URL
-        m = raw.match(/^(?:mở|vào|truy cập|open)\s+(?:web|trang\s*web|link|url|site)?\s*(https?:\/\/[^\s,;]+|(?:www\.|[a-z0-9-]+\.)[a-z]{2,}(?:\/[^\s,;]*)?)$/i);
+        m = matchVN(raw, vnRe('^(?:mo|vao|truy\\s*cap|open)\\s+(?:web|trang\\s*web|link|url|site)?\\s*(https?:\\/\\/[^\\s,;]+|(?:www\\.|[a-z0-9-]+\\.)[a-z]{2,}(?:\\/[^\\s,;]*)?)$'));
         if (m && !/\.(xlsx|xls|xlsm|csv|tsv|txt|pdf|docx?|pptx?)$/i.test(m[1])) {
           return { type: 'Mở trang web', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '2 giây' };
         }
 
-        // 12. Mở file hoặc thư mục (hỗ trợ "mở file excel D:\...", "mở bảng tính D:\...", "mở D:\...")
-        m = raw.match(/^(?:mở|chạy|vào|open)\s+(?:(?:file|tệp)\s+(?:excel|word|pdf|csv|txt)|thư\s*mục|folder|file|tệp|bảng\s*tính|đường\s*dẫn)?\s*["“']?([A-Za-z]:\\[^,;|"']+|Desktop\\[^,;|"']+)["”']?$/i);
+        // 12. Mở file hoặc thư mục có đường dẫn
+        m = matchVN(raw, vnRe('^(?:mo|chay|vao|tao|open)\\s+(?:(?:file|tep)\\s+(?:excel|word|pdf|csv|txt)|thu\\s*muc|folder|file|tep|bang\\s*tinh|duong\\s*dan)?\\s*["“\']?([a-z]:\\\\[^,;|"\']+|desktop\\\\[^,;|"\']+)["”\']?$'));
         if (m) {
           const p = stripQuotes(m[1]);
-          if (/\.(xlsx|xls|xlsm)$/i.test(p)) c.excelPath = p;
+          if (/\.(xlsx|xls|xlsm)$/i.test(p)) { c.excelPath = p; c.hasExcel = true; }
           return { type: 'Mở file / thư mục', detail: p, value: p, qty: 1, delay: '1.5 giây' };
         }
 
+        // 12b. Mở / tạo file Excel không kèm đường dẫn ("mở file excel", "mở excel", "tạo file excel")
+        if (/^(?:mo|tao|bat|khoi\s*dong|open|new)\s+(?:file\s+|tep\s+|mot\s+file\s+)?(?:excel|bang\s*tinh)(?:\s+moi)?$/.test(f)) {
+          c.hasExcel = true;
+          return { type: 'Thao tác Excel', action: 'open_file', value: 'open_file', file: '', detail: 'Mở Excel (file đang mở hoặc tạo mới)', qty: 1, delay: '1.5 giây' };
+        }
+
         // 13. Chạy lệnh Windows / CMD
-        m = raw.match(/^(?:chạy\s*lệnh|thực\s*thi\s*lệnh|lệnh\s*cmd|cmd|powershell)\s+(.+)$/i);
+        m = matchVN(raw, vnRe('^(?:chay\\s*lenh|thuc\\s*thi\\s*lenh|lenh\\s*cmd|cmd|powershell)\\s+(.+)$'));
         if (m) {
           return { type: 'Chạy lệnh Windows', detail: m[1].trim(), value: m[1].trim(), qty: 1, delay: '1 giây' };
         }
 
         // 14. Mở ứng dụng quen thuộc
-        m = raw.match(/^(?:mở|bật|khởi\s*động|chạy|open)\s+(?:ứng\s*dụng|app|phần\s*mềm|chương\s*trình)?\s*(.+)$/i);
+        m = matchVN(raw, vnRe('^(?:mo|bat|khoi\\s*dong|chay|open)\\s+(?:ung\\s*dung|app|phan\\s*mem|chuong\\s*trinh)?\\s*(.+)$'));
         if (m) {
           const appRaw = m[1].trim();
+          const appFold = foldVN1to1(appRaw);
           const mapApp = {
             'sap': 'sap', 'sap gui': 'sap', 'saplogon': 'sap', 'sap logon': 'sap',
-            'máy tính': 'Calculator', 'may tinh': 'Calculator', 'calculator': 'Calculator', 'calc': 'Calculator',
-            'ghi chú': 'Notepad', 'ghi chu': 'Notepad', 'notepad': 'Notepad', 'paint': 'Paint', 'mspaint': 'Paint',
-            'trình duyệt': 'chrome', 'chrome': 'chrome', 'google chrome': 'chrome', 'edge': 'edge',
-            'excel': 'excel', 'word': 'word', 'cmd': 'cmd', 'terminal': 'cmd', 'powershell': 'powershell',
-            'explorer': 'explorer', 'file explorer': 'explorer', 'quản lý tác vụ': 'taskmgr', 'task manager': 'taskmgr'
+            'may tinh': 'Calculator', 'calculator': 'Calculator', 'calc': 'Calculator',
+            'ghi chu': 'Notepad', 'notepad': 'Notepad', 'paint': 'Paint', 'mspaint': 'Paint',
+            'trinh duyet': 'chrome', 'chrome': 'chrome', 'google chrome': 'chrome', 'edge': 'edge',
+            'excel': 'excel', 'file excel': 'excel', 'bang tinh': 'excel',
+            'word': 'word', 'cmd': 'cmd', 'terminal': 'cmd', 'powershell': 'powershell',
+            'explorer': 'explorer', 'file explorer': 'explorer', 'quan ly tac vu': 'taskmgr', 'task manager': 'taskmgr'
           };
-          const norm = mapApp[appRaw.toLowerCase()] || appRaw;
+          const norm = mapApp[appFold] || appRaw;
           return { type: 'Mở ứng dụng', detail: appRaw, value: norm, qty: 1, delay: '1.5 giây' };
         }
 
         // 15. Cuộn chuột / Click / Rê chuột
-        if (/^(?:cuộn|lăn|scroll)\s*(?:chuột)?\s*(xuống|lên|down|up)/i.test(low)) {
-          const isUp = /(lên|up)/i.test(low);
-          const cntM = low.match(/(\d+)\s*(?:lần|cái)?/);
+        if (/^(?:cuon|lan|scroll)\s*(?:chuot)?\s*(xuong|len|down|up)/.test(f)) {
+          const isUp = /(len|up)/.test(f);
+          const cntM = f.match(/(\d+)\s*(?:lan|cai)?/);
           return { type: 'Rê / Click chuột', detail: isUp ? 'Cuộn lên' : 'Cuộn xuống', value: isUp ? 'cuộn lên' : 'cuộn xuống', qty: cntM ? Number(cntM[1]) : 1, delay: '0.5 giây' };
         }
-        m = raw.match(/^(click\s*đúp|nhấp\s*đúp|double\s*click|click\s*phải|nhấp\s*phải|right\s*click|rê\s*chuột|di\s*chuột|click\s*trái|click|nhấp)\s*(?:tại|vào|ở|tới)?\s*\(?(\d+)\s*[,x\s]\s*(\d+)\)?$/i);
+        m = matchVN(raw, vnRe('^(click\\s*dup|nhap\\s*dup|double\\s*click|click\\s*phai|nhap\\s*phai|right\\s*click|re\\s*chuot|di\\s*chuot|click\\s*trai|click|nhap)\\s*(?:tai|vao|o|toi)?\\s*\\(?(\\d+)\\s*[,x\\s]\\s*(\\d+)\\)?$'));
         if (m) {
-          const act = m[1].toLowerCase();
-          const label = /rê|di/.test(act) ? 'Rê chuột' : /đúp|double/.test(act) ? 'Click đúp' : /phải|right/.test(act) ? 'Click phải' : 'Click trái';
+          const act = foldVN1to1(m[1]);
+          const label = /re|di/.test(act) ? 'Rê chuột' : /dup|double/.test(act) ? 'Click đúp' : /phai|right/.test(act) ? 'Click phải' : 'Click trái';
           return { type: 'Rê / Click chuột', detail: `${label} → (${m[2]}, ${m[3]})`, value: `${label} (${m[2]}, ${m[3]})`, qty: 1, delay: '0.5 giây' };
         }
 
         // 16. Bấm / Nhấn phím hoặc tổ hợp phím
-        m = raw.match(/^(?:nhấn|bấm|ấm|ấn|gõ\s*phím|phím|press|hotkey)\s+(.+?)(?:\s+(\d+)\s*lần)?$/i);
-        if (m || /^(?:ctrl|alt|shift|win)\s*\+/i.test(low) || /^(enter|tab|esc|escape|space|delete|backspace|home|end|pgup|pgdn|f[1-9]|f1[0-2])(?:\s+(\d+)\s*lần)?$/i.test(low)) {
-          let keyPart = (m ? m[1] : raw).trim().replace(/\s+\d+\s*lần$/i, '');
-          const qtyM = (m && m[2]) ? m[2] : (raw.match(/(\d+)\s*lần$/i) || [])[1];
+        m = matchVN(raw, vnRe('^(?:nhan|bam|am|an|go\\s*phim|phim|press|hotkey)\\s+(.+?)(?:\\s+(\\d+)\\s*lan)?$'));
+        if (m || /^(?:ctrl|alt|shift|win)\s*\+/.test(f) || /^(enter|tab|esc|escape|space|delete|backspace|home|end|pgup|pgdn|f[1-9]|f1[0-2])(?:\s+(\d+)\s*lan)?$/.test(f)) {
+          let keyPart = (m ? m[1] : raw).trim().replace(/\s+\d+\s*(?:lần|lan)$/i, '');
+          const qtyM = (m && m[2]) ? m[2] : (f.match(/(\d+)\s*lan$/) || [])[1];
           const qty = qtyM ? Math.max(1, parseInt(qtyM, 10)) : 1;
           keyPart = keyPart
-            .replace(/xuống/gi, 'Mũi tên ↓')
-            .replace(/lên/gi, 'Mũi tên ↑')
-            .replace(/phải/gi, 'Mũi tên →')
-            .replace(/trái/gi, 'Mũi tên ←')
+            .replace(/xuống|xuong/gi, 'Mũi tên ↓')
+            .replace(/lên|len/gi, 'Mũi tên ↑')
+            .replace(/phải|phai/gi, 'Mũi tên →')
+            .replace(/trái|trai/gi, 'Mũi tên ←')
             .replace(/windows/gi, 'Win')
             .replace(/\s*\+\s*/g, '+');
           return { type: 'Chọn phím', detail: keyPart, value: keyPart, qty, delay: '0.5 giây' };
         }
 
         // 17. Sao chép vào Clipboard
-        m = raw.match(/^(?:sao\s*chép|chép|copy)\s+(?:chữ|văn\s*bản|nội\s*dung)?\s*["“]?(.+?)["”]?$/i);
+        m = matchVN(raw, vnRe('^(?:sao\\s*chep|chep|copy)\\s+(?:chu|van\\s*ban|noi\\s*dung)?\\s*["“]?(.+?)["”]?$'));
         if (m) {
           const txt = stripQuotes(m[1]);
           return { type: 'Sao chép Clipboard', detail: txt, value: txt, qty: 1, delay: '0.4 giây' };
         }
 
         // 18. Gõ / Nhập / Viết / Điền văn bản
-        m = raw.match(/^(?:gõ|nhập|viết|điền|type|paste)\s+(?:chữ|văn\s*bản|nội\s*dung|dòng|mã)?\s*["“]?(.+?)["”]?$/i);
+        m = matchVN(raw, vnRe('^(?:go|nhap|viet|dien|type|paste)\\s+(?:chu|van\\s*ban|noi\\s*dung|dong|ma)?\\s*["“]?(.+?)["”]?$'));
         if (m) {
           const txt = stripQuotes(m[1]);
           return { type: 'Gõ văn bản', detail: txt, value: txt, qty: 1, delay: '0.6 giây' };
@@ -3701,9 +3069,50 @@ pause
         return { type: 'Gõ văn bản', detail: raw, value: raw, qty: 1, delay: '0.6 giây' };
       }
 
-      // Unicode-safe Vietnamese multi-step parser with Excel workbook context tracking
+      // Cắt các mệnh đề nói liền (hỗ trợ tiếng Việt có dấu & không dấu) mà không phá vỡ cấu trúc "tại A1 gõ ..."
+      function splitImplicitVN(cleanPart) {
+        const folded = foldVN1to1(cleanPart);
+        const startRe = /\s+(?=(?:cho|doi|ngung|nghi)\s+[\d.,]|(?:nhan|bam|am|an)\s+(?:ctrl|alt|shift|win|enter|tab|esc|space|delete|backspace|home|end|f\d{1,2}|mui ten|len|xuong|trai|phai)|(?:tai|o|vao)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s+(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:o|cell)\s+[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?\s*(?:go|ghi|dien|nhap|viet|dat|=|:)|(?:go|nhap|viet|dien)\s+(?:chu|van ban|noi dung|ma|(?:o|cell)\s+[a-z]{1,3}\d|__qt_|\S)|(?:vao|truy cap)\s+(?:web|trang web|link|https?:|[a-z0-9-]+\.[a-z]{2,}|[a-z]:\\|sheet\s)|(?:mo|bat|khoi dong|tao)\s+(?:sap|notepad|ghi chu|excel|file\s+excel|word|chrome|edge|calc|calculator|may tinh|paint|explorer|cmd|powershell|thu muc|file|bang tinh|web|trang web|link|sheet\s|[a-z]:\\|__qt_)|(?:doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename)\s+(?:sheet|trang\s*tinh|tab)|(?:tao|them|xoa|bo|chon|chuyen(?:\s+sang)?|nhan\s*ban|copy|sao\s*chep)\s+(?:sheet|trang\s*tinh|tab)|ghi\s+(?:gia\s*tri\s*)?(?:o|cell)\s+[a-z]{1,3}\d|ghi\s+(?:gia\s*tri\s*)?(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|(?:xoa|clear)\s+(?:o|cell)\s+[a-z]{1,3}\d|(?:xoa|clear)\s+(?:het\s+|toan\s*bo\s+)?(?:noi\s*dung|du\s*lieu)\s+(?:sheet|trang\s*tinh)|(?:can|canh|tu\s*gian)\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|autofit\b|luu\s+(?:file|excel|lai|bang\s*tinh)\b|(?:dong|tat|thoat)\s+(?:file|excel|cua\s*so|ung\s*dung)|chup\s*(?:anh\s*)?man hinh|cuon\s*(?:chuot\s*)?(?:len|xuong)|(?:click|nhap|re chuot|di chuot)\s*(?:trai|phai|dup|tai|vao|o|\d)|sao chep\s+|dan list|xuat\s*(?:file\s*)?excel|(?:up|day|dong bo)\s*(?:len\s*)?(?:google\s*sheets?|ggs))/gi;
+
+        const splits = [];
+        let m;
+        while ((m = startRe.exec(folded)) !== null) {
+          if (m[0].length === 0) { startRe.lastIndex++; continue; }
+          const cutPos = m.index + m[0].length;
+          if (cutPos === 0) continue;
+          const tail = folded.slice(cutPos);
+          const before = folded.slice(0, cutPos).trimEnd();
+          // Không cắt ngay trước "ô/cell" nếu ngay trước nó là giới từ "tại/ở/vào" (vd "ở ô C1 điền Tổng", "tại ô A1 sheet TONGHOP gõ duonglv")
+          if (/^(?:o|cell)\b/.test(tail) && /(?:^|\s)(?:tai|o|vao)$/.test(before)) {
+            continue;
+          }
+          // Không cắt ngay trước động từ "gõ/ghi/điền/nhập/viết/đặt" nếu ngay trước nó là địa chỉ ô (vd "tại A1 gõ duonglv")
+          if (/^(?:go|ghi|dien|nhap|viet|dat)\b/.test(tail) && /(?:^|\s)(?:tai|o|vao|cell)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d{1,7}(?:\s+(?:sheet|tab)\s+\S+)?$/.test(before)) {
+            continue;
+          }
+          // Không cắt ngay trước "file" / "sheet" nếu đang nằm trong cụm "tạo sheet X" hoặc "mở file X"
+          if (/^(?:sheet|file)\b/.test(tail) && /(?:^|\s)(?:mo|tao|them|doi ten|xoa|chon|copy|nhan ban)$/.test(before)) {
+            continue;
+          }
+          splits.push(cutPos);
+        }
+
+        if (!splits.length) return [cleanPart];
+        const out = [];
+        let prev = 0;
+        splits.forEach((pos) => {
+          const seg = cleanPart.slice(prev, pos).trim();
+          if (seg) out.push(seg);
+          prev = pos;
+        });
+        const last = cleanPart.slice(prev).trim();
+        if (last) out.push(last);
+        return out;
+      }
+
+      // Unicode-safe Vietnamese multi-step parser (supports accented + unaccented Vietnamese & Excel workbook context)
       function parseAdhocOffline(prompt) {
-        const input = String(prompt || '').trim();
+        const input = String(prompt || '').normalize('NFC').trim();
         if (!input) return [];
 
         const quotes = [];
@@ -3713,18 +3122,27 @@ pause
           return tok;
         });
 
-        s = s.replace(/\.(\s+)(?=[A-ZĐÀ-Ỹa-zđà-ỹ]|bước\s*\d|\d+\s*[.)])/g, (full, sp, offset, str) => {
+        s = s.replace(/\.(\s+)(?=[A-ZĐÀ-Ỹa-zđà-ỹ]|(?:bước|buoc)\s*\d|\d+\s*[.)])/gi, (full, sp, offset, str) => {
           const prev = str.slice(Math.max(0, offset - 3), offset);
           if (/(?:^|\s)\d{1,2}$/.test(prev)) return full;
           return '|';
         });
 
         s = s.replace(/(?:\r?\n|;|->|→|=>|\|)+/g, '|');
-        s = s.replace(/(?:^|\s)(?=bước\s*\d+\s*[:.)\-]?)/gi, '|');
+        s = s.replace(/(?:^|\s)(?=(?:bước|buoc)\s*\d+\s*[:.)\-]?)/gi, '|');
 
-        const verbLookahead = '(?=mở|bật|khởi\\s*động|chạy|vào|truy\\s*cập|chờ|đợi|ngừng|nghỉ|gõ|nhập|viết|điền|nhấn|bấm|ấm|ấn|chụp|cuộn|lăn|click|nhấp|rê\\s*chuột|di\\s*chuột|sao\\s*chép|chép|copy|dán|xuất|đẩy|up|đồng\\s*bộ|lưu|đóng|tắt|thoát|đổi\\s*tên|sửa\\s*tên|đặt\\s*lại\\s*tên|rename|tạo\\s*sheet|thêm\\s*sheet|xóa\\s*sheet|xoá\\s*sheet|bỏ\\s*sheet|chọn\\s*sheet|chuyển\\s*(?:sang\\s*)?sheet|nhân\\s*bản\\s*sheet|ghi\\s*(?:giá\\s*trị\\s*)?(?:ô|cell)|ghi\\s+(?:__QT_\\d+__|[^,|;]+?)\\s+(?:vào|tại|ở)\\s+(?:ô|cell)|(?:xóa|xoá)\\s*(?:ô|cell)|(?:xóa|xoá)\\s*(?:hết\\s*|toàn\\s*bộ\\s*)?(?:nội\\s*dung|dữ\\s*liệu)\\s*sheet|căn\\s*(?:chỉnh\\s*)?(?:độ\\s*rộng\\s*)?cột|canh\\s*cột|tự\\s*giãn\\s*cột|autofit)';
-        s = s.replace(/(?:^|\s+)(?:sau đó|tiếp theo|tiếp đó|kế tiếp|rồi thì|và rồi|xong rồi|xong thì|rồi|xong)(?=\s|$)/gi, '|');
-        s = s.replace(new RegExp(`\\s+và\\s+${verbLookahead}`, 'gi'), '|');
+        // Tách từ nối tiếng Việt có dấu / không dấu bằng chỉ mục 1-1 trên bản không dấu
+        const connRe = /(?:^|\s+)(?:sau do|tiep theo|tiep do|ke tiep|roi thi|va roi|xong roi|xong thi|roi|xong)(?=\s|$)|(?:\s+va\s+)(?=mo|bat|khoi\s*dong|chay|vao|truy\s*cap|cho|doi|ngung|nghi|go|nhap|viet|dien|nhan|bam|am|an|chup|cuon|lan|click|nhap|re\s*chuot|di\s*chuot|sao\s*chep|chep|copy|dan|xuat|day|up|dong\s*bo|luu|dong|tat|thoat|doi\s*ten|sua\s*ten|dat\s*lai\s*ten|rename|tao\s*sheet|them\s*sheet|xoa\s*sheet|bo\s*sheet|chon\s*sheet|chuyen\s*(?:sang\s*)?sheet|nhan\s*ban\s*sheet|tai\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|ghi\s*(?:gia\s*tri\s*)?(?:o|cell)|ghi\s+(?:__qt_\d+__|[^,|;]+?)\s+(?:vao|tai|o)\s+(?:(?:o|cell)\s+)?[a-z]{1,3}\d|xoa\s*(?:o|cell)|xoa\s*(?:het\s*|toan\s*bo\s*)?(?:noi\s*dung|du\s*lieu)\s*sheet|can\s*(?:chinh\s*)?(?:do\s*rong\s*)?cot|canh\s*cot|tu\s*gian\s*cot|autofit)/gi;
+        const fS = foldVN1to1(s);
+        let rebuilt = '';
+        let cursor = 0;
+        let cm;
+        while ((cm = connRe.exec(fS)) !== null) {
+          rebuilt += s.slice(cursor, cm.index) + '|';
+          cursor = cm.index + cm[0].length;
+        }
+        rebuilt += s.slice(cursor);
+        s = rebuilt;
 
         const rawParts = [];
         s.split('|').forEach((seg) => {
@@ -3735,28 +3153,25 @@ pause
         const merged = [];
         for (let i = 0; i < rawParts.length; i++) {
           const cur = rawParts[i];
-          if (/^\d+\)?$/.test(cur) && merged.length && /\(?\d+$/.test(merged[merged.length - 1]) && /(click|nhấp|rê|di|tọa độ)/i.test(merged[merged.length - 1])) {
+          if (/^\d+\)?$/.test(cur) && merged.length && /\(?\d+$/.test(merged[merged.length - 1]) && /(click|nhấp|nhap|rê|re|di|tọa độ|toa do)/i.test(merged[merged.length - 1])) {
             merged[merged.length - 1] += ', ' + cur;
           } else {
             merged.push(cur);
           }
         }
 
-        const implicitSplitRe = /\s+(?=(?:chờ|đợi|ngừng|nghỉ)\s+[\d.,]|(?:nhấn|bấm|ấm|ấn)\s+(?:ctrl|alt|shift|win|enter|tab|esc|space|delete|backspace|home|end|f\d{1,2}|mũi tên|lên|xuống|trái|phải)|(?:gõ|nhập|viết|điền)\s+(?:chữ|văn bản|nội dung|mã|ô\s+[a-z]{1,3}\d|__QT_|\S)|(?:vào|truy cập)\s+(?:web|trang web|link|https?:|[a-z0-9-]+\.[a-z]{2,}|[a-z]:\\|sheet\s)|(?:mở|bật|khởi động)\s+(?:sap|notepad|ghi chú|excel|word|chrome|edge|calc|calculator|máy tính|paint|explorer|cmd|powershell|thư mục|file|bảng tính|web|trang web|link|sheet\s|[a-z]:\\|__QT_)|(?:đổi\s*tên|sửa\s*tên|đặt\s*lại\s*tên|rename)\s+(?:sheet|trang\s*tính|tab)|(?:tạo|thêm|xóa|xoá|bỏ|chọn|chuyển(?:\s+sang)?|nhân\s*bản|copy|sao\s*chép)\s+(?:sheet|trang\s*tính|tab)|ghi\s+(?:giá\s*trị\s*)?(?:ô|cell)\s+[a-z]{1,3}\d|ghi\s+(?:giá\s*trị\s*)?(?:__QT_\d+__|[^,|;]+?)\s+(?:vào|tại|ở)\s+(?:ô|cell)\s+[a-z]{1,3}\d|(?:xóa|xoá)\s+(?:ô|cell)\s+[a-z]{1,3}\d|(?:xóa|xoá)\s+(?:hết\s+|toàn\s*bộ\s+)?(?:nội\s*dung|dữ\s*liệu)\s+(?:sheet|trang\s*tính)|(?:căn|canh|tự\s*giãn)\s*(?:chỉnh\s*)?(?:độ\s*rộng\s*)?cột|autofit\b|lưu\s+(?:file|excel|lại|bảng\s*tính)\b|(?:đóng|tắt|thoát)\s+(?:file|excel|cửa\s*sổ|ứng\s*dụng)|chụp\s*(?:ảnh\s*)?màn hình|cuộn\s*(?:chuột\s*)?(?:lên|xuống)|(?:click|nhấp|rê chuột|di chuột)\s*(?:trái|phải|đúp|tại|vào|ở|\d)|sao chép\s+|dán list|xuất\s*(?:file\s*)?excel|(?:up|đẩy|đồng bộ)\s*(?:lên\s*)?(?:google\s*sheets?|ggs))/gi;
-
         const clauses = [];
         merged.forEach((part) => {
-          const cleanPart = part.replace(/^(?:bước\s*\d+\s*[:.)\-]?|\d+\s*[.)\-:]|[-*•]+)\s*/i, '').trim();
+          const cleanPart = part.replace(/^(?:bước|buoc)\s*\d+\s*[:.)\-]?/i, '').replace(/^(?:\d+\s*[.)\-:]|[-*•]+)\s*/, '').trim();
           if (!cleanPart) return;
-          if (/^(?:chạy\s*lệnh|thực\s*thi\s*lệnh|lệnh\s*cmd|cmd|powershell)\s+/i.test(cleanPart)) {
+          if (/^(?:chạy\s*lệnh|chay\s*lenh|thực\s*thi\s*lệnh|thuc\s*thi\s*lenh|lệnh\s*cmd|lenh\s*cmd|cmd|powershell)\s+/i.test(cleanPart)) {
             clauses.push(cleanPart);
             return;
           }
-          const sub = cleanPart.split(implicitSplitRe).map((x) => x.trim()).filter(Boolean);
-          sub.forEach((x) => clauses.push(x));
+          splitImplicitVN(cleanPart).forEach((x) => clauses.push(x));
         });
 
-        const ctx = { excelPath: '' };
+        const ctx = { excelPath: '', hasExcel: false };
         return clauses.map((cl) => {
           const restored = cl.replace(/__QT_(\d+)__/g, (_, idx) => quotes[Number(idx)] || '');
           return parseSingleClauseVN(restored, ctx);

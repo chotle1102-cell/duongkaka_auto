@@ -201,7 +201,7 @@ namespace DuongKaka {
             'paint' = 'mspaint.exe'; 'mspaint' = 'mspaint.exe'; 'explorer' = 'explorer.exe'
             'cmd' = 'cmd.exe'; 'powershell' = 'powershell.exe'; 'taskmgr' = 'taskmgr.exe'
             'chrome' = 'chrome.exe'; 'google chrome' = 'chrome.exe'; 'edge' = 'msedge.exe'
-            'excel' = 'excel.exe'; 'word' = 'winword.exe'
+            'excel' = 'excel.exe'; 'file excel' = 'excel.exe'; 'bảng tính' = 'excel.exe'; 'bang tinh' = 'excel.exe'; 'word' = 'winword.exe'
         }
         $resolved = if ($aliases.ContainsKey($low)) { $aliases[$low] } else { Resolve-WinPath $t }
         Start-Process -FilePath $resolved
@@ -308,12 +308,26 @@ namespace DuongKaka {
         [GC]::Collect()
     }
 
+    function Save-ExcelWorkbook($Wb) {
+        if (-not $Wb) { return '' }
+        if ($Wb.Path) {
+            $Wb.Save()
+            $ExcelCtx.Path = [string]$Wb.FullName
+            return $ExcelCtx.Path
+        }
+        $desk = [Environment]::GetFolderPath('Desktop')
+        $outPath = Join-Path $desk ("duongkaka_excel_{0}.xlsx" -f (Get-Date -Format 'yyyyMMdd_HHmmss'))
+        $Wb.SaveAs($outPath)
+        $ExcelCtx.Path = $outPath
+        return $outPath
+    }
+
     function Ensure-ExcelWorkbook {
         param([string]$FilePath, [bool]$ShowWindow = $false)
-        $target = Resolve-WinPath $(if ($FilePath) { $FilePath } elseif ($ExcelCtx.Path) { $ExcelCtx.Path } else { $excelPath })
-        if (-not $target) { throw 'Chua co duong dan file Excel.' }
+        $explicitPath = if ($FilePath) { Resolve-WinPath $FilePath } else { '' }
 
-        if ($ExcelCtx.Wb -and ($ExcelCtx.Path -ieq $target)) {
+        # Nếu không truyền đường dẫn cụ thể: ưu tiên workbook đang thao tác trong phiên hiện tại
+        if (-not $explicitPath -and $ExcelCtx.Wb) {
             if ($ShowWindow -and $ExcelCtx.App) {
                 $ExcelCtx.App.Visible = $true
                 $ExcelCtx.Visible = $true
@@ -321,8 +335,18 @@ namespace DuongKaka {
             return $ExcelCtx.Wb
         }
 
-        if ($ExcelCtx.Wb) {
-            try { $ExcelCtx.Wb.Save() } catch {}
+        $target = if ($explicitPath) { $explicitPath } elseif ($ExcelCtx.Path) { Resolve-WinPath $ExcelCtx.Path } else { '' }
+
+        if ($target -and $ExcelCtx.Wb -and ($ExcelCtx.Path -ieq $target)) {
+            if ($ShowWindow -and $ExcelCtx.App) {
+                $ExcelCtx.App.Visible = $true
+                $ExcelCtx.Visible = $true
+            }
+            return $ExcelCtx.Wb
+        }
+
+        if ($ExcelCtx.Wb -and $target) {
+            try { [void](Save-ExcelWorkbook $ExcelCtx.Wb) } catch {}
             Release-ExcelCom -CloseHiddenOnly $true
         }
 
@@ -330,13 +354,21 @@ namespace DuongKaka {
         $wb = $null
         try {
             $app = [System.Runtime.InteropServices.Marshal]::GetActiveObject('Excel.Application')
-            foreach ($openWb in $app.Workbooks) {
-                if ($openWb.FullName -ieq $target) {
-                    $wb = $openWb
-                    $ExcelCtx.Created = $false
-                    $ExcelCtx.Visible = [bool]$app.Visible
-                    break
+            if ($target) {
+                foreach ($openWb in $app.Workbooks) {
+                    if ($openWb.FullName -ieq $target) {
+                        $wb = $openWb
+                        $ExcelCtx.Created = $false
+                        $ExcelCtx.Visible = [bool]$app.Visible
+                        break
+                    }
                 }
+            } elseif ($app.Workbooks.Count -gt 0) {
+                $wb = $app.ActiveWorkbook
+                if (-not $wb) { $wb = $app.Workbooks.Item(1) }
+                $ExcelCtx.Created = $false
+                $ExcelCtx.Visible = [bool]$app.Visible
+                if ($wb.Path) { $target = [string]$wb.FullName }
             }
         } catch {}
 
@@ -348,15 +380,23 @@ namespace DuongKaka {
             $app.DisplayAlerts = $false
             $app.Visible = $ShowWindow
             $ExcelCtx.Visible = $ShowWindow
-            if (Test-Path -LiteralPath $target) {
+            if ($target -and (Test-Path -LiteralPath $target)) {
                 $wb = $app.Workbooks.Open($target)
-            } else {
+            } elseif ($target) {
                 $dir = Split-Path -Parent $target
                 if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
                 $wb = $app.Workbooks.Add()
                 $wb.SaveAs($target)
                 WLog "Da tao file Excel moi: $target" 'ok'
+            } else {
+                $wb = $app.Workbooks.Add()
+                $app.Visible = $true
+                $ExcelCtx.Visible = $true
+                WLog 'Da mo file Excel moi (chua luu duong dan).' 'ok'
             }
+        } elseif ($ShowWindow -and $app) {
+            $app.Visible = $true
+            $ExcelCtx.Visible = $true
         }
 
         $ExcelCtx.App = $app
@@ -470,12 +510,12 @@ namespace DuongKaka {
                 WLog "Da can chinh do rong cot sheet '$($ws.Name)'." 'ok'
             }
             'save_file' {
-                $wb.Save()
-                WLog "Da luu file Excel: $($ExcelCtx.Path)" 'ok'
+                $savedPath = Save-ExcelWorkbook $wb
+                WLog "Da luu file Excel: $savedPath" 'ok'
             }
             'close_excel' {
-                $wb.Save()
-                WLog "Da luu va dong file Excel: $($ExcelCtx.Path)" 'ok'
+                $savedPath = Save-ExcelWorkbook $wb
+                WLog "Da luu va dong file Excel: $savedPath" 'ok'
                 Release-ExcelCom -CloseHiddenOnly $false
                 $ExcelCtx.Path = ''
             }
@@ -536,7 +576,16 @@ namespace DuongKaka {
                 }
                 'Chọn phím*' { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
                 'Phím*'      { Send-ParsedKey $(if ($val) { $val } else { $detail }) $qty }
-                'Mở ứng dụng' { Open-AppTarget $(if ($val) { $val } else { $detail }) }
+                'Mở ứng dụng' {
+                    $appTarget = $(if ($val) { $val } else { $detail })
+                    $appLow = ([string]$appTarget).Trim().ToLower()
+                    if ($hasExcelActions -and ($appLow -in @('excel', 'file excel', 'excel.exe', 'bảng tính', 'bang tinh'))) {
+                        [void](Ensure-ExcelWorkbook -FilePath '' -ShowWindow $true)
+                        WLog 'Da mo Excel qua COM (san sang thao tac sheet/o).' 'ok'
+                    } else {
+                        Open-AppTarget $appTarget
+                    }
+                }
                 'Mở trang web' {
                     $u = ($(if ($val) { $val } else { $detail })).Trim()
                     if ($u -notmatch '^https?://') { $u = 'https://' + $u }
@@ -636,7 +685,7 @@ namespace DuongKaka {
                     $ExcelCtx.Path = $outX
                 }
                 'Up Google Sheets' {
-                    if ($ExcelCtx.Wb) { try { $ExcelCtx.Wb.Save() } catch {} }
+                    if ($ExcelCtx.Wb) { try { [void](Save-ExcelWorkbook $ExcelCtx.Wb) } catch {} }
                     $srcX = if ($ExcelCtx.Path) { $ExcelCtx.Path } else { $excelPath }
                     if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $srcX = $Matches[1] }
                     [void](Upload-ExcelToGgs ([string]$p.ggsWebAppUrl) ([string]$p.ggsSheetId) ([string]$p.ggsMode) $srcX ([string]$p.ggsSecret) ([string]$p.ggsSheetName))
