@@ -11,7 +11,7 @@ param(
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$AgentVersion = '2.4.0'
+$AgentVersion = '2.5.0'
 $ComputerName = $env:COMPUTERNAME
 $PrefixHost = if ($BindHost -eq '0.0.0.0' -or $BindHost -eq '+') { '+' } else { $BindHost }
 $Prefix = "http://${PrefixHost}:${Port}/"
@@ -594,15 +594,40 @@ namespace DuongKaka {
         }
     }
 
-    function Get-SapScriptingState {
+    function Find-SapSession([string]$PreferConn = '') {
         try {
             $sapGui = [Microsoft.VisualBasic.Interaction]::GetObject('SAPGUI')
             if (-not $sapGui) { return $null }
             $engine = $sapGui.GetScriptingEngine()
             if (-not $engine -or $engine.Children.Count -lt 1) { return $null }
-            $conn = $engine.Children(0)
-            if (-not $conn -or $conn.Children.Count -lt 1) { return $null }
-            $sess = $conn.Children(0)
+            $fgHwnd = [DuongKaka.Win32]::GetForegroundWindow()
+            $fgTitle = [DuongKaka.Win32]::GetActiveTitle($fgHwnd)
+            $fallback = $null
+            for ($c = 0; $c -lt $engine.Children.Count; $c++) {
+                $conn = $engine.Children($c)
+                if (-not $conn) { continue }
+                $desc = ''
+                try { $desc = [string]$conn.Description } catch {}
+                for ($s = 0; $s -lt $conn.Children.Count; $s++) {
+                    $sess = $conn.Children($s)
+                    if (-not $sess) { continue }
+                    if (-not $fallback) { $fallback = $sess }
+                    if ($PreferConn -and $desc -like "*$PreferConn*") { return $sess }
+                    try {
+                        $wt = [string]$sess.ActiveWindow.Text
+                        if ($fgTitle -and $wt -and ($fgTitle -like "*$wt*")) { return $sess }
+                    } catch {}
+                }
+            }
+            return $fallback
+        } catch {
+            return $null
+        }
+    }
+
+    function Get-SapScriptingState {
+        try {
+            $sess = Find-SapSession ''
             if (-not $sess) { return $null }
             $sbar = ''
             $sbarType = ''
@@ -687,7 +712,7 @@ namespace DuongKaka {
                 }
                 if (-not $sap.busy -and -not $busyCur -and -not $hung -and $tMatch) {
                     $idleStreak++
-                    if ($elapsed -ge $MinSec -and (($sawBusy -and $idleStreak -ge 2) -or ($sawChange -and $idleStreak -ge 2) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 6)) {
+                    if ($elapsed -ge $MinSec -and (($sawBusy -and $idleStreak -ge 2) -or ($sawChange -and $idleStreak -ge 2) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 8)) {
                         WLog ("SAP san sang sau {0:N1}s [Tx={1} | {2}]" -f $elapsed, $sap.tx, $sap.title) 'ok'
                         return $true
                     }
@@ -701,7 +726,7 @@ namespace DuongKaka {
                 if ($TargetTitle) { $winMatch = ($title -like "*$TargetTitle*") }
                 if (-not $busyCur -and -not $hung -and $winMatch) {
                     $idleStreak++
-                    if ($elapsed -ge $MinSec -and (($sawChange -and $idleStreak -ge 3) -or ($sawBusy -and $idleStreak -ge 3) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 8)) {
+                    if ($elapsed -ge $MinSec -and (($sawChange -and $idleStreak -ge 3) -or ($sawBusy -and $idleStreak -ge 3) -or ($TargetTitle -and $idleStreak -ge 2) -or $idleStreak -ge 18)) {
                         WLog ("Man hinh san sang sau {0:N1}s [{1}]" -f $elapsed, $title) 'ok'
                         return $true
                     }
@@ -803,35 +828,117 @@ namespace DuongKaka {
                     $loginConn = [string]$(if ($s.connection) { $s.connection } elseif ($prof -and $prof.connection) { $prof.connection } else { $p.connection })
                     $loginClient = [string]$(if ($s.client) { $s.client } elseif ($prof -and $prof.client) { $prof.client } else { $p.client })
                     $modeLabel = if ($stepMode -eq 'zwms') { 'ZWMS' } else { 'SAP chuan' }
-                    WLog "Dang nhap [$modeLabel] User=$loginUser$(if ($loginConn) { " | Conn=$loginConn" })$(if ($loginClient) { " | Client=$loginClient" })" 'info'
+                    WLog "Dang nhap thong minh [$modeLabel] User=$loginUser$(if ($loginConn) { " | Conn=$loginConn" })$(if ($loginClient) { " | Client=$loginClient" })" 'info'
 
+                    # 1. Kiem tra neu session SAP/ZWMS da dang nhap san thi bo qua
+                    $sess = Find-SapSession $loginConn
+                    if ($sess -and ($loginPath -notmatch '^https?://')) {
+                        $chkUser = $null
+                        try { $chkUser = $sess.findById('wnd[0]/usr/txtRSYST-BNAME', $false) } catch {}
+                        if (-not $chkUser) {
+                            $txNow = ''
+                            try { $txNow = [string]$sess.Info.Transaction } catch {}
+                            WLog "[$modeLabel] Da dang nhap san (Tx=$txNow) - bo qua buoc dien User/Pass." 'ok'
+                            continue
+                        }
+                    }
+
+                    # 2. Mo web hoac SAP Logon va cho cua so thuc su xuat hien
                     if ($loginPath -match '^https?://') {
                         Start-Process $loginPath
-                    } elseif (Test-Path $loginPath) {
-                        Start-Process -FilePath $loginPath
-                    } else {
-                        WLog "Khong thay $loginPath, tiep tuc neu ung dung dang mo." 'warn'
-                    }
-                    if (-not (Sleep-Interruptible $sec)) { break }
+                        if (-not (Sleep-Interruptible $sec)) { break }
+                    } elseif (-not $sess) {
+                        if (Test-Path $loginPath) {
+                            Start-Process -FilePath $loginPath
+                        } else {
+                            WLog "Khong thay $loginPath, tiep tuc neu ung dung dang mo." 'warn'
+                        }
+                        # Cho cua so SAP Logon xuat hien (toi da 15s)
+                        $logonSw = [System.Diagnostics.Stopwatch]::StartNew()
+                        $sawLogon = $false
+                        while ($logonSw.Elapsed.TotalSeconds -lt 15 -and -not $State.Stop) {
+                            $fgT = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                            if ($fgT -match '(?i)SAP Logon') { $sawLogon = $true; break }
+                            if (Find-SapSession $loginConn) { break }
+                            if (-not (Sleep-Interruptible 0.25)) { break }
+                        }
+                        if (-not $sawLogon) { if (-not (Sleep-Interruptible ([Math]::Min($sec, 2.0)))) { break } }
 
-                    if ($loginConn -and ($loginPath -notmatch '^https?://')) {
-                        # Tim nhanh connection trong SAP Logon bang Ctrl+F -> Enter
-                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x46))
-                        Start-Sleep -Milliseconds 300
-                        Paste-Text $loginConn
-                        Start-Sleep -Milliseconds 250
-                        [DuongKaka.Win32]::PressVk(0x0D)
-                        if (-not (Sleep-Interruptible 1.8)) { break }
+                        if ($loginConn) {
+                            $tPrev = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                            [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x46)) # Ctrl+F
+                            Start-Sleep -Milliseconds 300
+                            Paste-Text $loginConn
+                            Start-Sleep -Milliseconds 300
+                            [DuongKaka.Win32]::PressVk(0x0D)
+                            Start-Sleep -Milliseconds 900
+                            # SAP Logon 750+: Enter dau co khi chi loc -> gui Tab + Enter / Enter lan 2 neu van o SAP Logon
+                            if ([DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow()) -match '(?i)SAP Logon') {
+                                [DuongKaka.Win32]::PressVk(0x09)
+                                Start-Sleep -Milliseconds 150
+                                [DuongKaka.Win32]::PressVk(0x0D)
+                                Start-Sleep -Milliseconds 900
+                            }
+                            if ([DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow()) -match '(?i)SAP Logon') {
+                                [DuongKaka.Win32]::PressVk(0x0D)
+                            }
+                            # Cho cua so chuyen khoi SAP Logon (toi da 30s)
+                            $connSw = [System.Diagnostics.Stopwatch]::StartNew()
+                            while ($connSw.Elapsed.TotalSeconds -lt 30 -and -not $State.Stop) {
+                                $sess = Find-SapSession $loginConn
+                                if ($sess) { break }
+                                $tNow = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                                if ($tNow -and ($tNow -notmatch '(?i)SAP Logon') -and ($tNow -ne $tPrev)) { break }
+                                if (-not (Sleep-Interruptible 0.25)) { break }
+                            }
+                            Start-Sleep -Milliseconds 450
+                        }
                     }
+
+                    # 3. Uu tien dien chinh xac tung o Client/User/Pass qua SAP GUI Scripting COM
+                    $waitSessSw = [System.Diagnostics.Stopwatch]::StartNew()
+                    while (-not $sess -and $waitSessSw.Elapsed.TotalSeconds -lt 10 -and ($loginPath -notmatch '^https?://') -and -not $State.Stop) {
+                        $sess = Find-SapSession $loginConn
+                        if ($sess) { break }
+                        if (-not (Sleep-Interruptible 0.25)) { break }
+                    }
+
+                    if ($sess -and ($loginPath -notmatch '^https?://')) {
+                        $fClient = $null; $fUser = $null; $fPass = $null
+                        try { $fClient = $sess.findById('wnd[0]/usr/txtRSYST-MANDT', $false) } catch {}
+                        try { $fUser = $sess.findById('wnd[0]/usr/txtRSYST-BNAME', $false) } catch {}
+                        try { $fPass = $sess.findById('wnd[0]/usr/pwdRSYST-BCODE', $false) } catch {}
+                        if ($fUser -and $fPass) {
+                            WLog "[$modeLabel] Nhan dien man hinh dang nhap SAP (RSYST) - dien truc tiep Client/User/Pass." 'ok'
+                            if ($loginClient -and $fClient) { $fClient.text = $loginClient }
+                            if ($loginUser) { $fUser.text = $loginUser }
+                            if ($loginPass) { $fPass.text = $loginPass }
+                            $loginBefore = Get-WaitSnapshot
+                            try { $sess.findById('wnd[0]').sendVKey(0) } catch { [DuongKaka.Win32]::PressVk(0x0D) }
+                            [void](Wait-ForSapReady $loginBefore 30 '' 0.8)
+                            continue
+                        } else {
+                            WLog "[$modeLabel] Da o ben trong SAP (khong con o dang nhap RSYST)." 'ok'
+                            continue
+                        }
+                    }
+
+                    # 4. Du phong Win32 (khi tat SAP Scripting hoac dang nhap web ZWMS)
+                    $activeTitle = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                    if ($activeTitle -match '(?i)SAP Easy Access') {
+                        WLog "[$modeLabel] Da o man hinh SAP Easy Access - bo qua dien User/Pass." 'ok'
+                        continue
+                    }
+                    WLog "[$modeLabel] Dang nhap qua Win32 tren cua so: $activeTitle" 'info'
                     if ($loginClient) {
                         Paste-Text $loginClient
                         [DuongKaka.Win32]::PressVk(0x09)
-                        Start-Sleep -Milliseconds 150
+                        Start-Sleep -Milliseconds 180
                     }
                     if ($loginUser) {
                         Paste-Text $loginUser
                         [DuongKaka.Win32]::PressVk(0x09)
-                        Start-Sleep -Milliseconds 120
+                        Start-Sleep -Milliseconds 180
                     }
                     if ($loginPass) {
                         Paste-Text $loginPass
@@ -951,19 +1058,84 @@ namespace DuongKaka {
                 'Dán List' { Paste-Text ([string]$p.list1) }
                 'Chờ màn hình' { }
                 'Xuất Excel' {
+                    $expDir = ''
+                    $expFile = ''
+                    if ($s.excelDir) { $expDir = [string]$s.excelDir }
+                    if ($s.excelFile) { $expFile = [string]$s.excelFile }
+                    if (-not $expDir -or -not $expFile) {
+                        $fullCand = $excelPath
+                        if ($val -and ($val -match '[\\/]')) { $fullCand = $val }
+                        elseif ($detail -match '([A-Za-z]:\\[^\s,;|"]+|Desktop\\[^\s,;|"]+)') { $fullCand = $Matches[1] }
+                        $fullCand = Resolve-WinPath $fullCand
+                        if (-not $expDir) { $expDir = [System.IO.Path]::GetDirectoryName($fullCand) }
+                        if (-not $expFile) { $expFile = [System.IO.Path]::GetFileName($fullCand) }
+                    }
+                    $expDir = Resolve-WinPath $expDir
+                    if (-not $expDir) { $expDir = 'D:\SAP' }
+                    if (-not $expDir.EndsWith('\')) { $expDir += '\' }
+                    if (-not $expFile) { $expFile = 'TEST.xlsx' }
+                    if ($expFile -notmatch '(?i)\.(xlsx|xls|xlsm|csv)$') { $expFile += '.xlsx' }
+                    if (-not (Test-Path $expDir)) {
+                        New-Item -ItemType Directory -Path $expDir -Force | Out-Null
+                    }
+                    $outX = Join-Path $expDir $expFile
+                    if ($p.deleteOldBeforeExport -and (Test-Path $outX)) { Remove-Item -Force $outX -ErrorAction SilentlyContinue }
+
                     $exportBefore = Get-WaitSnapshot
                     [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x10, 0x76)) # Ctrl+Shift+F7
-                    if ($globalSmartWait) {
-                        [void](Wait-ForSapReady $exportBefore 15 '' 0.6)
-                    } else {
-                        if (-not (Sleep-Interruptible 1.0)) { break }
+                    Start-Sleep -Milliseconds 700
+                    $popT = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                    if ($popT -match '(?i)Spreadsheet|Select') {
+                        [DuongKaka.Win32]::PressVk(0x0D)
+                        Start-Sleep -Milliseconds 700
                     }
-                    $outX = $excelPath
-                    if ($detail -match '([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)') { $outX = $Matches[1] }
-                    $outX = Resolve-WinPath $outX
-                    if ($p.deleteOldBeforeExport -and (Test-Path $outX)) { Remove-Item -Force $outX -ErrorAction SilentlyContinue }
-                    Paste-Text $outX
-                    [DuongKaka.Win32]::PressVk(0x0D)
+
+                    $usedScripting = $false
+                    $sessExp = Find-SapSession ''
+                    if ($sessExp) {
+                        $oDyPath = $null; $oDyFile = $null
+                        try { $oDyPath = $sessExp.findById('wnd[1]/usr/ctxtDY_PATH', $false) } catch {}
+                        try { $oDyFile = $sessExp.findById('wnd[1]/usr/ctxtDY_FILENAME', $false) } catch {}
+                        if ($oDyPath -and $oDyFile) {
+                            WLog "Xuat Excel qua SAP Scripting - Path: $expDir | File: $expFile" 'info'
+                            $oDyPath.text = $expDir
+                            $oDyFile.text = $expFile
+                            $oBtn = $null
+                            try { $oBtn = $sessExp.findById('wnd[1]/tbar[0]/btn[0]', $false) } catch {}
+                            if ($oBtn) { $oBtn.press() } else { [DuongKaka.Win32]::PressVk(0x0D) }
+                            $usedScripting = $true
+                        }
+                    }
+
+                    if (-not $usedScripting) {
+                        WLog "Xuat Excel qua Save As - Path: $expDir | File: $expFile" 'info'
+                        $swSave = [System.Diagnostics.Stopwatch]::StartNew()
+                        while ($swSave.Elapsed.TotalSeconds -lt 10 -and -not $State.Stop) {
+                            $wt = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                            if ($wt -match '(?i)Save|Luu|Lưu|Export') { break }
+                            if (-not (Sleep-Interruptible 0.2)) { break }
+                        }
+                        # Dan Path vao thanh dia chi (Alt+D)
+                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x44))
+                        Start-Sleep -Milliseconds 250
+                        Paste-Text $expDir
+                        Start-Sleep -Milliseconds 200
+                        [DuongKaka.Win32]::PressVk(0x0D)
+                        Start-Sleep -Milliseconds 400
+                        # Dat ten file vao o File name (Alt+N)
+                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x4E))
+                        Start-Sleep -Milliseconds 200
+                        [DuongKaka.Win32]::Hotkey([byte[]]@(0x11, 0x41)) # Ctrl+A
+                        Start-Sleep -Milliseconds 100
+                        Paste-Text $expFile
+                        Start-Sleep -Milliseconds 200
+                        [DuongKaka.Win32]::PressVk(0x0D)
+                    }
+
+                    Start-Sleep -Milliseconds 700
+                    $afterT = [DuongKaka.Win32]::GetActiveTitle([DuongKaka.Win32]::GetForegroundWindow())
+                    if ($afterT -match '(?i)Confirm Save As') { [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x59)) }
+                    if ($afterT -match '(?i)SAP GUI Security') { [DuongKaka.Win32]::Hotkey([byte[]]@(0x12, 0x41)) }
                     [void](Wait-ForFileReady $outX $stepTimeoutSec)
                     $ExcelCtx.Path = $outX
                 }

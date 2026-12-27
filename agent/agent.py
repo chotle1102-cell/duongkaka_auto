@@ -39,7 +39,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.4.0"
+AGENT_VERSION = "2.5.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
@@ -442,7 +442,7 @@ def run_excel_action(step, ctx, default_path):
         raise ValueError(f"Không hỗ trợ thao tác Excel: '{action}'.")
 
 
-def get_sap_scripting_state():
+def find_sap_session(prefer_conn=""):
     try:
         import win32com.client  # optional
         sap_gui = win32com.client.GetObject("SAPGUI")
@@ -451,10 +451,41 @@ def get_sap_scripting_state():
         engine = sap_gui.GetScriptingEngine
         if not engine or engine.Children.Count < 1:
             return None
-        conn = engine.Children(0)
-        if not conn or conn.Children.Count < 1:
-            return None
-        sess = conn.Children(0)
+        _hwnd, fg_title, _hung = get_active_window_info()
+        fg_low = (fg_title or "").lower()
+        pref_low = (prefer_conn or "").strip().lower()
+        fallback = None
+        for i_c in range(int(engine.Children.Count)):
+            conn = engine.Children(i_c)
+            if not conn:
+                continue
+            desc = ""
+            try:
+                desc = str(conn.Description or "")
+            except Exception:
+                pass
+            for i_s in range(int(conn.Children.Count)):
+                sess = conn.Children(i_s)
+                if not sess:
+                    continue
+                if fallback is None:
+                    fallback = sess
+                if pref_low and pref_low in desc.lower():
+                    return sess
+                try:
+                    wt = str(sess.ActiveWindow.Text or "")
+                    if fg_low and wt and wt.lower() in fg_low:
+                        return sess
+                except Exception:
+                    pass
+        return fallback
+    except Exception:
+        return None
+
+
+def get_sap_scripting_state():
+    try:
+        sess = find_sap_session("")
         if not sess:
             return None
         sbar_type, sbar_text = "", ""
@@ -572,7 +603,7 @@ def wait_for_sap_ready(before, timeout_sec=60.0, target_title="", min_sec=0.4):
                 t_match = (target_low in sap.get("title", "").lower()) or (target_low in sap.get("tx", "").lower()) or (target_low in title.lower())
             if not sap.get("busy") and not busy_cur and not hung and t_match:
                 idle_streak += 1
-                if elapsed >= min_sec and ((saw_busy and idle_streak >= 2) or (saw_change and idle_streak >= 2) or (target_low and idle_streak >= 2) or idle_streak >= 6):
+                if elapsed >= min_sec and ((saw_busy and idle_streak >= 2) or (saw_change and idle_streak >= 2) or (target_low and idle_streak >= 2) or idle_streak >= 8):
                     push_log(f"SAP sẵn sàng sau {elapsed:.1f}s [Tx={sap.get('tx', '')} | {sap.get('title', '')}]", "ok")
                     return True
             else:
@@ -585,7 +616,7 @@ def wait_for_sap_ready(before, timeout_sec=60.0, target_title="", min_sec=0.4):
             win_match = (not target_low) or (target_low in title.lower())
             if not busy_cur and not hung and win_match:
                 idle_streak += 1
-                if elapsed >= min_sec and ((saw_change and idle_streak >= 3) or (saw_busy and idle_streak >= 3) or (target_low and idle_streak >= 2) or idle_streak >= 8):
+                if elapsed >= min_sec and ((saw_change and idle_streak >= 3) or (saw_busy and idle_streak >= 3) or (target_low and idle_streak >= 2) or idle_streak >= 18):
                     push_log(f"Màn hình sẵn sàng sau {elapsed:.1f}s [{title}]", "ok")
                     return True
             else:
@@ -685,39 +716,131 @@ def run_steps(payload):
                 login_conn = str(step.get("connection") or prof.get("connection") or payload.get("connection") or "").strip()
                 login_client = str(step.get("client") or prof.get("client") or payload.get("client") or "").strip()
                 mode_lbl = "ZWMS" if step_mode == "zwms" else "SAP chuẩn"
-                push_log(f"Đăng nhập [{mode_lbl}] User={login_user}" + (f" | Conn={login_conn}" if login_conn else "") + (f" | Client={login_client}" if login_client else ""), "info")
+                push_log(f"Đăng nhập thông minh [{mode_lbl}] User={login_user}" + (f" | Conn={login_conn}" if login_conn else "") + (f" | Client={login_client}" if login_client else ""), "info")
 
-                if re.match(r"^https?://", login_path, re.I):
-                    webbrowser.open(login_path)
-                elif os.path.exists(login_path):
+                is_web_login = bool(re.match(r"^https?://", login_path, re.I))
+                sess = None if is_web_login else find_sap_session(login_conn)
+                if sess:
+                    chk_user = None
                     try:
-                        subprocess.Popen([login_path])
-                    except OSError:
-                        os.startfile(login_path)
-                else:
-                    push_log(f"Cảnh báo: không thấy {login_path}, tiếp tục nếu ứng dụng đang mở.", "warn")
-                if not sleep_interruptible(sec):
-                    break
+                        chk_user = sess.findById("wnd[0]/usr/txtRSYST-BNAME", False)
+                    except Exception:
+                        pass
+                    if not chk_user:
+                        tx_now = ""
+                        try:
+                            tx_now = str(sess.Info.Transaction or "")
+                        except Exception:
+                            pass
+                        push_log(f"[{mode_lbl}] Đã đăng nhập sẵn (Tx={tx_now}) — bỏ qua bước điền User/Pass.", "ok")
+                        continue
 
-                if login_conn and not re.match(r"^https?://", login_path, re.I):
-                    pyautogui.hotkey("ctrl", "f")
-                    time.sleep(0.3)
-                    pyperclip.copy(login_conn)
-                    pyautogui.hotkey("ctrl", "v")
-                    time.sleep(0.25)
-                    pyautogui.press("enter")
-                    if not sleep_interruptible(1.8):
+                if is_web_login:
+                    webbrowser.open(login_path)
+                    if not sleep_interruptible(sec):
                         break
+                elif not sess:
+                    if os.path.exists(login_path):
+                        try:
+                            subprocess.Popen([login_path])
+                        except OSError:
+                            os.startfile(login_path)
+                    else:
+                        push_log(f"Cảnh báo: không thấy {login_path}, tiếp tục nếu ứng dụng đang mở.", "warn")
+                    logon_deadline = time.monotonic() + 15.0
+                    saw_logon = False
+                    while time.monotonic() < logon_deadline and not STOP_EVENT.is_set():
+                        _h, fg_t, _hung = get_active_window_info()
+                        if "sap logon" in (fg_t or "").lower():
+                            saw_logon = True
+                            break
+                        if find_sap_session(login_conn):
+                            break
+                        if not sleep_interruptible(0.25):
+                            break
+                    if not saw_logon and not sleep_interruptible(min(sec, 2.0)):
+                        break
+
+                    if login_conn:
+                        _h, t_prev, _hung = get_active_window_info()
+                        pyautogui.hotkey("ctrl", "f")
+                        time.sleep(0.3)
+                        pyperclip.copy(login_conn)
+                        pyautogui.hotkey("ctrl", "v")
+                        time.sleep(0.3)
+                        pyautogui.press("enter")
+                        time.sleep(0.9)
+                        _h, t_cur, _hung = get_active_window_info()
+                        if "sap logon" in (t_cur or "").lower():
+                            pyautogui.press("tab")
+                            time.sleep(0.15)
+                            pyautogui.press("enter")
+                            time.sleep(0.9)
+                        _h, t_cur, _hung = get_active_window_info()
+                        if "sap logon" in (t_cur or "").lower():
+                            pyautogui.press("enter")
+                        conn_deadline = time.monotonic() + 30.0
+                        while time.monotonic() < conn_deadline and not STOP_EVENT.is_set():
+                            sess = find_sap_session(login_conn)
+                            if sess:
+                                break
+                            _h, t_now, _hung = get_active_window_info()
+                            if t_now and ("sap logon" not in t_now.lower()) and (t_now != t_prev):
+                                break
+                            if not sleep_interruptible(0.25):
+                                break
+                        time.sleep(0.45)
+
+                if not is_web_login and not sess:
+                    wait_sess_end = time.monotonic() + 10.0
+                    while time.monotonic() < wait_sess_end and not STOP_EVENT.is_set():
+                        sess = find_sap_session(login_conn)
+                        if sess:
+                            break
+                        if not sleep_interruptible(0.25):
+                            break
+
+                if sess and not is_web_login:
+                    f_client = f_user = f_pass = None
+                    try:
+                        f_client = sess.findById("wnd[0]/usr/txtRSYST-MANDT", False)
+                        f_user = sess.findById("wnd[0]/usr/txtRSYST-BNAME", False)
+                        f_pass = sess.findById("wnd[0]/usr/pwdRSYST-BCODE", False)
+                    except Exception:
+                        pass
+                    if f_user and f_pass:
+                        push_log(f"[{mode_lbl}] Nhận diện màn hình đăng nhập SAP (RSYST) — điền trực tiếp Client/User/Pass.", "ok")
+                        if login_client and f_client:
+                            f_client.text = login_client
+                        if login_user:
+                            f_user.text = login_user
+                        if login_pass:
+                            f_pass.text = login_pass
+                        login_before = get_wait_snapshot()
+                        try:
+                            sess.findById("wnd[0]").sendVKey(0)
+                        except Exception:
+                            pyautogui.press("enter")
+                        wait_for_sap_ready(login_before, 30.0, "", 0.8)
+                        continue
+                    push_log(f"[{mode_lbl}] Đã ở bên trong SAP (không còn ô đăng nhập RSYST).", "ok")
+                    continue
+
+                _h, active_title, _hung = get_active_window_info()
+                if "sap easy access" in (active_title or "").lower():
+                    push_log(f"[{mode_lbl}] Đã ở màn hình SAP Easy Access — bỏ qua điền User/Pass.", "ok")
+                    continue
+                push_log(f"[{mode_lbl}] Đăng nhập qua Win32 trên cửa sổ: {active_title}", "info")
                 if login_client:
                     pyperclip.copy(login_client)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("tab")
-                    time.sleep(0.15)
+                    time.sleep(0.18)
                 if login_user:
                     pyperclip.copy(login_user)
                     pyautogui.hotkey("ctrl", "v")
                     pyautogui.press("tab")
-                    time.sleep(0.12)
+                    time.sleep(0.18)
                 if login_pass:
                     pyperclip.copy(login_pass)
                     pyautogui.hotkey("ctrl", "v")
@@ -804,22 +927,101 @@ def run_steps(payload):
             elif stype in ("Chờ màn hình", "wait"):
                 pass
             elif stype == "Xuất Excel":
-                export_before = get_wait_snapshot()
-                pyautogui.hotkey("ctrl", "shift", "f7")
-                if global_smart_wait:
-                    wait_for_sap_ready(export_before, 15.0, "", 0.6)
-                elif not sleep_interruptible(1.0):
-                    break
-                m_path = re.search(r"([A-Za-z]:\\[^\s,;|]+|Desktop\\[^\s,;|]+)", detail)
-                target_path = resolve_user_path(m_path.group(1) if m_path else excel_path)
+                exp_dir = str(step.get("excelDir") or "").strip()
+                exp_file = str(step.get("excelFile") or "").strip()
+                if not exp_dir or not exp_file:
+                    full_cand = excel_path
+                    if value and ("\\" in value or "/" in value):
+                        full_cand = value
+                    else:
+                        m_path = re.search(r'([A-Za-z]:\\[^\s,;|"]+|Desktop\\[^\s,;|"]+)', detail)
+                        if m_path:
+                            full_cand = m_path.group(1)
+                    full_cand = resolve_user_path(full_cand)
+                    if not exp_dir:
+                        exp_dir = os.path.dirname(full_cand)
+                    if not exp_file:
+                        exp_file = os.path.basename(full_cand)
+                exp_dir = resolve_user_path(exp_dir) or r"D:\SAP"
+                if not exp_dir.endswith(("\\", "/")):
+                    exp_dir += "\\"
+                exp_file = exp_file or "TEST.xlsx"
+                if not re.search(r"\.(xlsx|xls|xlsm|csv)$", exp_file, re.I):
+                    exp_file += ".xlsx"
+                try:
+                    os.makedirs(exp_dir, exist_ok=True)
+                except OSError:
+                    pass
+                target_path = os.path.join(exp_dir, exp_file)
                 if payload.get("deleteOldBeforeExport") and target_path and os.path.exists(target_path):
                     try:
                         os.remove(target_path)
                     except OSError:
                         pass
-                pyperclip.copy(target_path)
-                pyautogui.hotkey("ctrl", "v")
-                pyautogui.press("enter")
+
+                pyautogui.hotkey("ctrl", "shift", "f7")
+                time.sleep(0.7)
+                _h, pop_t, _hung = get_active_window_info()
+                if pop_t and re.search(r"(spreadsheet|select)", pop_t, re.I):
+                    pyautogui.press("enter")
+                    time.sleep(0.7)
+
+                used_scripting = False
+                sess_exp = find_sap_session("")
+                if sess_exp:
+                    o_dy_path = o_dy_file = None
+                    try:
+                        o_dy_path = sess_exp.findById("wnd[1]/usr/ctxtDY_PATH", False)
+                        o_dy_file = sess_exp.findById("wnd[1]/usr/ctxtDY_FILENAME", False)
+                    except Exception:
+                        pass
+                    if o_dy_path and o_dy_file:
+                        push_log(f"Xuất Excel qua SAP Scripting — Path: {exp_dir} | File: {exp_file}", "info")
+                        o_dy_path.text = exp_dir
+                        o_dy_file.text = exp_file
+                        try:
+                            o_btn = sess_exp.findById("wnd[1]/tbar[0]/btn[0]", False)
+                            if o_btn:
+                                o_btn.press()
+                            else:
+                                pyautogui.press("enter")
+                        except Exception:
+                            pyautogui.press("enter")
+                        used_scripting = True
+
+                if not used_scripting:
+                    push_log(f"Xuất Excel qua Save As — Path: {exp_dir} | File: {exp_file}", "info")
+                    save_deadline = time.monotonic() + 10.0
+                    while time.monotonic() < save_deadline and not STOP_EVENT.is_set():
+                        _h, wt, _hung = get_active_window_info()
+                        if wt and re.search(r"(save|lưu|luu|export)", wt, re.I):
+                            break
+                        if not sleep_interruptible(0.2):
+                            break
+                    # Dán Path vào thanh địa chỉ (Alt+D)
+                    pyautogui.hotkey("alt", "d")
+                    time.sleep(0.25)
+                    pyperclip.copy(exp_dir)
+                    pyautogui.hotkey("ctrl", "v")
+                    time.sleep(0.2)
+                    pyautogui.press("enter")
+                    time.sleep(0.4)
+                    # Đặt tên file vào ô File name (Alt+N)
+                    pyautogui.hotkey("alt", "n")
+                    time.sleep(0.2)
+                    pyautogui.hotkey("ctrl", "a")
+                    time.sleep(0.1)
+                    pyperclip.copy(exp_file)
+                    pyautogui.hotkey("ctrl", "v")
+                    time.sleep(0.2)
+                    pyautogui.press("enter")
+
+                time.sleep(0.7)
+                _h, after_t, _hung = get_active_window_info()
+                if after_t and "confirm save as" in after_t.lower():
+                    pyautogui.hotkey("alt", "y")
+                if after_t and "sap gui security" in after_t.lower():
+                    pyautogui.hotkey("alt", "a")
                 wait_for_file_ready(target_path, step_timeout_sec)
                 excel_ctx["path"] = target_path
             elif stype == "Up Google Sheets":
