@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>duongkaka auto — Tất cả trong một</title>
+  <meta name="theme-color" content="#3F6212">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="duongkaka auto">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
   <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
   <script id="tailwind-config">
     /** @type {import('tailwindcss').Config} */
@@ -192,6 +201,25 @@
           <span id="sidebar-sap-path" class="font-mono text-mono-sm text-light-on-surface truncate">saplogon.exe (750)</span>
           <span class="font-mono text-mono-sm text-light-on-surface-variant truncate">Xuất file: D:\SAP\</span>
         </div>
+      </div>
+
+      <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant flex items-center gap-1">
+          <span class="material-symbols-outlined text-[15px] text-light-primary" aria-hidden="true">desktop_windows</span>
+          <span>Cửa sổ riêng &amp; Offline</span>
+        </span>
+        <button id="btn-install-app" type="button" class="w-full inline-flex items-center justify-center gap-1 px-gutter-sm py-1.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">install_desktop</span>
+          <span id="install-app-label">Mở dạng cửa sổ App</span>
+        </button>
+        <button id="btn-dl-offline-html" type="button" class="w-full inline-flex items-center justify-center gap-1 px-gutter-sm py-1.5 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface transition-colors" title="Tải trọn bộ app thành 1 file .html mở offline trên PC công ty">
+          <span class="material-symbols-outlined text-[15px]" aria-hidden="true">download</span>
+          <span>Tải 1 file .html (Offline)</span>
+        </button>
+        <button id="btn-copy-app-cmd" type="button" class="w-full inline-flex items-center justify-center gap-1 px-gutter-sm py-1 rounded text-light-primary hover:bg-light-surface-container font-label text-[11px] transition-colors" title="Copy lệnh mở cửa sổ riêng bằng Edge (Win+R)">
+          <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+          <span id="copy-app-cmd-label">Copy lệnh cửa sổ Edge</span>
+        </button>
       </div>
     </aside>
 
@@ -7898,6 +7926,94 @@ EndFunc`;
         };
         rec.start();
       });
+
+      // Standalone App Window (PWA) & Offline Single-File HTML
+      let deferredInstallPrompt = null;
+      const btnInstallApp = document.getElementById('btn-install-app');
+      const installAppLabel = document.getElementById('install-app-label');
+      const isStandaloneApp = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+
+      if (isStandaloneApp() && installAppLabel) {
+        installAppLabel.textContent = 'Đang chạy dạng App';
+        if (btnInstallApp) btnInstallApp.disabled = true;
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installAppLabel) installAppLabel.textContent = 'Cài làm cửa sổ App';
+      });
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        if (installAppLabel) installAppLabel.textContent = 'Đã cài dạng App';
+        appendLog('Đã cài duongkaka auto thành ứng dụng cửa sổ riêng (Desktop/Màn hình chính)!', 'ok');
+      });
+
+      if (btnInstallApp) {
+        btnInstallApp.addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice.catch(() => null);
+            deferredInstallPrompt = null;
+            if (choice && choice.outcome === 'accepted') {
+              appendLog('Đang cài ứng dụng cửa sổ riêng...', 'ok');
+            }
+            return;
+          }
+          if (/iPhone|iPad|iPod/i.test(navigator.userAgent || '')) {
+            appendLog('Trên iPhone/iPad: bấm nút Chia sẻ (□↑) của Safari → chọn "Thêm vào MH chính" để mở dạng cửa sổ App riêng.', 'info');
+            window.alert('Trên iPhone/iPad: bấm nút Chia sẻ của Safari → chọn "Thêm vào Màn hình chính" để mở dạng App riêng!');
+          } else {
+            const cmd = `msedge --app=${window.location.href.split('#')[0]}`;
+            await copyTextReliable(cmd);
+            appendLog(`Đã copy lệnh mở cửa sổ riêng! Nhấn Win + R → Ctrl + V → Enter (hoặc menu Chrome/Edge ⋮ → Ứng dụng → Cài đặt trang này).`, 'ok');
+            window.alert('Đã copy lệnh mở cửa sổ App riêng!\n\nNhấn Win + R → Ctrl + V → Enter để mở ngay bằng Edge không có thanh trình duyệt.');
+          }
+        });
+      }
+
+      const btnDlOfflineHtml = document.getElementById('btn-dl-offline-html');
+      if (btnDlOfflineHtml) {
+        btnDlOfflineHtml.addEventListener('click', async () => {
+          let htmlContent = '';
+          if (/^https?:$/i.test(window.location.protocol)) {
+            try {
+              const res = await fetch('./index.html', { cache: 'no-store' });
+              if (res.ok) htmlContent = await res.text();
+            } catch (_) {}
+          }
+          if (!htmlContent) htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'duongkaka_auto_offline.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          appendLog('Đã tải "duongkaka_auto_offline.html" — bấm đúp mở trực tiếp trên PC công ty (chứa sẵn toàn bộ app, agent.ps1, agent.py, AutoIt ZIP & SAP .vbs)!', 'ok');
+        });
+      }
+
+      const btnCopyAppCmd = document.getElementById('btn-copy-app-cmd');
+      if (btnCopyAppCmd) {
+        btnCopyAppCmd.addEventListener('click', async () => {
+          const base = /^https?:$/i.test(window.location.protocol)
+            ? (window.location.origin + window.location.pathname)
+            : 'https://chotle1102-cell.github.io/duongkaka_auto/';
+          const cmd = `msedge --app=${base}`;
+          const ok = await copyTextReliable(cmd);
+          const lbl = document.getElementById('copy-app-cmd-label');
+          if (lbl) lbl.textContent = ok ? 'Đã copy lệnh!' : 'Lỗi copy';
+          appendLog(`Đã copy lệnh cửa sổ Edge: ${cmd} — nhấn Win + R → Ctrl + V → Enter.`, ok ? 'ok' : 'warn');
+          setTimeout(() => { if (lbl) lbl.textContent = 'Copy lệnh cửa sổ Edge'; }, 2200);
+        });
+      }
+
+      if ('serviceWorker' in navigator && /^https?:$/i.test(window.location.protocol)) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
 
       // Initial Boot
       loadJobFromUrlHash();
