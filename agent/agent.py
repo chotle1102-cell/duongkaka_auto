@@ -40,7 +40,7 @@ pyautogui.PAUSE = 0.05
 HOST = os.environ.get("AGENT_HOST", "127.0.0.1")
 PORT = int(os.environ.get("AGENT_PORT", "8765"))
 AGENT_TOKEN = os.environ.get("AGENT_TOKEN", "")
-AGENT_VERSION = "2.8.0"
+AGENT_VERSION = "2.10.0"
 HOSTNAME = socket.gethostname()
 USERNAME = getpass.getuser()
 
@@ -584,7 +584,7 @@ def should_smart_wait_step(stype, detail, value, wait_mode, global_smart):
         return True
     if not global_smart:
         return False
-    if stype in ("Đăng nhập", "Xuất Excel"):
+    if stype in ("Đăng nhập", "Xuất Excel", "Mở cửa sổ SAP mới"):
         return True
     if stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
         return bool(re.search(r"\b(f8|enter|f3|f12|f9|f7|shift\+f5|alt\+f4|ctrl\+f9|ctrl\+shift\+f7)\b", f"{value} {detail}", re.I))
@@ -786,8 +786,8 @@ def run_steps(payload):
                     if not saw_logon and not sleep_interruptible(min(sec, 2.0)):
                         break
 
+                    _h, t_prev, _hung = get_active_window_info()
                     if login_conn:
-                        _h, t_prev, _hung = get_active_window_info()
                         pyautogui.hotkey("ctrl", "f")
                         time.sleep(0.3)
                         pyperclip.copy(login_conn)
@@ -804,17 +804,26 @@ def run_steps(payload):
                         _h, t_cur, _hung = get_active_window_info()
                         if "sap logon" in (t_cur or "").lower():
                             pyautogui.press("enter")
-                        conn_deadline = time.monotonic() + 30.0
-                        while time.monotonic() < conn_deadline and not STOP_EVENT.is_set():
-                            sess = find_sap_session(login_conn)
-                            if sess:
-                                break
-                            _h, t_now, _hung = get_active_window_info()
-                            if t_now and ("sap logon" not in t_now.lower()) and (t_now != t_prev):
-                                break
-                            if not sleep_interruptible(0.25):
-                                break
+                    else:
+                        push_log(f"[{mode_lbl}] Đã mở SAP Logon — tự động nhấn Enter vào kết nối mặc định...", "info")
                         time.sleep(0.45)
+                        pyautogui.press("enter")
+                        time.sleep(0.95)
+                        _h, t_cur, _hung = get_active_window_info()
+                        if "sap logon" in (t_cur or "").lower():
+                            pyautogui.press("enter")
+
+                    conn_deadline = time.monotonic() + 30.0
+                    while time.monotonic() < conn_deadline and not STOP_EVENT.is_set():
+                        sess = find_sap_session(login_conn)
+                        if sess:
+                            break
+                        _h, t_now, _hung = get_active_window_info()
+                        if t_now and ("sap logon" not in t_now.lower()) and (t_now != t_prev):
+                            break
+                        if not sleep_interruptible(0.25):
+                            break
+                    time.sleep(0.5)
 
                 if not is_web_login and not sess:
                     wait_sess_end = time.monotonic() + 10.0
@@ -834,7 +843,7 @@ def run_steps(payload):
                     except Exception:
                         pass
                     if f_user and f_pass:
-                        push_log(f"[{mode_lbl}] Nhận diện màn hình đăng nhập SAP (RSYST) — điền trực tiếp Client/User/Pass.", "ok")
+                        push_log(f"[{mode_lbl}] Nhận diện màn hình đăng nhập SAP (RSYST) — tự động điền User/Pass & Enter.", "ok")
                         if login_client and f_client:
                             f_client.text = login_client
                         if login_user:
@@ -855,7 +864,10 @@ def run_steps(payload):
                 if "sap easy access" in (active_title or "").lower():
                     push_log(f"[{mode_lbl}] Đã ở màn hình SAP Easy Access — bỏ qua điền User/Pass.", "ok")
                     continue
-                push_log(f"[{mode_lbl}] Đăng nhập qua Win32 trên cửa sổ: {active_title}", "info")
+                if not is_web_login and "sap logon" in (active_title or "").lower():
+                    push_log(f"[{mode_lbl}] Cảnh báo: vẫn đang ở cửa sổ SAP Logon (chưa mở được kết nối) — dừng điền User/Pass để tránh gõ nhầm.", "warn")
+                    continue
+                push_log(f"[{mode_lbl}] Tự động điền User/Pass qua Win32 trên cửa sổ: {active_title}", "info")
                 if login_client:
                     pyperclip.copy(login_client)
                     pyautogui.hotkey("ctrl", "v")
@@ -867,9 +879,12 @@ def run_steps(payload):
                     pyautogui.press("tab")
                     time.sleep(0.18)
                 if login_pass:
+                    login_before_w = get_wait_snapshot()
                     pyperclip.copy(login_pass)
                     pyautogui.hotkey("ctrl", "v")
+                    time.sleep(0.12)
                     pyautogui.press("enter")
+                    wait_for_sap_ready(login_before_w, 30.0, "", 0.8)
             elif stype == "Thao tác Excel":
                 run_excel_action(step, excel_ctx, excel_path)
             elif stype in ("Chọn phím", "Phím", "Phím tắt", "hotkey"):
@@ -1161,6 +1176,70 @@ def run_steps(payload):
                 _h, after_up_t, _hung = get_active_window_info()
                 if after_up_t and "sap gui security" in after_up_t.lower():
                     pyautogui.hotkey("alt", "a")
+            elif stype == "Mở cửa sổ SAP mới":
+                ns_creds = payload.get("credentialsByMode") or {}
+                ns_mode = str(step.get("sessionMode") or step.get("mode") or payload.get("mode") or "sap").strip().lower()
+                ns_prof = ns_creds.get(ns_mode) if isinstance(ns_creds, dict) else {}
+                ns_prof = ns_prof if isinstance(ns_prof, dict) else {}
+                ns_conn = str(step.get("connection") or ns_prof.get("connection") or payload.get("connection") or "").strip()
+                raw_code = str(step.get("sessionTcode") or value or "").strip()
+                clean_code = re.sub(r"^/[oOnN]\s*", "", raw_code).strip()
+                cmd_txt = f"/o{clean_code}" if clean_code else "/o"
+                ns_lbl = "ZWMS" if ns_mode == "zwms" else "SAP chuẩn"
+                push_log(f"Mở cửa sổ mới [{ns_lbl}]" + (f" | Conn={ns_conn}" if ns_conn else "") + f" → {cmd_txt}", "info")
+
+                used_com = False
+                sess_ns = find_sap_session(ns_conn)
+                if sess_ns:
+                    cnt_before = 0
+                    try:
+                        cnt_before = int(sess_ns.Parent.Children.Count)
+                    except Exception:
+                        pass
+                    if cnt_before >= 6:
+                        push_log("[CẢNH BÁO] Kết nối SAP này đã mở tối đa 6 cửa sổ (giới hạn SAP GUI) — hãy đóng bớt 1 cửa sổ.", "warn")
+                    if clean_code:
+                        try:
+                            okcd = sess_ns.findById("wnd[0]/tbar[0]/okcd", False)
+                            if okcd:
+                                okcd.text = cmd_txt
+                                sess_ns.findById("wnd[0]").sendVKey(0)
+                                used_com = True
+                                push_log(f"Đã mở cửa sổ SAP mới qua Scripting COM: {cmd_txt}", "ok")
+                        except Exception:
+                            pass
+                    else:
+                        try:
+                            sess_ns.CreateSession()
+                            used_com = True
+                            push_log("Đã gọi CreateSession() mở cửa sổ SAP mới.", "ok")
+                        except Exception:
+                            pass
+                    if used_com and 0 < cnt_before < 6:
+                        deadline_ns = time.monotonic() + 10.0
+                        while time.monotonic() < deadline_ns and not STOP_EVENT.is_set():
+                            cnt_now = cnt_before
+                            try:
+                                cnt_now = int(sess_ns.Parent.Children.Count)
+                            except Exception:
+                                pass
+                            if cnt_now > cnt_before:
+                                push_log(f"Cửa sổ SAP mới đã sẵn sàng (tổng {cnt_now} cửa sổ).", "ok")
+                                break
+                            if not sleep_interruptible(0.25):
+                                break
+
+                if not used_com:
+                    push_log(f"Dùng phím tắt Win32 (Ctrl+/ → {cmd_txt} → Enter) để mở cửa sổ SAP mới.", "info")
+                    pyautogui.hotkey("ctrl", "/")
+                    time.sleep(0.22)
+                    pyautogui.hotkey("ctrl", "a")
+                    time.sleep(0.08)
+                    pyperclip.copy(cmd_txt)
+                    pyautogui.hotkey("ctrl", "v")
+                    time.sleep(0.15)
+                    pyautogui.press("enter")
+                time.sleep(0.35)
             elif stype == "Up Google Sheets":
                 if excel_ctx.get("wb") is not None and excel_ctx.get("dirty"):
                     excel_ctx["wb"].save(excel_ctx["path"])
