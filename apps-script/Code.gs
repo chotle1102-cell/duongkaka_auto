@@ -1,16 +1,74 @@
 /**
- * duongkaka auto — Google Apps Script Receiver
- * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> New deployment -> Web app
- * Execute as: Me | Who has access: Anyone (hoặc bảo vệ bằng payload.secret)
+ * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.0.0)
+ * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version
+ * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)
+ *
+ * Hỗ trợ đầy đủ:
+ *  - upload (mặc định, tương thích ngược v1.2.0): clear_keep_header / append_last_row / replace_all
+ *  - config_save / config_get : đồng bộ cấu hình Job & profile (tự lọc sạch mọi password/secret/token!)
+ *  - queue_add / queue_list / queue_claim / queue_done : hàng đợi lệnh từ xa qua HTTPS (không cần port 8765)
+ *  - log_add / log_list : nhật ký chạy tập trung trên tab _LOG
  */
 
 var DEFAULT_SHEET_ID = '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570';
-var SHARED_SECRET = ''; // Tùy chọn: đặt chuỗi bí mật trùng với cấu hình trên Web nếu muốn khóa API
+var SHARED_SECRET = ''; // Tùy chọn: đặt chuỗi bí mật trùng ô Secret GGS trên Web / config.ini
+
+var CONFIG_SHEET_NAME = '_CONFIG';
+var QUEUE_SHEET_NAME = '_QUEUE';
+var LOG_SHEET_NAME = '_LOG';
+
+var CONFIG_HEADERS = ['key', 'updatedAt', 'updatedBy', 'jsonData'];
+var QUEUE_HEADERS = ['id', 'createdAt', 'targetPc', 'jobKey', 'jobLabel', 'mode', 'status', 'startedAt', 'finishedAt', 'resultMsg', 'requestedBy'];
+var LOG_HEADERS = ['timestamp', 'pcName', 'jobKey', 'status', 'writtenRows', 'message'];
+
+var SECRET_KEY_RE_ = /(^|_)(pass|password|passwd|pwd|secret|token|api_?key)($|_)/i;
+
+function isSecretKey_(key) {
+  var norm = String(key || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');
+  return SECRET_KEY_RE_.test(norm);
+}
 
 function jsonOut_(obj) {
   return ContentService
     .createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
+}
+
+function nowIso_() {
+  return new Date().toISOString();
+}
+
+function stripSecrets_(val) {
+  if (val === null || val === undefined) return val;
+  if (Array.isArray(val)) {
+    var arr = new Array(val.length);
+    for (var i = 0; i < val.length; i++) {
+      arr[i] = stripSecrets_(val[i]);
+    }
+    return arr;
+  }
+  if (typeof val === 'object') {
+    var out = {};
+    var keys = Object.keys(val);
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      if (isSecretKey_(k)) continue;
+      out[k] = stripSecrets_(val[k]);
+    }
+    return out;
+  }
+  return val;
+}
+
+function getOrCreateSheet_(ss, name, headers) {
+  var sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+  }
+  if (sheet.getLastRow() === 0 && headers && headers.length > 0) {
+    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  }
+  return sheet;
 }
 
 function normalizeRows_(rawRows) {
@@ -52,13 +110,271 @@ function lastNonEmptyRow_(sheet) {
   return 0;
 }
 
+function rowToObj_(headers, row) {
+  var obj = {};
+  for (var i = 0; i < headers.length; i++) {
+    var v = row[i];
+    obj[headers[i]] = (v === undefined || v === null) ? '' : v;
+  }
+  return obj;
+}
+
+function appendLogRow_(ss, pcName, jobKey, status, writtenRows, message) {
+  var logSheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);
+  var nextRow = Math.max(2, logSheet.getLastRow() + 1);
+  logSheet.getRange(nextRow, 1, 1, LOG_HEADERS.length).setValues([[
+    nowIso_(),
+    String(pcName || '').slice(0, 80),
+    String(jobKey || '').slice(0, 80),
+    String(status || 'INFO').slice(0, 32),
+    writtenRows === undefined || writtenRows === null || writtenRows === '' ? '' : writtenRows,
+    String(message || '').slice(0, 500)
+  ]]);
+}
+
+function handleConfigSave_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);
+  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';
+  var updatedBy = String(payload.updatedBy || 'web').trim().slice(0, 80);
+  var cleanConfig = stripSecrets_(payload.config || {});
+  var jsonStr = JSON.stringify(cleanConfig);
+  if (jsonStr.length > 49000) {
+    return jsonOut_({
+      ok: false,
+      error: 'Config quá lớn (' + jsonStr.length + ' ký tự, giới hạn 1 ô Sheet là 50.000). Hãy bớt các bước/Job cũ.'
+    });
+  }
+  var updatedAt = nowIso_();
+  var lr = sheet.getLastRow();
+  var targetRow = 0;
+  if (lr >= 2) {
+    var keys = sheet.getRange(2, 1, lr - 1, 1).getValues();
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i][0] || '').trim() === key) {
+        targetRow = i + 2;
+        break;
+      }
+    }
+  }
+  if (!targetRow) targetRow = Math.max(2, lr + 1);
+  sheet.getRange(targetRow, 1, 1, CONFIG_HEADERS.length).setValues([[key, updatedAt, updatedBy, jsonStr]]);
+  return jsonOut_({
+    ok: true,
+    action: 'config_save',
+    sheet: CONFIG_SHEET_NAME,
+    key: key,
+    updatedAt: updatedAt,
+    size: jsonStr.length
+  });
+}
+
+function handleConfigGet_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);
+  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';
+  var lr = sheet.getLastRow();
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, CONFIG_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === key) {
+        var parsed = null;
+        try {
+          parsed = stripSecrets_(JSON.parse(String(vals[i][3] || '{}')));
+        } catch (err) {
+          return jsonOut_({ ok: false, error: 'Lỗi đọc JSON trong _CONFIG: ' + err.message });
+        }
+        return jsonOut_({
+          ok: true,
+          action: 'config_get',
+          sheet: CONFIG_SHEET_NAME,
+          key: key,
+          updatedAt: vals[i][1] || '',
+          updatedBy: vals[i][2] || '',
+          config: parsed
+        });
+      }
+    }
+  }
+  return jsonOut_({
+    ok: true,
+    action: 'config_get',
+    sheet: CONFIG_SHEET_NAME,
+    key: key,
+    updatedAt: '',
+    updatedBy: '',
+    config: null
+  });
+}
+
+function handleQueueAdd_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var id = 'Q_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+  var createdAt = nowIso_();
+  var targetPc = String(payload.targetPc || payload.pcName || '*').trim().slice(0, 80) || '*';
+  var jobKey = String(payload.jobKey || '').trim().slice(0, 80);
+  if (!jobKey) {
+    return jsonOut_({ ok: false, error: 'Thiếu jobKey để đưa vào hàng đợi' });
+  }
+  var jobLabel = String(payload.jobLabel || jobKey).trim().slice(0, 120);
+  var mode = String(payload.mode || 'sap').trim().toLowerCase() === 'zwms' ? 'zwms' : 'sap';
+  var requestedBy = String(payload.requestedBy || 'web').trim().slice(0, 80);
+  var nextRow = Math.max(2, sheet.getLastRow() + 1);
+  sheet.getRange(nextRow, 1, 1, QUEUE_HEADERS.length).setValues([[
+    id, createdAt, targetPc, jobKey, jobLabel, mode, 'PENDING', '', '', '', requestedBy
+  ]]);
+  return jsonOut_({
+    ok: true,
+    action: 'queue_add',
+    sheet: QUEUE_SHEET_NAME,
+    id: id,
+    createdAt: createdAt,
+    targetPc: targetPc,
+    jobKey: jobKey,
+    jobLabel: jobLabel,
+    mode: mode,
+    status: 'PENDING'
+  });
+}
+
+function handleQueueList_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));
+  var filterPc = String(payload.targetPc || '').trim().toUpperCase();
+  var filterStatus = String(payload.status || '').trim().toUpperCase();
+  var lr = sheet.getLastRow();
+  var items = [];
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {
+      var obj = rowToObj_(QUEUE_HEADERS, vals[i]);
+      if (!obj.id) continue;
+      if (filterPc && filterPc !== '*') {
+        var rowPc = String(obj.targetPc || '').trim().toUpperCase();
+        if (rowPc && rowPc !== '*' && rowPc !== filterPc) continue;
+      }
+      if (filterStatus && String(obj.status || '').trim().toUpperCase() !== filterStatus) continue;
+      items.push(obj);
+    }
+  }
+  return jsonOut_({
+    ok: true,
+    action: 'queue_list',
+    sheet: QUEUE_SHEET_NAME,
+    items: items
+  });
+}
+
+function handleQueueClaim_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var pcName = String(payload.targetPc || payload.pcName || '').trim().slice(0, 80);
+  var pcUpper = pcName.toUpperCase();
+  var lr = sheet.getLastRow();
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
+    for (var i = 0; i < vals.length; i++) {
+      var rowStatus = String(vals[i][6] || '').trim().toUpperCase();
+      if (rowStatus !== 'PENDING') continue;
+      var rowPc = String(vals[i][2] || '').trim().toUpperCase();
+      var matches = (!rowPc || rowPc === '*' || (pcUpper && rowPc === pcUpper));
+      if (!matches) continue;
+      var rowNum = i + 2;
+      var startedAt = nowIso_();
+      var claimNote = pcName ? ('Đang chạy trên ' + pcName) : 'Đang chạy';
+      sheet.getRange(rowNum, 7, 1, 2).setValues([['RUNNING', startedAt]]);
+      sheet.getRange(rowNum, 10).setValue(claimNote);
+      vals[i][6] = 'RUNNING';
+      vals[i][7] = startedAt;
+      vals[i][9] = claimNote;
+      return jsonOut_({
+        ok: true,
+        action: 'queue_claim',
+        sheet: QUEUE_SHEET_NAME,
+        job: rowToObj_(QUEUE_HEADERS, vals[i])
+      });
+    }
+  }
+  return jsonOut_({
+    ok: true,
+    action: 'queue_claim',
+    sheet: QUEUE_SHEET_NAME,
+    job: null
+  });
+}
+
+function handleQueueDone_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var id = String(payload.id || '').trim();
+  if (!id) {
+    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_done' });
+  }
+  var nextStatus = String(payload.status || 'DONE').trim().toUpperCase() === 'ERROR' ? 'ERROR' : 'DONE';
+  var finishedAt = nowIso_();
+  var resultMsg = String(payload.resultMsg || payload.message || '').slice(0, 500);
+  var pcName = String(payload.pcName || payload.targetPc || '').trim().slice(0, 80);
+  var writtenRows = payload.writtenRows !== undefined ? payload.writtenRows : '';
+  var lr = sheet.getLastRow();
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === id) {
+        var rowNum = i + 2;
+        sheet.getRange(rowNum, 7).setValue(nextStatus);
+        sheet.getRange(rowNum, 9, 1, 2).setValues([[finishedAt, resultMsg]]);
+        appendLogRow_(ss, pcName || vals[i][2], vals[i][3], nextStatus, writtenRows, resultMsg);
+        return jsonOut_({
+          ok: true,
+          action: 'queue_done',
+          id: id,
+          status: nextStatus,
+          finishedAt: finishedAt
+        });
+      }
+    }
+  }
+  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });
+}
+
+function handleLogAdd_(ss, payload) {
+  appendLogRow_(ss, payload.pcName, payload.jobKey, payload.status || 'INFO', payload.writtenRows, payload.message);
+  return jsonOut_({ ok: true, action: 'log_add', sheet: LOG_SHEET_NAME });
+}
+
+function handleLogList_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);
+  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));
+  var lr = sheet.getLastRow();
+  var items = [];
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, LOG_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {
+      items.push(rowToObj_(LOG_HEADERS, vals[i]));
+    }
+  }
+  return jsonOut_({
+    ok: true,
+    action: 'log_list',
+    sheet: LOG_SHEET_NAME,
+    items: items
+  });
+}
+
 function doGet() {
   return jsonOut_({
     ok: true,
     service: 'duongkaka-auto-ggs',
-    version: '1.2.0',
+    version: '2.0.0',
     hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),
-    requiresSecret: Boolean(SHARED_SECRET)
+    requiresSecret: Boolean(SHARED_SECRET),
+    supports: [
+      'upload',
+      'config_save',
+      'config_get',
+      'queue_add',
+      'queue_list',
+      'queue_claim',
+      'queue_done',
+      'log_add',
+      'log_list'
+    ]
   });
 }
 
@@ -76,6 +392,18 @@ function doPost(e) {
     lock.waitLock(20000);
     var sheetId = String(payload.sheetId || DEFAULT_SHEET_ID).trim();
     var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+    var action = String(payload.action || 'upload').trim().toLowerCase();
+
+    if (action === 'config_save') return handleConfigSave_(ss, payload);
+    if (action === 'config_get') return handleConfigGet_(ss, payload);
+    if (action === 'queue_add') return handleQueueAdd_(ss, payload);
+    if (action === 'queue_list') return handleQueueList_(ss, payload);
+    if (action === 'queue_claim') return handleQueueClaim_(ss, payload);
+    if (action === 'queue_done') return handleQueueDone_(ss, payload);
+    if (action === 'log_add') return handleLogAdd_(ss, payload);
+    if (action === 'log_list') return handleLogList_(ss, payload);
+
+    // Mặc định: upload dữ liệu Excel/CSV vào sheet đích (tương thích ngược v1.2.0)
     var sheetName = String(payload.sheetName || '').trim();
     var sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getSheets()[0];
     if (!sheet && sheetName) {
