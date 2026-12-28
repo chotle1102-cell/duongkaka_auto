@@ -151,40 +151,43 @@
         </div>
 
         <nav aria-label="Điều hướng chính" class="flex flex-col gap-gutter-xs" id="main-nav">
+          <span class="px-gutter-sm pt-1 text-[11px] font-label uppercase tracking-wide text-light-on-surface-variant">3 bước chính</span>
           <button type="button" data-tab="workflows" class="nav-tab flex items-center justify-between px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg transition-colors text-left w-full">
             <span class="flex items-center gap-gutter-sm">
               <span class="material-symbols-outlined text-title-lg nav-icon" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">play_circle</span>
-              <span>Bảng chạy luồng</span>
+              <span>1. Chạy &amp; Theo dõi</span>
             </span>
             <span id="nav-workflow-count" role="status" class="inline-flex items-center justify-center min-w-[20px] h-5 px-gutter-xs rounded-full bg-light-surface-container text-light-primary font-label text-label-sm tabular-nums">3</span>
+          </button>
+
+          <button type="button" data-tab="jobs" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">conversion_path</span>
+            <span>2. Thiết lập Job</span>
+          </button>
+
+          <button type="button" data-tab="accounts" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">manage_accounts</span>
+            <span>3. Tài khoản &amp; Sheet</span>
+          </button>
+
+          <div class="my-1 border-t border-light-outline-variant/70"></div>
+          <span class="px-gutter-sm text-[11px] font-label uppercase tracking-wide text-light-on-surface-variant">Công cụ nâng cao</span>
+
+          <button type="button" data-tab="sync" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">table_view</span>
+            <span>Đồng bộ &amp; Hàng đợi</span>
+          </button>
+
+          <button type="button" data-tab="autoit" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
+            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">folder_zip</span>
+            <span>Xuất ZIP AutoIt</span>
           </button>
 
           <button type="button" data-tab="adhoc" class="nav-tab flex items-center justify-between px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
             <span class="flex items-center gap-gutter-sm">
               <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">mic</span>
-              <span>Tác vụ tự do (Nói/Gõ)</span>
+              <span>Tác vụ tự do</span>
             </span>
-            <span class="px-1.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[10px]">Mới</span>
-          </button>
-
-          <button type="button" data-tab="jobs" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
-            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">conversion_path</span>
-            <span>Job &amp; Bước thao tác</span>
-          </button>
-
-          <button type="button" data-tab="sync" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
-            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">table_view</span>
-            <span>Đồng bộ Google Sheets</span>
-          </button>
-
-          <button type="button" data-tab="accounts" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
-            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">manage_accounts</span>
-            <span>Tài khoản &amp; Popup</span>
-          </button>
-
-          <button type="button" data-tab="autoit" class="nav-tab flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-label text-label-lg transition-colors text-left w-full">
-            <span class="material-symbols-outlined text-title-lg nav-icon" aria-hidden="true">code</span>
-            <span>Mã chạy &amp; Agent</span>
           </button>
         </nav>
       </div>
@@ -256,14 +259,96 @@
           </div>
         </header>
 
-        <!-- Quick Setup -->
-        <div class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+        <!-- SIMPLE 3-STEP COMMAND CENTER (Mặc định gọn nhẹ) -->
+        <div id="simple-start-card" class="rounded-md bg-light-surface-container-lowest border border-light-primary/60 p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <h2 class="font-headline text-title-lg text-light-on-surface flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-light-primary" aria-hidden="true">rocket_launch</span>
+                <span>Chạy tự động — 3 bước gọn</span>
+              </h2>
+              <span class="font-body text-[12px] text-light-on-surface-variant">Chọn Job → Chọn máy → Gửi lệnh qua Google Sheets (HTTPS) hoặc Xuất ZIP AutoIt chạy nền.</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-xs text-[12px]">
+              <button type="button" data-jump-tab="accounts" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface">Bước 1: Tài khoản &amp; Sheet</button>
+              <button type="button" data-jump-tab="jobs" class="px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface">Bước 2: Tạo / Sửa Job</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-end">
+            <label class="md:col-span-5 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Chọn Job cần chạy</span>
+              <select id="simple-job-select" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-gutter-sm py-2 text-light-on-surface"></select>
+            </label>
+            <label class="md:col-span-3 flex flex-col gap-1">
+              <span class="font-label text-label-sm text-light-on-surface-variant">Tên máy PC đích</span>
+              <input id="simple-target-pc" type="text" placeholder="PC-KHO hoặc *" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-2 text-light-on-surface">
+            </label>
+            <div class="md:col-span-4 flex flex-wrap sm:flex-nowrap items-center gap-gutter-xs">
+              <button id="btn-simple-send-ggs" type="button" class="flex-1 inline-flex items-center justify-center gap-1 px-gutter-md py-2 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">send</span>
+                <span>Gửi chạy (GGS)</span>
+              </button>
+              <button id="btn-simple-export-zip" type="button" class="flex-1 inline-flex items-center justify-center gap-1 px-gutter-sm py-2 rounded border border-light-primary bg-light-surface-container-low hover:bg-light-surface-container text-light-primary font-label text-label-sm transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">folder_zip</span>
+                <span>Xuất ZIP AutoIt</span>
+              </button>
+            </div>
+          </div>
+          <div id="simple-status-line" class="font-mono text-[12px] text-light-on-surface-variant break-words">Sẵn sàng. Trên máy công ty chạy 1 lần <code>RUN_QUEUE.bat</code> trong gói ZIP là tự nhận lệnh &amp; báo tiến độ live về đây.</div>
+        </div>
+
+        <!-- LIVE STEP-BY-STEP TRACKER (Theo dõi từng bước từ _QUEUE) -->
+        <div id="live-tracker-card" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant p-gutter-lg flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-wrap items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">monitoring</span>
+              <h2 class="font-headline text-title-md text-light-on-surface">Theo dõi từng bước Live</h2>
+              <span id="live-tracker-badge" class="px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[11px]">Chưa có phiên</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-xs">
+              <label class="inline-flex items-center gap-1 font-body text-[12px] text-light-on-surface-variant cursor-pointer mr-1">
+                <input id="live-tracker-autopoll" type="checkbox" checked class="rounded border-light-outline-variant accent-light-primary">
+                <span>Tự cập nhật (4s)</span>
+              </label>
+              <button id="btn-live-refresh" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:bg-light-surface-container font-label text-label-sm text-light-on-surface">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">refresh</span><span>Làm mới</span>
+              </button>
+              <button id="btn-live-cancel" type="button" disabled class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-error/60 bg-error-container/50 hover:bg-error-container disabled:opacity-40 font-label text-label-sm text-light-error">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">stop_circle</span><span>Dừng khẩn cấp</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[12px]">
+              <span id="live-tracker-meta" class="font-body text-light-on-surface-variant">Bấm <strong>Gửi chạy (GGS)</strong> hoặc <strong>Làm mới</strong> để xem tiến độ từng bước của máy chạy.</span>
+              <span id="live-tracker-step-count" class="font-mono text-light-primary tabular-nums">--/--</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container overflow-hidden">
+              <div id="live-tracker-bar" class="h-full bg-light-primary transition-all duration-300" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="live-tracker-steps" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 pt-1 text-[12px]"></div>
+        </div>
+
+        <!-- COLLAPSED ADVANCED QUICK SETUP & LOCAL AGENT (Giữ nguyên 100% tính năng cũ) -->
+        <details id="advanced-quick-setup-details" class="rounded-md bg-light-surface-container-lowest border border-light-outline-variant">
+          <summary class="cursor-pointer select-none px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-sm font-title text-title-md text-light-on-surface hover:bg-light-surface-container-low rounded-md">
+            <span class="inline-flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-lg text-light-on-surface-variant" aria-hidden="true">tune</span>
+              <span>Cài đặt nâng cao &amp; Local Agent (cổng 8765)</span>
+            </span>
+            <span class="inline-flex items-center gap-2 font-body text-[12px] text-light-on-surface-variant">
+              <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Chờ Agent</span>
+              <span>Mở rộng</span>
+            </span>
+          </summary>
+          <div class="p-gutter-lg pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-md">
           <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
             <div class="flex flex-wrap items-center gap-gutter-sm">
-              <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">tune</span>
-              <h2 class="font-headline text-title-lg text-light-on-surface">Khai báo nhanh: User, Path &amp; Link Google Sheets</h2>
               <span id="quick-autosave-badge" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Dán link tự lưu</span>
-              <span id="agent-status-badge" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Đang tìm Agent...</span>
               <button id="btn-wake-agent" type="button" class="inline-flex items-center gap-1 px-gutter-sm py-0.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-sm transition-colors" title="Tự bật ngầm Agent trên máy đã cài (duongkaka://start)">
                 <span class="material-symbols-outlined text-[14px]" aria-hidden="true">power_settings_new</span><span>Bật ngầm Agent</span>
               </button>
@@ -371,7 +456,8 @@
             </div>
             <span class="font-body text-body-sm text-light-on-surface-variant">Mẹo: Mật khẩu &amp; Secret không lưu xuống file `.au3`/Git để an toàn khi đẩy GitHub.</span>
           </div>
-        </div>
+          </div>
+        </details>
 
         <!-- Workflow Queue + Live Trace -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
@@ -595,6 +681,46 @@
             <span>Khôi phục mặc định</span>
           </button>
         </header>
+
+        <!-- 1-Row Quick Job Wizard -->
+        <div id="quick-job-wizard" class="rounded-md bg-light-surface-container-lowest border border-light-primary/60 p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-title text-title-md text-light-primary font-semibold inline-flex items-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">bolt</span>
+              <span>Tạo nhanh Job chuẩn (3 ô → tự sinh đủ bước &amp; đẩy lên Sheet)</span>
+            </span>
+            <span id="wizard-status" class="font-mono text-[11px] text-light-on-surface-variant">Mẫu: Đăng nhập → Mã T-code → Enter → F8 → Chờ → Xuất Excel → Up GGS</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-gutter-xs items-end">
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-[11px] text-light-on-surface-variant">Tên Job</span>
+              <input id="wiz-name" type="text" placeholder="vd: Tồn kho ZMB51" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-2.5 py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-[11px] text-light-on-surface-variant">Hệ thống</span>
+              <select id="wiz-mode" class="rounded border-light-outline-variant bg-light-surface font-body text-body-sm px-2 py-1.5 text-light-on-surface">
+                <option value="sap">SAP chuẩn</option>
+                <option value="zwms">ZWMS riêng</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-[11px] text-light-on-surface-variant">Mã T-code</span>
+              <input id="wiz-tcode" type="text" placeholder="vd: ZMB51" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-2.5 py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-[11px] text-light-on-surface-variant">File Excel (D:\SAP\...)</span>
+              <input id="wiz-excel" type="text" placeholder="vd: ZMB51.xlsx" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-2.5 py-1.5 text-light-on-surface">
+            </label>
+            <label class="flex flex-col gap-0.5">
+              <span class="font-label text-[11px] text-light-on-surface-variant">Tab Sheet đích</span>
+              <input id="wiz-tab" type="text" placeholder="vd: zmb51" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-2.5 py-1.5 text-light-on-surface">
+            </label>
+            <button id="btn-wiz-create" type="button" class="inline-flex items-center justify-center gap-1 px-gutter-md py-1.5 rounded bg-success text-on-success hover:opacity-90 font-label text-label-sm">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">add_task</span>
+              <span>Tạo &amp; Đẩy Sheet</span>
+            </button>
+          </div>
+        </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
           <!-- Left: Job Selector & List 1 -->
@@ -969,7 +1095,7 @@
                     <span class="font-body text-[12px] text-light-on-surface-variant">Điều khiển từ điện thoại / nhiều PC qua Google Sheets (<code>_CONFIG</code>, <code>_QUEUE</code>, <code>_LOG</code>) · Không cần port 8765 · Không đồng bộ mật khẩu</span>
                   </div>
                 </div>
-                <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Code.gs v2.0.0</span>
+                <span class="px-gutter-sm py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Code.gs v2.1.0</span>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
@@ -1024,7 +1150,7 @@
                   </div>
                 </div>
               </div>
-              <span class="font-body text-[11px] text-light-on-surface-variant">⚠ Để dùng các nút trên, hãy dán lại <strong>Code.gs v2.0.0</strong> bên dưới vào Apps Script và chọn <strong>Deploy → Manage deployments → Edit → New version</strong>. (Khi máy công ty khóa SAP Scripting, <strong>AutoIt ZIP</strong> là công cụ chạy chính!)</span>
+              <span class="font-body text-[11px] text-light-on-surface-variant">⚠ Để dùng các nút trên, hãy dán lại <strong>Code.gs v2.1.0</strong> bên dưới vào Apps Script và chọn <strong>Deploy → Manage deployments → Edit → New version</strong>. (Khi máy công ty khóa SAP Scripting, <strong>AutoIt ZIP</strong> là công cụ chạy chính!)</span>
             </div>
 
             <div id="sync-tasks-container" class="flex flex-col gap-gutter-md"></div>
@@ -3362,22 +3488,26 @@
       }
 
       function populateCloudQueueJobSelect() {
-        if (!cloudQueueJobEl) return;
-        const prev = cloudQueueJobEl.value || state.currentJobKey;
         const keys = Object.keys(state.jobs || {});
-        cloudQueueJobEl.innerHTML = keys.map((k) => {
+        const optsHtml = keys.map((k) => {
           const j = state.jobs[k] || {};
           const m = inferJobMode(j, k) === 'zwms' ? 'ZWMS' : 'SAP';
           return `<option value="${escapeHtml(k)}">${escapeHtml(j.label || k)} (${m})</option>`;
         }).join('');
-        if (keys.includes(prev)) cloudQueueJobEl.value = prev;
-        else if (keys.includes(state.currentJobKey)) cloudQueueJobEl.value = state.currentJobKey;
+        [cloudQueueJobEl, document.getElementById('simple-job-select')].forEach((sel) => {
+          if (!sel) return;
+          const prev = sel.value || state.currentJobKey;
+          sel.innerHTML = optsHtml;
+          if (keys.includes(prev)) sel.value = prev;
+          else if (keys.includes(state.currentJobKey)) sel.value = state.currentJobKey;
+        });
       }
 
       function queueBadgeClass(st) {
         const s = String(st || '').toUpperCase();
         if (s === 'DONE') return 'bg-success-container text-on-success-container';
         if (s === 'ERROR') return 'bg-error-container text-on-error-container';
+        if (s === 'CANCEL') return 'bg-light-surface-container text-light-on-surface-variant';
         if (s === 'RUNNING') return 'bg-light-primary/15 text-light-primary';
         return 'bg-warning-container/60 text-light-on-surface';
       }
@@ -3431,20 +3561,22 @@
         return val || '*';
       }
 
-      async function refreshCloudQueueAndLogs() {
-        setCloudStatus('Đang tải _QUEUE và _LOG từ Google Sheets...', false);
+      async function refreshCloudQueueAndLogs(silent) {
+        if (!silent) setCloudStatus('Đang tải _QUEUE và _LOG từ Google Sheets...', false);
         try {
           const sheetId = extractSheetId(state.ggsLink);
           const [qRes, lRes] = await Promise.all([
             postRowsToGas({ action: 'queue_list', sheetId, limit: 30 }),
             postRowsToGas({ action: 'log_list', sheetId, limit: 30 })
           ]);
-          if (!qRes.ok) throw new Error(qRes.error || 'Apps Script chưa cập nhật Code.gs v2.0.0');
-          renderCloudQueueList(qRes.items || []);
+          if (!qRes.ok) throw new Error(qRes.error || 'Apps Script chưa cập nhật Code.gs v2.1.0');
+          const qItems = qRes.items || [];
+          renderCloudQueueList(qItems);
+          if (typeof renderLiveTracker === 'function') renderLiveTracker(qItems[0] || null);
           if (lRes && lRes.ok) renderCloudLogList(lRes.items || []);
-          setCloudStatus(`✓ Đã tải ${(qRes.items || []).length} lệnh hàng đợi & ${((lRes && lRes.items) || []).length} dòng log.`, false);
+          if (!silent) setCloudStatus(`✓ Đã tải ${qItems.length} lệnh hàng đợi & ${((lRes && lRes.items) || []).length} dòng log.`, false);
         } catch (err) {
-          setCloudStatus(`✕ Lỗi làm mới Queue: ${err.message}. Kiểm tra đã deploy Code.gs v2.0.0 chưa.`, true);
+          if (!silent) setCloudStatus(`✕ Lỗi làm mới Queue: ${err.message}. Kiểm tra đã deploy Code.gs v2.1.0 chưa.`, true);
         }
       }
 
@@ -3536,12 +3668,239 @@
         }
       }
 
-      if (cloudTargetPcEl) {
-        cloudTargetPcEl.addEventListener('input', () => {
-          state.cloudTargetPc = cloudTargetPcEl.value.trim() || '*';
-          saveState();
+      let activeTrackedQueueId = '';
+      let livePollTimer = null;
+      const simpleTargetPcEl = document.getElementById('simple-target-pc');
+      const simpleJobSelectEl = document.getElementById('simple-job-select');
+      const simpleStatusLineEl = document.getElementById('simple-status-line');
+
+      function setSimpleStatus(msg, isError) {
+        if (!simpleStatusLineEl) return;
+        simpleStatusLineEl.textContent = msg;
+        simpleStatusLineEl.className = 'font-mono text-[12px] break-words ' + (isError ? 'text-light-error' : 'text-light-on-surface-variant');
+      }
+
+      function syncTargetPcInputs(val) {
+        const clean = String(val || '').trim() || '*';
+        state.cloudTargetPc = clean;
+        if (cloudTargetPcEl && cloudTargetPcEl.value !== clean) cloudTargetPcEl.value = clean;
+        if (simpleTargetPcEl && simpleTargetPcEl.value !== clean) simpleTargetPcEl.value = clean;
+        saveState();
+      }
+
+      function renderLiveTracker(item) {
+        const badgeEl = document.getElementById('live-tracker-badge');
+        const metaEl = document.getElementById('live-tracker-meta');
+        const countEl = document.getElementById('live-tracker-step-count');
+        const barEl = document.getElementById('live-tracker-bar');
+        const stepsEl = document.getElementById('live-tracker-steps');
+        const cancelBtn = document.getElementById('btn-live-cancel');
+        if (!badgeEl || !metaEl || !countEl || !barEl || !stepsEl) return;
+
+        if (!item) {
+          activeTrackedQueueId = '';
+          badgeEl.textContent = 'Chưa có phiên';
+          badgeEl.className = 'px-2 py-0.5 rounded-full bg-light-surface-container text-light-on-surface-variant font-label text-[11px]';
+          metaEl.textContent = 'Bấm "Gửi chạy (GGS)" hoặc "Làm mới" để xem tiến độ từng bước.';
+          countEl.textContent = '--/--';
+          barEl.style.width = '0%';
+          stepsEl.innerHTML = '';
+          if (cancelBtn) cancelBtn.disabled = true;
+          stopLivePoll();
+          return;
+        }
+
+        const st = String(item.status || 'PENDING').toUpperCase();
+        const isLive = (st === 'PENDING' || st === 'RUNNING');
+        activeTrackedQueueId = isLive ? String(item.id || '') : '';
+        if (cancelBtn) cancelBtn.disabled = !isLive;
+
+        badgeEl.textContent = st;
+        badgeEl.className = `px-2 py-0.5 rounded-full font-label text-[11px] ${queueBadgeClass(st)}`;
+
+        const job = (state.jobs && state.jobs[item.jobKey]) || null;
+        const jobSteps = (job && Array.isArray(job.steps)) ? job.steps : [];
+        const parts = String(item.currentStep || '').split('/');
+        let curIdx = parseInt(parts[0], 10);
+        let total = parseInt(parts[1], 10);
+        if (!total || isNaN(total)) total = jobSteps.length || 0;
+        if (isNaN(curIdx)) curIdx = st === 'DONE' ? total : 0;
+
+        let pct = 0;
+        if (st === 'DONE') pct = 100;
+        else if (total > 0 && curIdx > 0) pct = Math.min(99, Math.round((curIdx / total) * 100));
+        else if (st === 'RUNNING') pct = 8;
+        barEl.style.width = `${pct}%`;
+        barEl.className = 'h-full transition-all duration-300 ' + (st === 'ERROR' ? 'bg-light-error' : (st === 'DONE' ? 'bg-success' : (st === 'CANCEL' ? 'bg-light-outline' : 'bg-light-primary')));
+
+        countEl.textContent = total > 0 ? `${Math.min(curIdx, total)}/${total}` : (item.currentStep || '--/--');
+        const stepTxt = item.stepLabel || item.resultMsg || (st === 'PENDING' ? 'Đang chờ PC nhận lệnh...' : '');
+        metaEl.textContent = `${item.jobLabel || item.jobKey} · Máy: ${item.targetPc || '*'}${stepTxt ? ' · ' + stepTxt : ''}`;
+
+        if (jobSteps.length) {
+          stepsEl.innerHTML = jobSteps.map((s, idx) => {
+            const num = idx + 1;
+            let icon = 'radio_button_unchecked';
+            let cls = 'border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant';
+            if (st === 'DONE' || (curIdx > num)) {
+              icon = 'check_circle';
+              cls = 'border-success/50 bg-success-container/40 text-light-on-surface';
+            } else if (curIdx === num && st === 'ERROR') {
+              icon = 'error';
+              cls = 'border-light-error bg-error-container/60 text-light-error font-semibold';
+            } else if (curIdx === num && st === 'RUNNING') {
+              icon = 'pending';
+              cls = 'border-light-primary bg-light-primary/10 text-light-primary font-semibold';
+            } else if (curIdx === num && st === 'CANCEL') {
+              icon = 'cancel';
+              cls = 'border-light-outline bg-light-surface-container text-light-on-surface-variant';
+            }
+            return `<div class="rounded border px-2 py-1.5 flex items-center gap-1.5 min-w-0 ${cls}">
+              <span class="material-symbols-outlined text-[15px] shrink-0" aria-hidden="true">${icon}</span>
+              <span class="truncate"><strong>${num}.</strong> ${escapeHtml(s.type || '')}${s.detail ? ' — ' + escapeHtml(String(s.detail).slice(0, 32)) : ''}</span>
+            </div>`;
+          }).join('');
+        } else {
+          stepsEl.innerHTML = '';
+        }
+
+        if (isLive) startLivePoll();
+        else stopLivePoll();
+      }
+
+      function stopLivePoll() {
+        if (livePollTimer) { clearInterval(livePollTimer); livePollTimer = null; }
+      }
+
+      function startLivePoll() {
+        const autoEl = document.getElementById('live-tracker-autopoll');
+        if (autoEl && !autoEl.checked) { stopLivePoll(); return; }
+        if (livePollTimer) return;
+        livePollTimer = setInterval(() => {
+          if (document.visibilityState !== 'visible') return;
+          if (!getLiveGgsWebAppUrl()) { stopLivePoll(); return; }
+          const a = document.getElementById('live-tracker-autopoll');
+          if (a && !a.checked) { stopLivePoll(); return; }
+          refreshCloudQueueAndLogs(true);
+        }, 4000);
+      }
+
+      async function cancelActiveQueueJob() {
+        if (!activeTrackedQueueId) return;
+        setSimpleStatus(`Đang gửi lệnh dừng khẩn cấp cho ${activeTrackedQueueId}...`, false);
+        try {
+          const data = await postRowsToGas({
+            action: 'queue_cancel',
+            sheetId: extractSheetId(state.ggsLink),
+            id: activeTrackedQueueId,
+            message: 'Đã bấm Dừng khẩn cấp từ Web'
+          });
+          if (!data.ok) throw new Error(data.error || 'Chưa cập nhật Code.gs v2.1.0');
+          setSimpleStatus(`✓ Đã gửi lệnh Dừng khẩn cấp (${activeTrackedQueueId}). Runner sẽ dừng ngay ở bước kế tiếp.`, false);
+          appendLog(`Đã hủy lệnh hàng đợi ${activeTrackedQueueId} từ Web.`, 'warn');
+          await refreshCloudQueueAndLogs(true);
+        } catch (err) {
+          setSimpleStatus(`✕ Lỗi hủy lệnh: ${err.message}`, true);
+        }
+      }
+
+      const oldTargetPcInput = cloudTargetPcEl;
+      if (oldTargetPcInput) {
+        oldTargetPcInput.addEventListener('input', () => syncTargetPcInputs(oldTargetPcInput.value));
+      }
+      if (simpleTargetPcEl) {
+        simpleTargetPcEl.addEventListener('input', () => syncTargetPcInputs(simpleTargetPcEl.value));
+      }
+      if (simpleJobSelectEl) {
+        simpleJobSelectEl.addEventListener('change', () => {
+          if (cloudQueueJobEl) cloudQueueJobEl.value = simpleJobSelectEl.value;
+          if (state.jobs[simpleJobSelectEl.value]) {
+            state.currentJobKey = simpleJobSelectEl.value;
+            refreshJobsUI();
+          }
         });
       }
+      const btnSimpleSendGgs = document.getElementById('btn-simple-send-ggs');
+      if (btnSimpleSendGgs) {
+        btnSimpleSendGgs.addEventListener('click', async () => {
+          const jk = (simpleJobSelectEl && simpleJobSelectEl.value) || state.currentJobKey;
+          setSimpleStatus(`Đang gửi lệnh "${(state.jobs[jk] && state.jobs[jk].label) || jk}" qua Google Sheets...`, false);
+          await enqueueJobToCloud(jk);
+          if (cloudQueueStatusEl) setSimpleStatus(cloudQueueStatusEl.textContent, cloudQueueStatusEl.classList.contains('text-light-error'));
+          startLivePoll();
+        });
+      }
+      const btnSimpleExportZip = document.getElementById('btn-simple-export-zip');
+      if (btnSimpleExportZip) {
+        btnSimpleExportZip.addEventListener('click', () => {
+          const jk = (simpleJobSelectEl && simpleJobSelectEl.value) || state.currentJobKey;
+          exportAutoItZip([jk]);
+          setSimpleStatus(`✓ Đã xuất ZIP AutoIt cho "${(state.jobs[jk] && state.jobs[jk].label) || jk}". Giải nén & chạy RUN_QUEUE.bat!`, false);
+        });
+      }
+      const btnLiveRefresh = document.getElementById('btn-live-refresh');
+      if (btnLiveRefresh) btnLiveRefresh.addEventListener('click', () => refreshCloudQueueAndLogs(false));
+      const btnLiveCancel = document.getElementById('btn-live-cancel');
+      if (btnLiveCancel) btnLiveCancel.addEventListener('click', cancelActiveQueueJob);
+      const liveAutoPollEl = document.getElementById('live-tracker-autopoll');
+      if (liveAutoPollEl) {
+        liveAutoPollEl.addEventListener('change', () => {
+          if (liveAutoPollEl.checked && activeTrackedQueueId) startLivePoll();
+          else stopLivePoll();
+        });
+      }
+
+      // 1-Row Quick Job Wizard handler
+      const btnWizCreate = document.getElementById('btn-wiz-create');
+      if (btnWizCreate) {
+        btnWizCreate.addEventListener('click', async () => {
+          const wNameEl = document.getElementById('wiz-name');
+          const wModeEl = document.getElementById('wiz-mode');
+          const wTcEl = document.getElementById('wiz-tcode');
+          const wExEl = document.getElementById('wiz-excel');
+          const wTabEl = document.getElementById('wiz-tab');
+          const wStEl = document.getElementById('wizard-status');
+
+          const mode = (wModeEl && wModeEl.value) === 'zwms' ? 'zwms' : 'sap';
+          const tcode = ((wTcEl && wTcEl.value.trim()) || 'ZMB51').toUpperCase();
+          const label = (wNameEl && wNameEl.value.trim()) || `${mode.toUpperCase()} ${tcode}`;
+          const rawFile = (wExEl && wExEl.value.trim()) || `${tcode}.xlsx`;
+          const excelFile = /\.xlsx?$/i.test(rawFile) ? rawFile : `${rawFile}.xlsx`;
+          const sheetTab = (wTabEl && wTabEl.value.trim()) || tcode.toLowerCase();
+
+          ensureLoginProfiles();
+          const prof = state.loginProfiles[mode];
+          const key = `wiz_${slugifyFileName(label)}_${Date.now().toString(36).slice(-4)}`;
+          state.jobs[key] = {
+            title: `Chuỗi thao tác: ${label}`,
+            label,
+            mode,
+            sub: `${mode === 'zwms' ? 'ZWMS riêng' : 'SAP chuẩn'} · Tạo nhanh qua Wizard`,
+            custom: true,
+            showOnDashboard: true,
+            steps: [
+              { type: 'Đăng nhập', mode, user: prof.user || (mode === 'zwms' ? 'zwmstk' : 'sap'), connection: prof.connection || '', client: prof.client || '', detail: `Đăng nhập ${mode === 'zwms' ? 'ZWMS' : 'SAP chuẩn'} · User: ${prof.user || (mode === 'zwms' ? 'zwmstk' : 'sap')}`, qty: 1, delay: '2 giây' },
+              { type: 'Nhập mã', detail: tcode, qty: 1, delay: '0.5 giây' },
+              { type: 'Chọn phím', detail: 'Enter', qty: 1, delay: '1.5 giây' },
+              { type: 'Chọn phím', detail: `F8 (Thực thi ${tcode})`, qty: 1, delay: '2 giây' },
+              { type: 'Chờ màn hình', detail: `wait_change (chờ kết quả ${tcode})`, qty: 1, delay: '15 giây' },
+              { type: 'Xuất Excel', excelDir: 'D:\\SAP\\', excelFile, detail: `Ctrl+Shift+F7 → D:\\SAP\\${excelFile}`, qty: 1, delay: '2 giây' },
+              { type: 'Up Google Sheets', ggsSheetName: sheetTab, detail: `Đẩy D:\\SAP\\${excelFile} → tab "${sheetTab}"`, qty: 1, delay: '3 giây' }
+            ]
+          };
+          state.currentJobKey = key;
+          refreshJobsUI();
+          if (wNameEl) wNameEl.value = '';
+          if (wStEl) wStEl.textContent = `✓ Đã tạo "${label}" (7 bước)!`;
+          appendLog(`Wizard đã tạo nhanh Job "${label}" (${tcode} → D:\\SAP\\${excelFile} → tab "${sheetTab}").`, 'ok');
+
+          if (getLiveGgsWebAppUrl()) {
+            await pushCloudConfig();
+            if (wStEl && cloudQueueStatusEl) wStEl.textContent = cloudQueueStatusEl.textContent;
+          }
+        });
+      }
+
       const btnCloudEnqueue = document.getElementById('btn-cloud-enqueue');
       if (btnCloudEnqueue) btnCloudEnqueue.addEventListener('click', () => enqueueJobToCloud());
       const btnCloudConfigPush = document.getElementById('btn-cloud-config-push');
@@ -3549,12 +3908,13 @@
       const btnCloudConfigPull = document.getElementById('btn-cloud-config-pull');
       if (btnCloudConfigPull) btnCloudConfigPull.addEventListener('click', pullCloudConfig);
       const btnCloudRefresh = document.getElementById('btn-cloud-refresh');
-      if (btnCloudRefresh) btnCloudRefresh.addEventListener('click', refreshCloudQueueAndLogs);
+      if (btnCloudRefresh) btnCloudRefresh.addEventListener('click', () => refreshCloudQueueAndLogs(false));
       const btnJobSendQueue = document.getElementById('btn-job-send-queue');
       if (btnJobSendQueue) {
         btnJobSendQueue.addEventListener('click', async () => {
-          if (typeof switchTab === 'function') switchTab('sync');
+          if (typeof switchTab === 'function') switchTab('workflows');
           await enqueueJobToCloud(state.currentJobKey);
+          startLivePoll();
         });
       }
 
@@ -3638,11 +3998,11 @@
         }
       });
 
-      // Apps Script Code Generator (synced with apps-script/Code.gs v2.0.0)
+      // Apps Script Code Generator (synced with apps-script/Code.gs v2.1.0)
       function buildAppsScriptCode() {
         const sheetId = extractSheetId(state.ggsLink) || '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570';
         const safeId = String(sheetId).replace(/[^A-Za-z0-9_-]/g, '');
-        return "/**\n * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.0.0)\n * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version\n * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)\n *\n * Hỗ trợ đầy đủ:\n *  - upload (mặc định, tương thích ngược v1.2.0): clear_keep_header / append_last_row / replace_all\n *  - config_save / config_get : đồng bộ cấu hình Job & profile (tự lọc sạch mọi password/secret/token!)\n *  - queue_add / queue_list / queue_claim / queue_done : hàng đợi lệnh từ xa qua HTTPS (không cần port 8765)\n *  - log_add / log_list : nhật ký chạy tập trung trên tab _LOG\n */\n\nvar DEFAULT_SHEET_ID = '__DUONGKAKA_SHEET_ID__';\nvar SHARED_SECRET = ''; // Tùy chọn: đặt chuỗi bí mật trùng ô Secret GGS trên Web / config.ini\n\nvar CONFIG_SHEET_NAME = '_CONFIG';\nvar QUEUE_SHEET_NAME = '_QUEUE';\nvar LOG_SHEET_NAME = '_LOG';\n\nvar CONFIG_HEADERS = ['key', 'updatedAt', 'updatedBy', 'jsonData'];\nvar QUEUE_HEADERS = ['id', 'createdAt', 'targetPc', 'jobKey', 'jobLabel', 'mode', 'status', 'startedAt', 'finishedAt', 'resultMsg', 'requestedBy'];\nvar LOG_HEADERS = ['timestamp', 'pcName', 'jobKey', 'status', 'writtenRows', 'message'];\n\nvar SECRET_KEY_RE_ = /(^|_)(pass|password|passwd|pwd|secret|token|api_?key)($|_)/i;\n\nfunction isSecretKey_(key) {\n  var norm = String(key || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');\n  return SECRET_KEY_RE_.test(norm);\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction nowIso_() {\n  return new Date().toISOString();\n}\n\nfunction stripSecrets_(val) {\n  if (val === null || val === undefined) return val;\n  if (Array.isArray(val)) {\n    var arr = new Array(val.length);\n    for (var i = 0; i < val.length; i++) {\n      arr[i] = stripSecrets_(val[i]);\n    }\n    return arr;\n  }\n  if (typeof val === 'object') {\n    var out = {};\n    var keys = Object.keys(val);\n    for (var j = 0; j < keys.length; j++) {\n      var k = keys[j];\n      if (isSecretKey_(k)) continue;\n      out[k] = stripSecrets_(val[k]);\n    }\n    return out;\n  }\n  return val;\n}\n\nfunction getOrCreateSheet_(ss, name, headers) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  if (sheet.getLastRow() === 0 && headers && headers.length > 0) {\n    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);\n  }\n  return sheet;\n}\n\nfunction normalizeRows_(rawRows) {\n  if (!Array.isArray(rawRows) || !rawRows.length) return [];\n  var maxCols = 0;\n  for (var i = 0; i < rawRows.length; i++) {\n    var r = Array.isArray(rawRows[i]) ? rawRows[i] : [rawRows[i]];\n    if (r.length > maxCols) maxCols = r.length;\n  }\n  if (!maxCols) return [];\n  var out = new Array(rawRows.length);\n  for (var j = 0; j < rawRows.length; j++) {\n    var src = Array.isArray(rawRows[j]) ? rawRows[j] : [rawRows[j]];\n    var row = new Array(maxCols);\n    for (var c = 0; c < maxCols; c++) {\n      row[c] = src[c] === undefined || src[c] === null ? '' : src[c];\n    }\n    out[j] = row;\n  }\n  return out;\n}\n\nfunction lastNonEmptyRow_(sheet) {\n  var lr = sheet.getLastRow();\n  if (lr < 1) return 0;\n  var lc = Math.max(1, sheet.getLastColumn());\n  var chunk = 200;\n  var end = lr;\n  while (end >= 1) {\n    var start = Math.max(1, end - chunk + 1);\n    var vals = sheet.getRange(start, 1, end - start + 1, lc).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      for (var c = 0; c < vals[i].length; c++) {\n        if (vals[i][c] !== '' && vals[i][c] !== null) return start + i;\n      }\n    }\n    end = start - 1;\n  }\n  return 0;\n}\n\nfunction rowToObj_(headers, row) {\n  var obj = {};\n  for (var i = 0; i < headers.length; i++) {\n    var v = row[i];\n    obj[headers[i]] = (v === undefined || v === null) ? '' : v;\n  }\n  return obj;\n}\n\nfunction appendLogRow_(ss, pcName, jobKey, status, writtenRows, message) {\n  var logSheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);\n  var nextRow = Math.max(2, logSheet.getLastRow() + 1);\n  logSheet.getRange(nextRow, 1, 1, LOG_HEADERS.length).setValues([[\n    nowIso_(),\n    String(pcName || '').slice(0, 80),\n    String(jobKey || '').slice(0, 80),\n    String(status || 'INFO').slice(0, 32),\n    writtenRows === undefined || writtenRows === null || writtenRows === '' ? '' : writtenRows,\n    String(message || '').slice(0, 500)\n  ]]);\n}\n\nfunction handleConfigSave_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);\n  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';\n  var updatedBy = String(payload.updatedBy || 'web').trim().slice(0, 80);\n  var cleanConfig = stripSecrets_(payload.config || {});\n  var jsonStr = JSON.stringify(cleanConfig);\n  if (jsonStr.length > 49000) {\n    return jsonOut_({\n      ok: false,\n      error: 'Config quá lớn (' + jsonStr.length + ' ký tự, giới hạn 1 ô Sheet là 50.000). Hãy bớt các bước/Job cũ.'\n    });\n  }\n  var updatedAt = nowIso_();\n  var lr = sheet.getLastRow();\n  var targetRow = 0;\n  if (lr >= 2) {\n    var keys = sheet.getRange(2, 1, lr - 1, 1).getValues();\n    for (var i = 0; i < keys.length; i++) {\n      if (String(keys[i][0] || '').trim() === key) {\n        targetRow = i + 2;\n        break;\n      }\n    }\n  }\n  if (!targetRow) targetRow = Math.max(2, lr + 1);\n  sheet.getRange(targetRow, 1, 1, CONFIG_HEADERS.length).setValues([[key, updatedAt, updatedBy, jsonStr]]);\n  return jsonOut_({\n    ok: true,\n    action: 'config_save',\n    sheet: CONFIG_SHEET_NAME,\n    key: key,\n    updatedAt: updatedAt,\n    size: jsonStr.length\n  });\n}\n\nfunction handleConfigGet_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);\n  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, CONFIG_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === key) {\n        var parsed = null;\n        try {\n          parsed = stripSecrets_(JSON.parse(String(vals[i][3] || '{}')));\n        } catch (err) {\n          return jsonOut_({ ok: false, error: 'Lỗi đọc JSON trong _CONFIG: ' + err.message });\n        }\n        return jsonOut_({\n          ok: true,\n          action: 'config_get',\n          sheet: CONFIG_SHEET_NAME,\n          key: key,\n          updatedAt: vals[i][1] || '',\n          updatedBy: vals[i][2] || '',\n          config: parsed\n        });\n      }\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'config_get',\n    sheet: CONFIG_SHEET_NAME,\n    key: key,\n    updatedAt: '',\n    updatedBy: '',\n    config: null\n  });\n}\n\nfunction handleQueueAdd_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = 'Q_' + Date.now() + '_' + Math.floor(Math.random() * 10000);\n  var createdAt = nowIso_();\n  var targetPc = String(payload.targetPc || payload.pcName || '*').trim().slice(0, 80) || '*';\n  var jobKey = String(payload.jobKey || '').trim().slice(0, 80);\n  if (!jobKey) {\n    return jsonOut_({ ok: false, error: 'Thiếu jobKey để đưa vào hàng đợi' });\n  }\n  var jobLabel = String(payload.jobLabel || jobKey).trim().slice(0, 120);\n  var mode = String(payload.mode || 'sap').trim().toLowerCase() === 'zwms' ? 'zwms' : 'sap';\n  var requestedBy = String(payload.requestedBy || 'web').trim().slice(0, 80);\n  var nextRow = Math.max(2, sheet.getLastRow() + 1);\n  sheet.getRange(nextRow, 1, 1, QUEUE_HEADERS.length).setValues([[\n    id, createdAt, targetPc, jobKey, jobLabel, mode, 'PENDING', '', '', '', requestedBy\n  ]]);\n  return jsonOut_({\n    ok: true,\n    action: 'queue_add',\n    sheet: QUEUE_SHEET_NAME,\n    id: id,\n    createdAt: createdAt,\n    targetPc: targetPc,\n    jobKey: jobKey,\n    jobLabel: jobLabel,\n    mode: mode,\n    status: 'PENDING'\n  });\n}\n\nfunction handleQueueList_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));\n  var filterPc = String(payload.targetPc || '').trim().toUpperCase();\n  var filterStatus = String(payload.status || '').trim().toUpperCase();\n  var lr = sheet.getLastRow();\n  var items = [];\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {\n      var obj = rowToObj_(QUEUE_HEADERS, vals[i]);\n      if (!obj.id) continue;\n      if (filterPc && filterPc !== '*') {\n        var rowPc = String(obj.targetPc || '').trim().toUpperCase();\n        if (rowPc && rowPc !== '*' && rowPc !== filterPc) continue;\n      }\n      if (filterStatus && String(obj.status || '').trim().toUpperCase() !== filterStatus) continue;\n      items.push(obj);\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'queue_list',\n    sheet: QUEUE_SHEET_NAME,\n    items: items\n  });\n}\n\nfunction handleQueueClaim_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var pcName = String(payload.targetPc || payload.pcName || '').trim().slice(0, 80);\n  var pcUpper = pcName.toUpperCase();\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = 0; i < vals.length; i++) {\n      var rowStatus = String(vals[i][6] || '').trim().toUpperCase();\n      if (rowStatus !== 'PENDING') continue;\n      var rowPc = String(vals[i][2] || '').trim().toUpperCase();\n      var matches = (!rowPc || rowPc === '*' || (pcUpper && rowPc === pcUpper));\n      if (!matches) continue;\n      var rowNum = i + 2;\n      var startedAt = nowIso_();\n      var claimNote = pcName ? ('Đang chạy trên ' + pcName) : 'Đang chạy';\n      sheet.getRange(rowNum, 7, 1, 2).setValues([['RUNNING', startedAt]]);\n      sheet.getRange(rowNum, 10).setValue(claimNote);\n      vals[i][6] = 'RUNNING';\n      vals[i][7] = startedAt;\n      vals[i][9] = claimNote;\n      return jsonOut_({\n        ok: true,\n        action: 'queue_claim',\n        sheet: QUEUE_SHEET_NAME,\n        job: rowToObj_(QUEUE_HEADERS, vals[i])\n      });\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'queue_claim',\n    sheet: QUEUE_SHEET_NAME,\n    job: null\n  });\n}\n\nfunction handleQueueDone_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = String(payload.id || '').trim();\n  if (!id) {\n    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_done' });\n  }\n  var nextStatus = String(payload.status || 'DONE').trim().toUpperCase() === 'ERROR' ? 'ERROR' : 'DONE';\n  var finishedAt = nowIso_();\n  var resultMsg = String(payload.resultMsg || payload.message || '').slice(0, 500);\n  var pcName = String(payload.pcName || payload.targetPc || '').trim().slice(0, 80);\n  var writtenRows = payload.writtenRows !== undefined ? payload.writtenRows : '';\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === id) {\n        var rowNum = i + 2;\n        sheet.getRange(rowNum, 7).setValue(nextStatus);\n        sheet.getRange(rowNum, 9, 1, 2).setValues([[finishedAt, resultMsg]]);\n        appendLogRow_(ss, pcName || vals[i][2], vals[i][3], nextStatus, writtenRows, resultMsg);\n        return jsonOut_({\n          ok: true,\n          action: 'queue_done',\n          id: id,\n          status: nextStatus,\n          finishedAt: finishedAt\n        });\n      }\n    }\n  }\n  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });\n}\n\nfunction handleLogAdd_(ss, payload) {\n  appendLogRow_(ss, payload.pcName, payload.jobKey, payload.status || 'INFO', payload.writtenRows, payload.message);\n  return jsonOut_({ ok: true, action: 'log_add', sheet: LOG_SHEET_NAME });\n}\n\nfunction handleLogList_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);\n  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));\n  var lr = sheet.getLastRow();\n  var items = [];\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, LOG_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {\n      items.push(rowToObj_(LOG_HEADERS, vals[i]));\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'log_list',\n    sheet: LOG_SHEET_NAME,\n    items: items\n  });\n}\n\nfunction doGet() {\n  return jsonOut_({\n    ok: true,\n    service: 'duongkaka-auto-ggs',\n    version: '2.0.0',\n    hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),\n    requiresSecret: Boolean(SHARED_SECRET),\n    supports: [\n      'upload',\n      'config_save',\n      'config_get',\n      'queue_add',\n      'queue_list',\n      'queue_claim',\n      'queue_done',\n      'log_add',\n      'log_list'\n    ]\n  });\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    if (!e || !e.postData || !e.postData.contents) {\n      return jsonOut_({ ok: false, error: 'Empty POST body' });\n    }\n    var payload = JSON.parse(e.postData.contents);\n    if (SHARED_SECRET && payload.secret !== SHARED_SECRET) {\n      return jsonOut_({ ok: false, error: 'Invalid secret' });\n    }\n\n    lock.waitLock(20000);\n    var sheetId = String(payload.sheetId || DEFAULT_SHEET_ID).trim();\n    var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();\n    var action = String(payload.action || 'upload').trim().toLowerCase();\n\n    if (action === 'config_save') return handleConfigSave_(ss, payload);\n    if (action === 'config_get') return handleConfigGet_(ss, payload);\n    if (action === 'queue_add') return handleQueueAdd_(ss, payload);\n    if (action === 'queue_list') return handleQueueList_(ss, payload);\n    if (action === 'queue_claim') return handleQueueClaim_(ss, payload);\n    if (action === 'queue_done') return handleQueueDone_(ss, payload);\n    if (action === 'log_add') return handleLogAdd_(ss, payload);\n    if (action === 'log_list') return handleLogList_(ss, payload);\n\n    // Mặc định: upload dữ liệu Excel/CSV vào sheet đích (tương thích ngược v1.2.0)\n    var sheetName = String(payload.sheetName || '').trim();\n    var sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getSheets()[0];\n    if (!sheet && sheetName) {\n      sheet = ss.insertSheet(sheetName);\n    }\n\n    var mode = payload.mode === 'append_last_row'\n      ? 'append_last_row'\n      : (payload.mode === 'replace_all' ? 'replace_all' : 'clear_keep_header');\n    var rows = normalizeRows_(payload.rows || []);\n\n    if (mode === 'replace_all') {\n      sheet.clearContents();\n      if (rows.length > 0) {\n        sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n      }\n      return jsonOut_({\n        ok: true,\n        mode: mode,\n        sheet: sheet.getName(),\n        startRow: 1,\n        written: rows.length\n      });\n    }\n\n    if (mode === 'clear_keep_header') {\n      var lastRow = sheet.getLastRow();\n      var maxCols = Math.max(sheet.getMaxColumns(), rows.length ? rows[0].length : 1);\n      if (lastRow > 1) {\n        sheet.getRange(2, 1, lastRow - 1, maxCols).clearContent();\n      }\n      if (rows.length > 0) {\n        sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);\n      }\n      return jsonOut_({\n        ok: true,\n        mode: mode,\n        sheet: sheet.getName(),\n        startRow: 2,\n        written: rows.length\n      });\n    }\n\n    var startRow = Math.max(2, lastNonEmptyRow_(sheet) + 1);\n    if (rows.length > 0) {\n      sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);\n    }\n    return jsonOut_({\n      ok: true,\n      mode: mode,\n      sheet: sheet.getName(),\n      startRow: startRow,\n      written: rows.length\n    });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: err && err.message ? err.message : String(err) });\n  } finally {\n    try { lock.releaseLock(); } catch (_) {}\n  }\n}\n".replace('__DUONGKAKA_SHEET_ID__', safeId || '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570');
+        return "/**\n * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.1.0)\n * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version\n * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)\n *\n * Hỗ trợ đầy đủ:\n *  - upload (mặc định, tương thích ngược v1.2.0): clear_keep_header / append_last_row / replace_all\n *  - config_save / config_get : đồng bộ cấu hình Job & profile (tự lọc sạch mọi password/secret/token!)\n *  - queue_add / queue_list / queue_claim / queue_progress / queue_cancel / queue_done : hàng đợi lệnh từ xa qua HTTPS\n *  - log_add / log_list : nhật ký chạy tập trung trên tab _LOG\n */\n\nvar DEFAULT_SHEET_ID = '__DUONGKAKA_SHEET_ID__';\nvar SHARED_SECRET = ''; // Tùy chọn: đặt chuỗi bí mật trùng ô Secret GGS trên Web / config.ini\n\nvar CONFIG_SHEET_NAME = '_CONFIG';\nvar QUEUE_SHEET_NAME = '_QUEUE';\nvar LOG_SHEET_NAME = '_LOG';\n\nvar CONFIG_HEADERS = ['key', 'updatedAt', 'updatedBy', 'jsonData'];\nvar QUEUE_HEADERS = ['id', 'createdAt', 'targetPc', 'jobKey', 'jobLabel', 'mode', 'status', 'startedAt', 'finishedAt', 'resultMsg', 'requestedBy', 'currentStep', 'stepLabel', 'updatedAt'];\nvar LOG_HEADERS = ['timestamp', 'pcName', 'jobKey', 'status', 'writtenRows', 'message'];\n\nvar SECRET_KEY_RE_ = /(^|_)(pass|password|passwd|pwd|secret|token|api_?key)($|_)/i;\n\nfunction isSecretKey_(key) {\n  var norm = String(key || '').replace(/([a-z0-9])([A-Z])/g, '$1_$2');\n  return SECRET_KEY_RE_.test(norm);\n}\n\nfunction jsonOut_(obj) {\n  return ContentService\n    .createTextOutput(JSON.stringify(obj))\n    .setMimeType(ContentService.MimeType.JSON);\n}\n\nfunction nowIso_() {\n  return new Date().toISOString();\n}\n\nfunction stripSecrets_(val) {\n  if (val === null || val === undefined) return val;\n  if (Array.isArray(val)) {\n    var arr = new Array(val.length);\n    for (var i = 0; i < val.length; i++) {\n      arr[i] = stripSecrets_(val[i]);\n    }\n    return arr;\n  }\n  if (typeof val === 'object') {\n    var out = {};\n    var keys = Object.keys(val);\n    for (var j = 0; j < keys.length; j++) {\n      var k = keys[j];\n      if (isSecretKey_(k)) continue;\n      out[k] = stripSecrets_(val[k]);\n    }\n    return out;\n  }\n  return val;\n}\n\nfunction getOrCreateSheet_(ss, name, headers) {\n  var sheet = ss.getSheetByName(name);\n  if (!sheet) {\n    sheet = ss.insertSheet(name);\n  }\n  if (headers && headers.length > 0) {\n    if (sheet.getLastRow() === 0 || sheet.getLastColumn() < headers.length) {\n      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);\n    }\n  }\n  return sheet;\n}\n\nfunction normalizeRows_(rawRows) {\n  if (!Array.isArray(rawRows) || !rawRows.length) return [];\n  var maxCols = 0;\n  for (var i = 0; i < rawRows.length; i++) {\n    var r = Array.isArray(rawRows[i]) ? rawRows[i] : [rawRows[i]];\n    if (r.length > maxCols) maxCols = r.length;\n  }\n  if (!maxCols) return [];\n  var out = new Array(rawRows.length);\n  for (var j = 0; j < rawRows.length; j++) {\n    var src = Array.isArray(rawRows[j]) ? rawRows[j] : [rawRows[j]];\n    var row = new Array(maxCols);\n    for (var c = 0; c < maxCols; c++) {\n      row[c] = src[c] === undefined || src[c] === null ? '' : src[c];\n    }\n    out[j] = row;\n  }\n  return out;\n}\n\nfunction lastNonEmptyRow_(sheet) {\n  var lr = sheet.getLastRow();\n  if (lr < 1) return 0;\n  var lc = Math.max(1, sheet.getLastColumn());\n  var chunk = 200;\n  var end = lr;\n  while (end >= 1) {\n    var start = Math.max(1, end - chunk + 1);\n    var vals = sheet.getRange(start, 1, end - start + 1, lc).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      for (var c = 0; c < vals[i].length; c++) {\n        if (vals[i][c] !== '' && vals[i][c] !== null) return start + i;\n      }\n    }\n    end = start - 1;\n  }\n  return 0;\n}\n\nfunction rowToObj_(headers, row) {\n  var obj = {};\n  for (var i = 0; i < headers.length; i++) {\n    var v = row[i];\n    obj[headers[i]] = (v === undefined || v === null) ? '' : v;\n  }\n  return obj;\n}\n\nfunction appendLogRow_(ss, pcName, jobKey, status, writtenRows, message) {\n  var logSheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);\n  var nextRow = Math.max(2, logSheet.getLastRow() + 1);\n  logSheet.getRange(nextRow, 1, 1, LOG_HEADERS.length).setValues([[\n    nowIso_(),\n    String(pcName || '').slice(0, 80),\n    String(jobKey || '').slice(0, 80),\n    String(status || 'INFO').slice(0, 32),\n    writtenRows === undefined || writtenRows === null || writtenRows === '' ? '' : writtenRows,\n    String(message || '').slice(0, 500)\n  ]]);\n}\n\nfunction handleConfigSave_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);\n  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';\n  var updatedBy = String(payload.updatedBy || 'web').trim().slice(0, 80);\n  var cleanConfig = stripSecrets_(payload.config || {});\n  var jsonStr = JSON.stringify(cleanConfig);\n  if (jsonStr.length > 49000) {\n    return jsonOut_({\n      ok: false,\n      error: 'Config quá lớn (' + jsonStr.length + ' ký tự, giới hạn 1 ô Sheet là 50.000). Hãy bớt các bước/Job cũ.'\n    });\n  }\n  var updatedAt = nowIso_();\n  var lr = sheet.getLastRow();\n  var targetRow = 0;\n  if (lr >= 2) {\n    var keys = sheet.getRange(2, 1, lr - 1, 1).getValues();\n    for (var i = 0; i < keys.length; i++) {\n      if (String(keys[i][0] || '').trim() === key) {\n        targetRow = i + 2;\n        break;\n      }\n    }\n  }\n  if (!targetRow) targetRow = Math.max(2, lr + 1);\n  sheet.getRange(targetRow, 1, 1, CONFIG_HEADERS.length).setValues([[key, updatedAt, updatedBy, jsonStr]]);\n  return jsonOut_({\n    ok: true,\n    action: 'config_save',\n    sheet: CONFIG_SHEET_NAME,\n    key: key,\n    updatedAt: updatedAt,\n    size: jsonStr.length\n  });\n}\n\nfunction handleConfigGet_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, CONFIG_SHEET_NAME, CONFIG_HEADERS);\n  var key = String(payload.key || 'default').trim().slice(0, 64) || 'default';\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, CONFIG_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === key) {\n        var parsed = null;\n        try {\n          parsed = stripSecrets_(JSON.parse(String(vals[i][3] || '{}')));\n        } catch (err) {\n          return jsonOut_({ ok: false, error: 'Lỗi đọc JSON trong _CONFIG: ' + err.message });\n        }\n        return jsonOut_({\n          ok: true,\n          action: 'config_get',\n          sheet: CONFIG_SHEET_NAME,\n          key: key,\n          updatedAt: vals[i][1] || '',\n          updatedBy: vals[i][2] || '',\n          config: parsed\n        });\n      }\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'config_get',\n    sheet: CONFIG_SHEET_NAME,\n    key: key,\n    updatedAt: '',\n    updatedBy: '',\n    config: null\n  });\n}\n\nfunction handleQueueAdd_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = 'Q_' + Date.now() + '_' + Math.floor(Math.random() * 10000);\n  var createdAt = nowIso_();\n  var targetPc = String(payload.targetPc || payload.pcName || '*').trim().slice(0, 80) || '*';\n  var jobKey = String(payload.jobKey || '').trim().slice(0, 80);\n  if (!jobKey) {\n    return jsonOut_({ ok: false, error: 'Thiếu jobKey để đưa vào hàng đợi' });\n  }\n  var jobLabel = String(payload.jobLabel || jobKey).trim().slice(0, 120);\n  var mode = String(payload.mode || 'sap').trim().toLowerCase() === 'zwms' ? 'zwms' : 'sap';\n  var requestedBy = String(payload.requestedBy || 'web').trim().slice(0, 80);\n  var nextRow = Math.max(2, sheet.getLastRow() + 1);\n  sheet.getRange(nextRow, 1, 1, QUEUE_HEADERS.length).setValues([[\n    id, createdAt, targetPc, jobKey, jobLabel, mode, 'PENDING', '', '', '', requestedBy, '', 'Đang chờ máy nhận lệnh...', createdAt\n  ]]);\n  return jsonOut_({\n    ok: true,\n    action: 'queue_add',\n    sheet: QUEUE_SHEET_NAME,\n    id: id,\n    createdAt: createdAt,\n    targetPc: targetPc,\n    jobKey: jobKey,\n    jobLabel: jobLabel,\n    mode: mode,\n    status: 'PENDING'\n  });\n}\n\nfunction handleQueueList_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));\n  var filterPc = String(payload.targetPc || '').trim().toUpperCase();\n  var filterStatus = String(payload.status || '').trim().toUpperCase();\n  var lr = sheet.getLastRow();\n  var items = [];\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {\n      var obj = rowToObj_(QUEUE_HEADERS, vals[i]);\n      if (!obj.id) continue;\n      if (filterPc && filterPc !== '*') {\n        var rowPc = String(obj.targetPc || '').trim().toUpperCase();\n        if (rowPc && rowPc !== '*' && rowPc !== filterPc) continue;\n      }\n      if (filterStatus && String(obj.status || '').trim().toUpperCase() !== filterStatus) continue;\n      items.push(obj);\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'queue_list',\n    sheet: QUEUE_SHEET_NAME,\n    items: items\n  });\n}\n\nfunction handleQueueClaim_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var pcName = String(payload.targetPc || payload.pcName || '').trim().slice(0, 80);\n  var pcUpper = pcName.toUpperCase();\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = 0; i < vals.length; i++) {\n      var rowStatus = String(vals[i][6] || '').trim().toUpperCase();\n      if (rowStatus !== 'PENDING') continue;\n      var rowPc = String(vals[i][2] || '').trim().toUpperCase();\n      var matches = (!rowPc || rowPc === '*' || (pcUpper && rowPc === pcUpper));\n      if (!matches) continue;\n      var rowNum = i + 2;\n      var startedAt = nowIso_();\n      var claimNote = pcName ? ('Đang chạy trên ' + pcName) : 'Đang chạy';\n      sheet.getRange(rowNum, 7, 1, 2).setValues([['RUNNING', startedAt]]);\n      sheet.getRange(rowNum, 10).setValue(claimNote);\n      sheet.getRange(rowNum, 12, 1, 3).setValues([['0/0', 'Đã nhận lệnh trên ' + (pcName || 'PC'), startedAt]]);\n      vals[i][6] = 'RUNNING';\n      vals[i][7] = startedAt;\n      vals[i][9] = claimNote;\n      vals[i][11] = '0/0';\n      vals[i][12] = 'Đã nhận lệnh trên ' + (pcName || 'PC');\n      vals[i][13] = startedAt;\n      return jsonOut_({\n        ok: true,\n        action: 'queue_claim',\n        sheet: QUEUE_SHEET_NAME,\n        job: rowToObj_(QUEUE_HEADERS, vals[i])\n      });\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'queue_claim',\n    sheet: QUEUE_SHEET_NAME,\n    job: null\n  });\n}\n\nfunction handleQueueProgress_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = String(payload.id || '').trim();\n  if (!id) {\n    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_progress' });\n  }\n  var currentStep = String(payload.currentStep || '').trim().slice(0, 32);\n  var stepLabel = String(payload.stepLabel || payload.message || '').trim().slice(0, 200);\n  var updatedAt = nowIso_();\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === id) {\n        var rowNum = i + 2;\n        var curStatus = String(vals[i][6] || '').trim().toUpperCase();\n        sheet.getRange(rowNum, 12, 1, 3).setValues([[currentStep, stepLabel, updatedAt]]);\n        return jsonOut_({\n          ok: true,\n          action: 'queue_progress',\n          id: id,\n          status: curStatus,\n          currentStep: currentStep,\n          stepLabel: stepLabel,\n          updatedAt: updatedAt,\n          cancelRequested: (curStatus === 'CANCEL')\n        });\n      }\n    }\n  }\n  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });\n}\n\nfunction handleQueueCancel_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = String(payload.id || '').trim();\n  if (!id) {\n    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_cancel' });\n  }\n  var now = nowIso_();\n  var reason = String(payload.message || 'Đã gửi lệnh hủy từ Web').slice(0, 300);\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === id) {\n        var rowNum = i + 2;\n        var curStatus = String(vals[i][6] || '').trim().toUpperCase();\n        if (curStatus === 'DONE' || curStatus === 'ERROR' || curStatus === 'CANCEL') {\n          return jsonOut_({ ok: true, action: 'queue_cancel', id: id, status: curStatus, alreadyFinal: true });\n        }\n        sheet.getRange(rowNum, 7).setValue('CANCEL');\n        sheet.getRange(rowNum, 9, 1, 2).setValues([[now, reason]]);\n        sheet.getRange(rowNum, 13, 1, 2).setValues([[reason, now]]);\n        appendLogRow_(ss, vals[i][2], vals[i][3], 'CANCEL', '', reason);\n        return jsonOut_({ ok: true, action: 'queue_cancel', id: id, status: 'CANCEL', updatedAt: now });\n      }\n    }\n  }\n  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });\n}\n\nfunction handleQueueDone_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);\n  var id = String(payload.id || '').trim();\n  if (!id) {\n    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_done' });\n  }\n  var rawStatus = String(payload.status || 'DONE').trim().toUpperCase();\n  var nextStatus = rawStatus === 'ERROR' ? 'ERROR' : (rawStatus === 'CANCEL' ? 'CANCEL' : 'DONE');\n  var finishedAt = nowIso_();\n  var resultMsg = String(payload.resultMsg || payload.message || '').slice(0, 500);\n  var pcName = String(payload.pcName || payload.targetPc || '').trim().slice(0, 80);\n  var writtenRows = payload.writtenRows !== undefined ? payload.writtenRows : '';\n  var lr = sheet.getLastRow();\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0; i--) {\n      if (String(vals[i][0] || '').trim() === id) {\n        var rowNum = i + 2;\n        sheet.getRange(rowNum, 7).setValue(nextStatus);\n        sheet.getRange(rowNum, 9, 1, 2).setValues([[finishedAt, resultMsg]]);\n        sheet.getRange(rowNum, 13, 1, 2).setValues([[resultMsg || nextStatus, finishedAt]]);\n        appendLogRow_(ss, pcName || vals[i][2], vals[i][3], nextStatus, writtenRows, resultMsg);\n        return jsonOut_({\n          ok: true,\n          action: 'queue_done',\n          id: id,\n          status: nextStatus,\n          finishedAt: finishedAt\n        });\n      }\n    }\n  }\n  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });\n}\n\nfunction handleLogAdd_(ss, payload) {\n  appendLogRow_(ss, payload.pcName, payload.jobKey, payload.status || 'INFO', payload.writtenRows, payload.message);\n  return jsonOut_({ ok: true, action: 'log_add', sheet: LOG_SHEET_NAME });\n}\n\nfunction handleLogList_(ss, payload) {\n  var sheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);\n  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));\n  var lr = sheet.getLastRow();\n  var items = [];\n  if (lr >= 2) {\n    var vals = sheet.getRange(2, 1, lr - 1, LOG_HEADERS.length).getValues();\n    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {\n      items.push(rowToObj_(LOG_HEADERS, vals[i]));\n    }\n  }\n  return jsonOut_({\n    ok: true,\n    action: 'log_list',\n    sheet: LOG_SHEET_NAME,\n    items: items\n  });\n}\n\nfunction doGet() {\n  return jsonOut_({\n    ok: true,\n    service: 'duongkaka-auto-ggs',\n    version: '2.1.0',\n    hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),\n    requiresSecret: Boolean(SHARED_SECRET),\n    supports: [\n      'upload',\n      'config_save',\n      'config_get',\n      'queue_add',\n      'queue_list',\n      'queue_claim',\n      'queue_progress',\n      'queue_cancel',\n      'queue_done',\n      'log_add',\n      'log_list'\n    ]\n  });\n}\n\nfunction doPost(e) {\n  var lock = LockService.getScriptLock();\n  try {\n    if (!e || !e.postData || !e.postData.contents) {\n      return jsonOut_({ ok: false, error: 'Empty POST body' });\n    }\n    var payload = JSON.parse(e.postData.contents);\n    if (SHARED_SECRET && payload.secret !== SHARED_SECRET) {\n      return jsonOut_({ ok: false, error: 'Invalid secret' });\n    }\n\n    lock.waitLock(20000);\n    var sheetId = String(payload.sheetId || DEFAULT_SHEET_ID).trim();\n    var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();\n    var action = String(payload.action || 'upload').trim().toLowerCase();\n\n    if (action === 'config_save') return handleConfigSave_(ss, payload);\n    if (action === 'config_get') return handleConfigGet_(ss, payload);\n    if (action === 'queue_add') return handleQueueAdd_(ss, payload);\n    if (action === 'queue_list') return handleQueueList_(ss, payload);\n    if (action === 'queue_claim') return handleQueueClaim_(ss, payload);\n    if (action === 'queue_progress') return handleQueueProgress_(ss, payload);\n    if (action === 'queue_cancel') return handleQueueCancel_(ss, payload);\n    if (action === 'queue_done') return handleQueueDone_(ss, payload);\n    if (action === 'log_add') return handleLogAdd_(ss, payload);\n    if (action === 'log_list') return handleLogList_(ss, payload);\n\n    // Mặc định: upload dữ liệu Excel/CSV vào sheet đích (tương thích ngược v1.2.0)\n    var sheetName = String(payload.sheetName || '').trim();\n    var sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getSheets()[0];\n    if (!sheet && sheetName) {\n      sheet = ss.insertSheet(sheetName);\n    }\n\n    var mode = payload.mode === 'append_last_row'\n      ? 'append_last_row'\n      : (payload.mode === 'replace_all' ? 'replace_all' : 'clear_keep_header');\n    var rows = normalizeRows_(payload.rows || []);\n\n    if (mode === 'replace_all') {\n      sheet.clearContents();\n      if (rows.length > 0) {\n        sheet.getRange(1, 1, rows.length, rows[0].length).setValues(rows);\n      }\n      return jsonOut_({\n        ok: true,\n        mode: mode,\n        sheet: sheet.getName(),\n        startRow: 1,\n        written: rows.length\n      });\n    }\n\n    if (mode === 'clear_keep_header') {\n      var lastRow = sheet.getLastRow();\n      var maxCols = Math.max(sheet.getMaxColumns(), rows.length ? rows[0].length : 1);\n      if (lastRow > 1) {\n        sheet.getRange(2, 1, lastRow - 1, maxCols).clearContent();\n      }\n      if (rows.length > 0) {\n        sheet.getRange(2, 1, rows.length, rows[0].length).setValues(rows);\n      }\n      return jsonOut_({\n        ok: true,\n        mode: mode,\n        sheet: sheet.getName(),\n        startRow: 2,\n        written: rows.length\n      });\n    }\n\n    var startRow = Math.max(2, lastNonEmptyRow_(sheet) + 1);\n    if (rows.length > 0) {\n      sheet.getRange(startRow, 1, rows.length, rows[0].length).setValues(rows);\n    }\n    return jsonOut_({\n      ok: true,\n      mode: mode,\n      sheet: sheet.getName(),\n      startRow: startRow,\n      written: rows.length\n    });\n  } catch (err) {\n    return jsonOut_({ ok: false, error: err && err.message ? err.message : String(err) });\n  } finally {\n    try { lock.releaseLock(); } catch (_) {}\n  }\n}\n".replace('__DUONGKAKA_SHEET_ID__', safeId || '1FScqlkvYp7VcebYv2PTZPk8olaoRAawW6cpxOOAm570');
       }
 
       function renderAppsScript() {
@@ -4087,6 +4447,7 @@
 
         const funcBlocks = [];
         const callLines = [];
+        const switchCases = [];
         jobKeys.forEach((k, idx) => {
           const j = state.jobs[k];
           const steps = j.steps || [];
@@ -4095,16 +4456,23 @@
           const jMode = inferJobMode(j, k);
           const jExcel = getJobExcelPath(k);
           const stepLines = steps.length
-            ? steps.map((st, si) => `    _LogWrite("  [${si + 1}/${steps.length}] ${au3Comment(st.type)}: ${au3Comment(st.detail).replace(/"/g, "'")}")\n${stepToAutoIt(st, { hasExcelActions, defaultExcelPath: jExcel, jobMode: jMode })}`).join('\n\n')
+            ? steps.map((st, si) => {
+              const stepDesc = `${au3Comment(st.type)}: ${au3Comment(st.detail).replace(/"/g, "'")}`;
+              return `    _ReportStep(${si + 1}, ${steps.length}, "${stepDesc}")\n    If $g_CancelRequested Then Return\n${stepToAutoIt(st, { hasExcelActions, defaultExcelPath: jExcel, jobMode: jMode })}`;
+            }).join('\n\n')
             : '    _LogWrite("  (Job chưa có bước nào)")';
 
           callLines.push(
             `    _LogWrite("=== Bắt đầu Job ${idx + 1}/${jobKeys.length}: ${au3Comment(j.label || k).replace(/"/g, "'")} ===")\n    ${fnName}()\n    _ExcelCleanup()`
           );
+          switchCases.push(
+            `        Case "${String(k).toLowerCase().replace(/"/g, '""')}"\n            ${fnName}()\n            Return True`
+          );
           funcBlocks.push(
 `Func ${fnName}()
     $g_JustOpenedBrowser = False
     $g_LastExcelPath = ${au3PathExpr(jExcel)}
+    $g_LastUploadedRows = 0
 ${stepLines}
 EndFunc`
           );
@@ -4121,7 +4489,7 @@ EndFunc`
 ; Danh sách Job đóng gói:
 ${headerJobsList}
 ; Phím nóng khẩn cấp: PAUSE = Tạm dừng / Tiếp tục | ESC = Dừng ngay
-; Tham số dòng lệnh: /silent (bỏ qua MsgBox khi chạy bằng Task Scheduler)
+; Tham số: /silent (bỏ qua MsgBox) | /queue (chạy nền tự nhận lệnh từ _QUEUE GGS)
 ; ============================================================================
 ${adminLine}
 Opt("WinTitleMatchMode", 2)
@@ -4130,8 +4498,16 @@ Opt("MustDeclareVars", 0)
 
 Global $g_Paused = False
 Global $g_Silent = False
+Global $g_QueueMode = False
+Global $g_ActiveQueueId = ""
+Global $g_CancelRequested = False
+Global $g_LastUploadedRows = 0
 For $iCmd = 1 To $CmdLine[0]
     If StringLower($CmdLine[$iCmd]) = "/silent" Or StringLower($CmdLine[$iCmd]) = "-silent" Then $g_Silent = True
+    If StringLower($CmdLine[$iCmd]) = "/queue" Or StringLower($CmdLine[$iCmd]) = "-queue" Then
+        $g_QueueMode = True
+        $g_Silent = True
+    EndIf
 Next
 
 Global $g_IniPath = @ScriptDir & "\\config.ini"
@@ -4156,6 +4532,11 @@ Global $g_GgsSheetName = IniRead($g_IniPath, "GGS", "GGS_SHEET_NAME", ${au3Str(g
 Global $g_GgsWriteMode = IniRead($g_IniPath, "GGS", "GGS_MODE", ${au3Str(ggsProf.ggsMode || state.ggsMode || 'clear_keep_header')})
 Global $g_GgsWebAppUrl = IniRead($g_IniPath, "GGS", "GGS_WEBAPP_URL", ${au3Str(state.ggsWebAppUrl || '')})
 Global $g_GgsSecret = IniRead($g_IniPath, "GGS", "GGS_SECRET", "")
+
+Global $g_CloudPcName = IniRead($g_IniPath, "CLOUD", "PC_NAME", ${au3Str(state.cloudTargetPc || 'PC-KHO')})
+If StringStripWS($g_CloudPcName, 3) = "" Then $g_CloudPcName = @ComputerName
+Global $g_CloudPollSec = Number(IniRead($g_IniPath, "CLOUD", "POLL_SECONDS", "20"))
+If $g_CloudPollSec < 5 Then $g_CloudPollSec = 20
 
 Global $g_SapGgsSheetId = IniRead($g_IniPath, "GGS_SAP", "GGS_SHEET_ID", ${au3Str(extractSheetId(sapProf.ggsLink || state.ggsLink) || '')})
 Global $g_SapGgsSheetName = IniRead($g_IniPath, "GGS_SAP", "GGS_SHEET_NAME", ${au3Str(sapProf.ggsSheetName || '')})
@@ -4201,6 +4582,12 @@ Global $g_ExcelOpenAfter = False
 HotKeySet("{PAUSE}", "_TogglePause")
 HotKeySet("{ESC}", "_EmergencyStop")
 
+If $g_QueueMode Then
+    _LogWrite("duongkaka auto (Queue Mode) đang chạy nền — Máy: " & $g_CloudPcName & " | Poll: " & $g_CloudPollSec & "s")
+    _CloudQueueLoop()
+    Exit
+EndIf
+
 _LogWrite("duongkaka auto (AutoIt v3) bắt đầu chạy ${jobKeys.length} Job.")
 AdlibRegister("_HandleSapPopups", 500)
 If $g_LockInput Then BlockInput(1)
@@ -4217,8 +4604,18 @@ EndIf
 Exit
 
 ; ============================================================================
-; Các hàm thực thi Job
+; Các hàm thực thi Job & Điều phối theo Key (cho Cloud Queue)
 ; ============================================================================
+Func _RunJobByKey($jobKey)
+    $g_CancelRequested = False
+    Switch StringLower(StringStripWS($jobKey, 3))
+${switchCases.join('\n')}
+        Case Else
+            _LogWrite("[LỖI] Không tìm thấy Job '" & $jobKey & "' trong gói ZIP này. Hãy xuất lại ZIP kèm Job đó.")
+            Return False
+    EndSwitch
+EndFunc
+
 ${funcBlocks.join('\n\n')}
 
 ; ============================================================================
@@ -4693,16 +5090,94 @@ Func _UploadToGoogleSheets($sheetId, $sheetName, $mode, $excelPath)
     EndIf
 
     Local $payload = '{"sheetId":"' & _JsonEsc($sheetId) & '","sheetName":"' & _JsonEsc($sheetName) & '","mode":"' & _JsonEsc($mode) & '","secret":"' & _JsonEsc($g_GgsSecret) & '","rows":[' & $rowsJson & ']}'
+    Local $resp = _GgsPostRaw($payload)
+    $g_LastUploadedRows = $rowCount
+    _LogWrite("Up Google Sheets (" & $rowCount & " dòng): " & StringLeft($resp, 180))
+EndFunc
+
+Func _GgsPostRaw($payload)
+    If $g_GgsWebAppUrl = "" Then Return ""
     Local $oHttp = ObjCreate("WinHttp.WinHttpRequest.5.1")
     If @error Or Not IsObj($oHttp) Then
-        _LogWrite("LỖI Up GGS: không tạo được WinHttpRequest.")
-        Return
+        _LogWrite("LỖI HTTP: không tạo được WinHttpRequest.")
+        Return ""
     EndIf
     $oHttp.SetTimeouts(5000, 10000, 20000, 45000)
     $oHttp.Open("POST", $g_GgsWebAppUrl, False)
     $oHttp.SetRequestHeader("Content-Type", "text/plain; charset=utf-8")
     $oHttp.Send($payload)
-    _LogWrite("Up Google Sheets HTTP " & $oHttp.Status & " (" & $rowCount & " dòng): " & StringLeft($oHttp.ResponseText, 180))
+    If @error Then
+        _LogWrite("LỖI HTTP POST GGS.")
+        Return ""
+    EndIf
+    Return $oHttp.ResponseText
+EndFunc
+
+Func _JsonGetStr($sJson, $sKey)
+    Local $aM = StringRegExp($sJson, '"' & $sKey & '"\\s*:\\s*"((?:\\\\.|[^"\\\\])*)"', 1)
+    If @error Or Not IsArray($aM) Then Return ""
+    Local $v = $aM[0]
+    $v = StringReplace($v, '\\"', '"')
+    $v = StringReplace($v, '\\\\', '\\')
+    Return $v
+EndFunc
+
+Func _ReportStep($stepIdx, $totalSteps, $label)
+    Local $tag = $stepIdx & "/" & $totalSteps
+    _LogWrite("  [" & $tag & "] " & $label)
+    If $g_ActiveQueueId = "" Or $g_GgsWebAppUrl = "" Then Return
+    Local $p = '{"action":"queue_progress","sheetId":"' & _JsonEsc($g_GoogleSheetId) & '","id":"' & _JsonEsc($g_ActiveQueueId) & '","currentStep":"' & _JsonEsc($tag) & '","stepLabel":"' & _JsonEsc($label) & '","secret":"' & _JsonEsc($g_GgsSecret) & '"}'
+    Local $resp = _GgsPostRaw($p)
+    If StringInStr($resp, '"cancelRequested":true') > 0 Or StringInStr($resp, '"cancelRequested": true') > 0 Then
+        $g_CancelRequested = True
+        _LogWrite("[HỦY] Đã nhận lệnh Dừng khẩn cấp từ Web/Điện thoại!")
+    EndIf
+EndFunc
+
+Func _CloudQueueLoop()
+    If $g_GgsWebAppUrl = "" Then
+        _LogWrite("[LỖI] Chưa điền GGS_WEBAPP_URL trong config.ini để chạy Queue Mode.")
+        If Not $g_Silent Then MsgBox(48, "duongkaka auto", "Chưa điền GGS_WEBAPP_URL trong config.ini!", 8)
+        Return
+    EndIf
+    TrayTip("duongkaka auto (Queue)", "Đang lắng nghe _QUEUE trên Google Sheets (" & $g_CloudPcName & ", mỗi " & $g_CloudPollSec & "s). Nhấn ESC để thoát.", 6)
+    While 1
+        Local $claimPayload = '{"action":"queue_claim","sheetId":"' & _JsonEsc($g_GoogleSheetId) & '","pcName":"' & _JsonEsc($g_CloudPcName) & '","secret":"' & _JsonEsc($g_GgsSecret) & '"}'
+        Local $resp = _GgsPostRaw($claimPayload)
+        If StringInStr($resp, '"job":{') > 0 Or StringInStr($resp, '"job": {') > 0 Then
+            Local $qid = _JsonGetStr($resp, "id")
+            Local $jkey = _JsonGetStr($resp, "jobKey")
+            If $qid <> "" And $jkey <> "" Then
+                $g_ActiveQueueId = $qid
+                $g_CancelRequested = False
+                $g_LastUploadedRows = 0
+                _LogWrite("[QUEUE] Nhận lệnh " & $qid & " -> Job: " & $jkey)
+                AdlibRegister("_HandleSapPopups", 500)
+                If $g_LockInput Then BlockInput(1)
+                Local $ok = _RunJobByKey($jkey)
+                _ExcelCleanup()
+                If $g_LockInput Then BlockInput(0)
+                AdlibUnRegister("_HandleSapPopups")
+                Local $finalStatus = "DONE"
+                Local $finalMsg = "Hoàn tất Job " & $jkey
+                If $g_CancelRequested Then
+                    $finalStatus = "CANCEL"
+                    $finalMsg = "Đã dừng khẩn cấp theo yêu cầu từ Web"
+                ElseIf Not $ok Then
+                    $finalStatus = "ERROR"
+                    $finalMsg = "Không tìm thấy Job '" & $jkey & "' trong gói ZIP này"
+                EndIf
+                Local $donePayload = '{"action":"queue_done","sheetId":"' & _JsonEsc($g_GoogleSheetId) & '","id":"' & _JsonEsc($qid) & '","status":"' & $finalStatus & '","pcName":"' & _JsonEsc($g_CloudPcName) & '","writtenRows":' & Number($g_LastUploadedRows) & ',"message":"' & _JsonEsc($finalMsg) & '","secret":"' & _JsonEsc($g_GgsSecret) & '"}'
+                _GgsPostRaw($donePayload)
+                _LogWrite("[QUEUE] Hoàn tất " & $qid & " -> " & $finalStatus)
+                $g_ActiveQueueId = ""
+            EndIf
+        EndIf
+        Local $ticks = $g_CloudPollSec * 2
+        For $t = 1 To $ticks
+            Sleep(500)
+        Next
+    WEnd
 EndFunc
 
 ; ============================================================================
@@ -5360,6 +5835,10 @@ EndFunc`;
           `GGS_MODE=${au3IniVal(ggsProf.ggsMode || state.ggsMode || 'clear_keep_header')}`,
           'GGS_SECRET=',
           '',
+          '[CLOUD]',
+          `PC_NAME=${au3IniVal(state.cloudTargetPc || 'PC-KHO')}`,
+          'POLL_SECONDS=20',
+          '',
           '[GGS_SAP]',
           `GGS_SHEET_ID=${au3IniVal(extractSheetId(sapProf.ggsLink || state.ggsLink))}`,
           `GGS_SHEET_NAME=${au3IniVal(sapProf.ggsSheetName || '')}`,
@@ -5523,9 +6002,10 @@ EndFunc`;
           'CÁC FILE KHÁC TRONG GÓI:',
           '  - duongkaka_auto.au3 : Mã nguồn AutoIt v3 hoàn chỉnh (không cần #include)',
           '  - list1.txt          : Danh sách mã dán nhanh (List 1), tự nạp mỗi lần chạy',
+          '  - RUN_QUEUE.bat      : Chạy nền tự nhận lệnh từ _QUEUE Google Sheets (báo tiến độ live)',
           '  - COMPILE_TO_EXE.bat : Đóng gói thành file duongkaka_auto.exe',
           '  - SETUP_SCHEDULE.bat : Hẹn giờ chạy tự động bằng Windows Task Scheduler',
-          '  - Code.gs            : Mã Google Apps Script nhận dữ liệu lên Google Sheets',
+          '  - Code.gs            : Mã Google Apps Script nhận dữ liệu & hàng đợi (v2.1.0)',
           '  - job_config.json    : Bản sao lưu cấu hình các Job (không kèm mật khẩu)',
           '  - logs\\              : Nhật ký từng lần chạy (run_YYYYMMDD.log)',
           '',
@@ -5539,11 +6019,23 @@ EndFunc`;
           ''
         ].join('\r\n');
 
+        const runQueueBat = [
+          '@echo off',
+          'setlocal EnableExtensions',
+          'title duongkaka auto - Queue Runner (tu nhan lenh tu Google Sheets)',
+          'cd /d "%~dp0"',
+          'echo Dang chay che do Queue (tu dong nhan lenh tu _QUEUE Google Sheets)...',
+          'echo Nhan ESC de dung bat cu luc nao.',
+          'call "%~dp0RUN_AUTOIT.bat" /queue',
+          ''
+        ].join('\r\n');
+
         return [
           { name: 'duongkaka_auto.au3', data: encodeUtf8Bytes(toCrlf(au3Content), true) },
           { name: 'config.ini', data: encodeUtf16LeBomBytes(iniContent) },
           { name: 'list1.txt', data: encodeUtf8Bytes(list1Content, false) },
           { name: 'RUN_AUTOIT.bat', data: encodeUtf8Bytes(runBat, false) },
+          { name: 'RUN_QUEUE.bat', data: encodeUtf8Bytes(runQueueBat, false) },
           { name: 'COMPILE_TO_EXE.bat', data: encodeUtf8Bytes(compileBat, false) },
           { name: 'SETUP_SCHEDULE.bat', data: encodeUtf8Bytes(scheduleBat, false) },
           { name: 'Code.gs', data: encodeUtf8Bytes(toCrlf(buildAppsScriptCode()), false) },
@@ -5786,6 +6278,9 @@ EndFunc`;
         accTimeoutEl.value = state.timeoutSec;
         if (typeof cloudTargetPcEl !== 'undefined' && cloudTargetPcEl) {
           cloudTargetPcEl.value = state.cloudTargetPc || 'PC-KHO';
+        }
+        if (typeof simpleTargetPcEl !== 'undefined' && simpleTargetPcEl) {
+          simpleTargetPcEl.value = state.cloudTargetPc || 'PC-KHO';
         }
         if (typeof populateCloudQueueJobSelect === 'function') populateCloudQueueJobSelect();
         syncJobLoginCardUI(m);

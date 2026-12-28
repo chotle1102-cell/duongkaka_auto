@@ -1,12 +1,12 @@
 /**
- * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.0.0)
+ * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.1.0)
  * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version
  * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)
  *
  * Hỗ trợ đầy đủ:
  *  - upload (mặc định, tương thích ngược v1.2.0): clear_keep_header / append_last_row / replace_all
  *  - config_save / config_get : đồng bộ cấu hình Job & profile (tự lọc sạch mọi password/secret/token!)
- *  - queue_add / queue_list / queue_claim / queue_done : hàng đợi lệnh từ xa qua HTTPS (không cần port 8765)
+ *  - queue_add / queue_list / queue_claim / queue_progress / queue_cancel / queue_done : hàng đợi lệnh từ xa qua HTTPS
  *  - log_add / log_list : nhật ký chạy tập trung trên tab _LOG
  */
 
@@ -18,7 +18,7 @@ var QUEUE_SHEET_NAME = '_QUEUE';
 var LOG_SHEET_NAME = '_LOG';
 
 var CONFIG_HEADERS = ['key', 'updatedAt', 'updatedBy', 'jsonData'];
-var QUEUE_HEADERS = ['id', 'createdAt', 'targetPc', 'jobKey', 'jobLabel', 'mode', 'status', 'startedAt', 'finishedAt', 'resultMsg', 'requestedBy'];
+var QUEUE_HEADERS = ['id', 'createdAt', 'targetPc', 'jobKey', 'jobLabel', 'mode', 'status', 'startedAt', 'finishedAt', 'resultMsg', 'requestedBy', 'currentStep', 'stepLabel', 'updatedAt'];
 var LOG_HEADERS = ['timestamp', 'pcName', 'jobKey', 'status', 'writtenRows', 'message'];
 
 var SECRET_KEY_RE_ = /(^|_)(pass|password|passwd|pwd|secret|token|api_?key)($|_)/i;
@@ -65,8 +65,10 @@ function getOrCreateSheet_(ss, name, headers) {
   if (!sheet) {
     sheet = ss.insertSheet(name);
   }
-  if (sheet.getLastRow() === 0 && headers && headers.length > 0) {
-    sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+  if (headers && headers.length > 0) {
+    if (sheet.getLastRow() === 0 || sheet.getLastColumn() < headers.length) {
+      sheet.getRange(1, 1, 1, headers.length).setValues([headers]);
+    }
   }
   return sheet;
 }
@@ -219,7 +221,7 @@ function handleQueueAdd_(ss, payload) {
   var requestedBy = String(payload.requestedBy || 'web').trim().slice(0, 80);
   var nextRow = Math.max(2, sheet.getLastRow() + 1);
   sheet.getRange(nextRow, 1, 1, QUEUE_HEADERS.length).setValues([[
-    id, createdAt, targetPc, jobKey, jobLabel, mode, 'PENDING', '', '', '', requestedBy
+    id, createdAt, targetPc, jobKey, jobLabel, mode, 'PENDING', '', '', '', requestedBy, '', 'Đang chờ máy nhận lệnh...', createdAt
   ]]);
   return jsonOut_({
     ok: true,
@@ -281,9 +283,13 @@ function handleQueueClaim_(ss, payload) {
       var claimNote = pcName ? ('Đang chạy trên ' + pcName) : 'Đang chạy';
       sheet.getRange(rowNum, 7, 1, 2).setValues([['RUNNING', startedAt]]);
       sheet.getRange(rowNum, 10).setValue(claimNote);
+      sheet.getRange(rowNum, 12, 1, 3).setValues([['0/0', 'Đã nhận lệnh trên ' + (pcName || 'PC'), startedAt]]);
       vals[i][6] = 'RUNNING';
       vals[i][7] = startedAt;
       vals[i][9] = claimNote;
+      vals[i][11] = '0/0';
+      vals[i][12] = 'Đã nhận lệnh trên ' + (pcName || 'PC');
+      vals[i][13] = startedAt;
       return jsonOut_({
         ok: true,
         action: 'queue_claim',
@@ -300,13 +306,76 @@ function handleQueueClaim_(ss, payload) {
   });
 }
 
+function handleQueueProgress_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var id = String(payload.id || '').trim();
+  if (!id) {
+    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_progress' });
+  }
+  var currentStep = String(payload.currentStep || '').trim().slice(0, 32);
+  var stepLabel = String(payload.stepLabel || payload.message || '').trim().slice(0, 200);
+  var updatedAt = nowIso_();
+  var lr = sheet.getLastRow();
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === id) {
+        var rowNum = i + 2;
+        var curStatus = String(vals[i][6] || '').trim().toUpperCase();
+        sheet.getRange(rowNum, 12, 1, 3).setValues([[currentStep, stepLabel, updatedAt]]);
+        return jsonOut_({
+          ok: true,
+          action: 'queue_progress',
+          id: id,
+          status: curStatus,
+          currentStep: currentStep,
+          stepLabel: stepLabel,
+          updatedAt: updatedAt,
+          cancelRequested: (curStatus === 'CANCEL')
+        });
+      }
+    }
+  }
+  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });
+}
+
+function handleQueueCancel_(ss, payload) {
+  var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
+  var id = String(payload.id || '').trim();
+  if (!id) {
+    return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_cancel' });
+  }
+  var now = nowIso_();
+  var reason = String(payload.message || 'Đã gửi lệnh hủy từ Web').slice(0, 300);
+  var lr = sheet.getLastRow();
+  if (lr >= 2) {
+    var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
+    for (var i = vals.length - 1; i >= 0; i--) {
+      if (String(vals[i][0] || '').trim() === id) {
+        var rowNum = i + 2;
+        var curStatus = String(vals[i][6] || '').trim().toUpperCase();
+        if (curStatus === 'DONE' || curStatus === 'ERROR' || curStatus === 'CANCEL') {
+          return jsonOut_({ ok: true, action: 'queue_cancel', id: id, status: curStatus, alreadyFinal: true });
+        }
+        sheet.getRange(rowNum, 7).setValue('CANCEL');
+        sheet.getRange(rowNum, 9, 1, 2).setValues([[now, reason]]);
+        sheet.getRange(rowNum, 13, 1, 2).setValues([[reason, now]]);
+        appendLogRow_(ss, vals[i][2], vals[i][3], 'CANCEL', '', reason);
+        return jsonOut_({ ok: true, action: 'queue_cancel', id: id, status: 'CANCEL', updatedAt: now });
+      }
+    }
+  }
+  return jsonOut_({ ok: false, error: 'Không tìm thấy lệnh id=' + id });
+}
+
 function handleQueueDone_(ss, payload) {
   var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
   var id = String(payload.id || '').trim();
   if (!id) {
     return jsonOut_({ ok: false, error: 'Thiếu id lệnh queue_done' });
   }
-  var nextStatus = String(payload.status || 'DONE').trim().toUpperCase() === 'ERROR' ? 'ERROR' : 'DONE';
+  var rawStatus = String(payload.status || 'DONE').trim().toUpperCase();
+  var nextStatus = rawStatus === 'ERROR' ? 'ERROR' : (rawStatus === 'CANCEL' ? 'CANCEL' : 'DONE');
   var finishedAt = nowIso_();
   var resultMsg = String(payload.resultMsg || payload.message || '').slice(0, 500);
   var pcName = String(payload.pcName || payload.targetPc || '').trim().slice(0, 80);
@@ -319,6 +388,7 @@ function handleQueueDone_(ss, payload) {
         var rowNum = i + 2;
         sheet.getRange(rowNum, 7).setValue(nextStatus);
         sheet.getRange(rowNum, 9, 1, 2).setValues([[finishedAt, resultMsg]]);
+        sheet.getRange(rowNum, 13, 1, 2).setValues([[resultMsg || nextStatus, finishedAt]]);
         appendLogRow_(ss, pcName || vals[i][2], vals[i][3], nextStatus, writtenRows, resultMsg);
         return jsonOut_({
           ok: true,
@@ -361,7 +431,7 @@ function doGet() {
   return jsonOut_({
     ok: true,
     service: 'duongkaka-auto-ggs',
-    version: '2.0.0',
+    version: '2.1.0',
     hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),
     requiresSecret: Boolean(SHARED_SECRET),
     supports: [
@@ -371,6 +441,8 @@ function doGet() {
       'queue_add',
       'queue_list',
       'queue_claim',
+      'queue_progress',
+      'queue_cancel',
       'queue_done',
       'log_add',
       'log_list'
@@ -399,6 +471,8 @@ function doPost(e) {
     if (action === 'queue_add') return handleQueueAdd_(ss, payload);
     if (action === 'queue_list') return handleQueueList_(ss, payload);
     if (action === 'queue_claim') return handleQueueClaim_(ss, payload);
+    if (action === 'queue_progress') return handleQueueProgress_(ss, payload);
+    if (action === 'queue_cancel') return handleQueueCancel_(ss, payload);
     if (action === 'queue_done') return handleQueueDone_(ss, payload);
     if (action === 'log_add') return handleLogAdd_(ss, payload);
     if (action === 'log_list') return handleLogList_(ss, payload);
