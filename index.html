@@ -142,7 +142,7 @@
             </div>
             <div class="flex flex-col">
               <span class="font-headline text-title-lg text-light-on-surface">duongkaka auto</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v1.1</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v3.1</span>
             </div>
           </div>
           <button id="btn-theme-toggle" type="button" title="Chuyển sáng / tối" aria-label="Chuyển sáng tối" class="p-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface">
@@ -703,7 +703,7 @@
                 </label>
                 <label class="md:col-span-3 flex flex-col gap-1">
                   <span class="font-label text-label-sm text-light-on-surface-variant">Connection / Hệ thống (tùy chọn)</span>
-                  <input id="job-login-conn" type="text" value="TBS System" placeholder="vd: TBS System, PRD (để trống = bỏ qua)" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
+                  <input id="job-login-conn" type="text" value="" placeholder="Để trống = gọi SAP → tự Enter → tự điền User/Pass" class="w-full rounded border-light-outline-variant bg-light-surface-container-lowest font-mono text-mono-sm px-gutter-sm py-1.5 text-light-on-surface">
                 </label>
                 <label class="md:col-span-1 flex flex-col gap-1">
                   <span class="font-label text-label-sm text-light-on-surface-variant">Client</span>
@@ -1714,7 +1714,7 @@
               sub: 'ZWMS (TBS System) · Thời gian chờ tính theo giây',
               custom: false,
               steps: [
-                { type: 'Đăng nhập', mode: 'zwms', user: 'zwmstk', connection: 'TBS System', detail: 'Mở saplogon.exe & đăng nhập ZWMS (TBS System) · User: zwmstk', qty: 1, delay: '2 giây' },
+                { type: 'Đăng nhập', mode: 'zwms', user: 'zwmstk', connection: '', detail: 'Mở saplogon.exe → Enter → điền User: zwmstk / Pass', qty: 1, delay: '2 giây' },
                 { type: 'Nhập mã', detail: 'C02', qty: 1, delay: '1 giây' },
                 { type: 'Dán List', detail: 'Dán List 1 (Ch*, Da*, PL*, TM*)', qty: 1, delay: '1 giây' },
                 { type: 'Chọn phím', detail: 'F8 (Thực thi truy vấn)', qty: 1, delay: '2 giây' },
@@ -2938,13 +2938,13 @@
             title: `Chuỗi thao tác: ${label}`,
             label,
             mode: 'zwms',
-            sub: `ZWMS (${zProf.connection || 'TBS System'}) · Đăng nhập → Chọn file bất kỳ → Setup phím`,
+            sub: `ZWMS${zProf.connection ? ' (' + zProf.connection + ')' : ''} · Đăng nhập → Chọn file bất kỳ → Setup phím`,
             custom: true,
             onDashboard: true,
             enabledOnDashboard: true,
             schedule: { enabled: false, time: '08:00', days: [1, 2, 3, 4, 5], lastRunKey: '' },
             steps: [
-              { type: 'Đăng nhập', mode: 'zwms', user: zProf.user || 'zwmstk', connection: zProf.connection || 'TBS System', client: zProf.client || '', detail: `Mở saplogon.exe & đăng nhập ZWMS (${zProf.connection || 'TBS System'}) · User: ${zProf.user || 'zwmstk'}`, qty: 1, delay: '3 giây' },
+              { type: 'Đăng nhập', mode: 'zwms', user: zProf.user || 'zwmstk', connection: zProf.connection || '', client: zProf.client || '', detail: `Mở saplogon.exe → Enter → điền User: ${zProf.user || 'zwmstk'} / Pass`, qty: 1, delay: '3 giây' },
               { type: 'Nhập mã', detail: 'ZWMS_UPLOAD', value: 'ZWMS_UPLOAD', qty: 1, delay: '0.5 giây' },
               { type: 'Chọn phím', detail: 'Enter', value: 'Enter', qty: 1, delay: '1.5 giây' },
               { type: 'Chọn file upload', uploadDir: u.dir, uploadFile: u.file, uploadPick: u.pick, uploadTrigger: 'f4', value: u.full, detail: u.detail, qty: 1, delay: '1 giây' },
@@ -4279,7 +4279,7 @@ Global $g_SapUser = IniRead($g_IniPath, "SAP", "SAP_USER", ${au3Str(sapProf.user
 Global $g_SapPass = IniRead($g_IniPath, "SAP", "SAP_PASS", "")
 
 Global $g_ZwmsPath = IniRead($g_IniPath, "ZWMS", "ZWMS_PATH", ${au3Str(zwmsProf.exePath || state.sapPath || DEFAULT_SAP_PATH)})
-Global $g_ZwmsConn = IniRead($g_IniPath, "ZWMS", "ZWMS_CONN", ${au3Str(zwmsProf.connection || 'TBS System')})
+Global $g_ZwmsConn = IniRead($g_IniPath, "ZWMS", "ZWMS_CONN", ${au3Str(zwmsProf.connection || '')})
 Global $g_ZwmsClient = IniRead($g_IniPath, "ZWMS", "ZWMS_CLIENT", ${au3Str(zwmsProf.client || '')})
 Global $g_ZwmsUser = IniRead($g_IniPath, "ZWMS", "ZWMS_USER", ${au3Str(zwmsProf.user || '')})
 Global $g_ZwmsPass = IniRead($g_IniPath, "ZWMS", "ZWMS_PASS", "")
@@ -5580,7 +5580,7 @@ EndFunc`;
           '',
           '[ZWMS]',
           `ZWMS_PATH=${au3IniVal(zwmsProf.exePath || state.sapPath || DEFAULT_SAP_PATH)}`,
-          `ZWMS_CONN=${au3IniVal(zwmsProf.connection || 'TBS System')}`,
+          `ZWMS_CONN=${au3IniVal(zwmsProf.connection || '')}`,
           `ZWMS_CLIENT=${au3IniVal(zwmsProf.client || '')}`,
           `ZWMS_USER=${au3IniVal(zwmsProf.user || '')}`,
           `ZWMS_PASS=${au3IniVal(zwmsPass)}`,
@@ -6240,7 +6240,7 @@ EndFunc`;
           if (job) {
             job.mode = nextMode;
             job.sub = nextMode === 'zwms'
-              ? `ZWMS (${state.loginProfiles.zwms.connection || 'TBS System'}) · Thời gian chờ tính theo giây`
+              ? `ZWMS${state.loginProfiles.zwms.connection ? ' (' + state.loginProfiles.zwms.connection + ')' : ''} · Thời gian chờ tính theo giây`
               : 'SAP chuẩn · Thời gian chờ tính theo giây';
           }
           syncJobLoginCardUI(nextMode);
