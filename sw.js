@@ -1,5 +1,5 @@
-const CACHE_NAME = 'duongkaka-auto-v2.11';
-const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE_NAME = 'le-duong-auto-v3.2';
+const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.jpg', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

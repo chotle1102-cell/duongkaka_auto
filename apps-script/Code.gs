@@ -1,5 +1,5 @@
 /**
- * duongkaka auto — Google Apps Script Receiver & Pull-Queue (v2.1.0)
+ * Lê Dương Auto — Google Apps Script Receiver & Pull-Queue (v2.1.0)
  * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version
  * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)
  *
