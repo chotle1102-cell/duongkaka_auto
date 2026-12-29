@@ -140,7 +140,7 @@
             <img src="logo.jpg" alt="Logo Lê Dương Auto" class="w-10 h-10 rounded-md object-cover shrink-0 border border-light-outline-variant shadow-sm">
             <div class="flex flex-col min-w-0">
               <span class="font-headline text-title-lg text-light-on-surface leading-tight truncate">Lê Dương Auto</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v3.3</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v3.4</span>
             </div>
           </div>
           <button id="btn-theme-toggle" type="button" title="Chuyển sáng / tối" aria-label="Chuyển sáng tối" class="p-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface">
@@ -1164,7 +1164,7 @@
                   <input id="acc-sap-user" type="text" placeholder="vd: sap" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5">
                 </label>
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu phiên (không lưu ổ cứng)</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu (tự đưa vào AutoIt ZIP)</span>
                   <input id="acc-pass-sap" type="password" placeholder="Nhập khi dùng phiên này..." autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5">
                 </label>
               </div>
@@ -1220,7 +1220,7 @@
                   <input id="acc-zwms-user" type="text" placeholder="vd: zwmstk" class="rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5">
                 </label>
                 <label class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu phiên (không lưu ổ cứng)</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Mật khẩu (tự đưa vào AutoIt ZIP)</span>
                   <input id="acc-pass-zwms" type="password" placeholder="Nhập khi dùng phiên này..." autocomplete="off" class="w-full rounded border-light-outline-variant bg-light-surface font-mono text-mono-sm px-gutter-sm py-1.5">
                 </label>
               </div>
@@ -1425,8 +1425,8 @@
                 <span>Khóa chuột/phím khi chạy <span class="text-light-on-surface-variant">(bật <code class="font-mono text-mono-sm">#RequireAdmin</code> + <code class="font-mono text-mono-sm">BlockInput</code>)</span></span>
               </label>
               <label class="flex items-start gap-2 text-body-sm text-light-on-surface cursor-pointer">
-                <input id="autoit-opt-include-pass" type="checkbox" class="mt-1 rounded border-light-outline-variant">
-                <span>Kèm mật khẩu phiên vào <code class="font-mono text-mono-sm">config.ini</code> <span class="text-light-error text-[12px]">(mặc định TẮT để an toàn — nếu để trống AutoIt sẽ hỏi mật khẩu khi chạy)</span></span>
+                <input id="autoit-opt-include-pass" type="checkbox" checked class="mt-1 rounded border-light-outline-variant accent-light-primary">
+                <span>Tự lấy mật khẩu từ tab <strong>3. Tài khoản &amp; Sheet</strong> vào <code class="font-mono text-mono-sm">config.ini</code> <span class="text-light-on-surface-variant text-[12px]">(mặc định BẬT để chạy thẳng không hỏi lại — bỏ tick nếu muốn hỏi khi chạy; không chia sẻ file ZIP này)</span></span>
               </label>
             </div>
 
@@ -3628,8 +3628,13 @@
       if (btnSimpleExportZip) {
         btnSimpleExportZip.addEventListener('click', () => {
           const jk = (simpleJobSelectEl && simpleJobSelectEl.value) || state.currentJobKey;
-          exportAutoItZip([jk]);
-          setSimpleStatus(`✓ Đã xuất ZIP AutoIt cho "${(state.jobs[jk] && state.jobs[jk].label) || jk}". Giải nén & chạy RUN_QUEUE.bat!`, false);
+          const res = exportAutoItZip([jk]);
+          const modeOfJob = inferJobMode(state.jobs[jk], jk);
+          const hasPw = res && res.pwTags && res.pwTags.includes(modeOfJob === 'zwms' ? 'ZWMS' : 'SAP');
+          const hint = hasPw
+            ? 'Đã tự lấy mật khẩu từ Tab 3 vào config.ini (chạy thẳng không hỏi lại!).'
+            : 'Chưa nhập mật khẩu ở Tab 3 — hãy nhập ở Tab 3 rồi tải lại nếu không muốn hiện ô hỏi.';
+          setSimpleStatus(`✓ Đã xuất ZIP AutoIt cho "${(state.jobs[jk] && state.jobs[jk].label) || jk}". ${hint}`, false);
         });
       }
       const btnLiveRefresh = document.getElementById('btn-live-refresh');
@@ -4164,7 +4169,7 @@
         return {
           showMsgBox: showMsgEl ? showMsgEl.checked : true,
           lockInput: lockEl ? lockEl.checked : false,
-          includePass: incPassEl ? incPassEl.checked : false
+          includePass: incPassEl ? incPassEl.checked : true
         };
       }
 
@@ -5730,7 +5735,7 @@ EndFunc`;
           `GGS_SHEET_ID=${au3IniVal(extractSheetId(ggsProf.ggsLink || state.ggsLink))}`,
           `GGS_SHEET_NAME=${au3IniVal(ggsProf.ggsSheetName || state.ggsSheetName || '')}`,
           `GGS_MODE=${au3IniVal(ggsProf.ggsMode || state.ggsMode || 'clear_keep_header')}`,
-          'GGS_SECRET=',
+          `GGS_SECRET=${au3IniVal(opts.includePass && typeof getLiveGgsSecret === 'function' ? getLiveGgsSecret() : '')}`,
           '',
           '[CLOUD]',
           `PC_NAME=${au3IniVal(state.cloudTargetPc || 'PC-KHO')}`,
@@ -5973,13 +5978,21 @@ EndFunc`;
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
         const kb = Math.max(1, Math.round(zipBytes.length / 1024));
-        const msg = `Đã xuất ${fname} (${kb} KB · ${files.length} file · ${jobKeys.length} Job). Giải nén và bấm RUN_AUTOIT.bat!`;
+        const hasSapPw = !!(opts.includePass && getActiveSessionPass('sap'));
+        const hasZwmsPw = !!(opts.includePass && getActiveSessionPass('zwms'));
+        const pwTags = [];
+        if (hasSapPw) pwTags.push('SAP');
+        if (hasZwmsPw) pwTags.push('ZWMS');
+        const pwNote = pwTags.length
+          ? `Đã kèm mật khẩu ${pwTags.join('/')} từ Tab 3 vào config.ini (chạy thẳng không hỏi lại — không chia sẻ ZIP này!).`
+          : (opts.includePass ? 'Chưa nhập mật khẩu ở Tab 3 — khi chạy sẽ hiện ô nhập.' : 'Đã tắt kèm mật khẩu — khi chạy sẽ hiện ô nhập.');
+        const msg = `Đã xuất ${fname} (${kb} KB · ${files.length} file · ${jobKeys.length} Job). ${pwNote}`;
         if (statusEl) {
           statusEl.textContent = msg;
           statusEl.className = 'font-body text-[12px] text-success text-center font-medium break-words [overflow-wrap:anywhere]';
         }
-        appendLog(msg + (opts.includePass ? ' [Cảnh báo: đã kèm mật khẩu phiên trong config.ini]' : ' [An toàn: không kèm mật khẩu]'), 'ok');
-        return { filename: fname, size: zipBytes.length, filesCount: files.length, jobKeys };
+        appendLog(msg, 'ok');
+        return { filename: fname, size: zipBytes.length, filesCount: files.length, jobKeys, pwTags };
       }
 
 
@@ -6043,7 +6056,7 @@ EndFunc`;
         if (accSapGgsLinkEl) accSapGgsLinkEl.value = s.ggsLink || state.ggsLink || '';
         if (accSapGgsTabEl) accSapGgsTabEl.value = s.ggsSheetName || '';
         if (accSapGgsModeEl) accSapGgsModeEl.value = s.ggsMode || 'clear_keep_header';
-        if (accPassSapEl) accPassSapEl.value = sessionPasswords.sap || '';
+        if (accPassSapEl && accPassSapEl.value !== (sessionPasswords.sap || '') && document.activeElement !== accPassSapEl) accPassSapEl.value = sessionPasswords.sap || '';
 
         if (accZwmsUserEl) accZwmsUserEl.value = z.user || '';
         if (accZwmsConnEl) accZwmsConnEl.value = z.connection || '';
@@ -6052,7 +6065,7 @@ EndFunc`;
         if (accZwmsGgsLinkEl) accZwmsGgsLinkEl.value = z.ggsLink || state.ggsLink || '';
         if (accZwmsGgsTabEl) accZwmsGgsTabEl.value = z.ggsSheetName || '';
         if (accZwmsGgsModeEl) accZwmsGgsModeEl.value = z.ggsMode || 'clear_keep_header';
-        if (accPassZwmsEl) accPassZwmsEl.value = sessionPasswords.zwms || '';
+        if (accPassZwmsEl && accPassZwmsEl.value !== (sessionPasswords.zwms || '') && document.activeElement !== accPassZwmsEl) accPassZwmsEl.value = sessionPasswords.zwms || '';
 
         if (accGgsWebAppEl) accGgsWebAppEl.value = state.ggsWebAppUrl || '';
       }
