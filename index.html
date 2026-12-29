@@ -140,7 +140,7 @@
             <img src="logo.jpg" alt="Logo Lê Dương Auto" class="w-10 h-10 rounded-md object-cover shrink-0 border border-light-outline-variant shadow-sm">
             <div class="flex flex-col min-w-0">
               <span class="font-headline text-title-lg text-light-on-surface leading-tight truncate">Lê Dương Auto</span>
-              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v3.2</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant">Windows RPA · v3.3</span>
             </div>
           </div>
           <button id="btn-theme-toggle" type="button" title="Chuyển sáng / tối" aria-label="Chuyển sáng tối" class="p-1.5 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface-variant hover:text-light-on-surface">
@@ -293,7 +293,11 @@
               </button>
             </div>
           </div>
-          <div id="simple-status-line" class="font-mono text-[12px] text-light-on-surface-variant break-words">Sẵn sàng. Đã bỏ hẳn Local Agent/cổng 8765 — chỉ cần chọn Job rồi bấm chạy!</div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-light-outline-variant/60">
+            <span id="simple-cloud-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]">Chế độ: Mô phỏng trên app (chưa gắn Google Sheets)</span>
+            <button type="button" data-jump-tab="accounts" id="btn-simple-setup-ggs" class="text-[11px] font-label text-light-primary hover:underline">Gắn link Web App /exec để chạy thật PC →</button>
+          </div>
+          <div id="simple-status-line" class="font-mono text-[12px] text-light-on-surface-variant break-words">Sẵn sàng. Chọn Job rồi bấm <strong>1. Chạy trên app</strong> hoặc <strong>2. Tải AutoIt</strong>.</div>
         </div>
 
         <!-- LIVE STEP-BY-STEP TRACKER (Theo dõi từng bước từ _QUEUE hoặc Mô phỏng) -->
@@ -2416,7 +2420,17 @@
           stepsListEl.innerHTML = `<div class="p-gutter-md rounded border border-dashed border-light-outline-variant text-center font-body text-body-sm text-light-on-surface-variant">Chưa có bước nào. Hãy bấm <strong>Setup auto mẫu</strong> hoặc chọn nhanh ở trên để thêm bước.</div>`;
           return;
         }
-        stepsListEl.innerHTML = job.steps.map((s, i) => `
+        const _loginModeCounts = {};
+        job.steps.forEach((st) => {
+          if (st.type === 'Đăng nhập' && !st.overrideProfile) {
+            const lm = String(st.mode || m || 'sap').toLowerCase();
+            _loginModeCounts[lm] = (_loginModeCounts[lm] || 0) + 1;
+          }
+        });
+        const _dupWarnHtml = Object.keys(_loginModeCounts).some((k) => _loginModeCounts[k] > 1)
+          ? '<div class="rounded border border-warning bg-warning-container/60 px-3 py-1.5 text-[12px] text-light-on-surface mb-1">⚠ Job này đang có <strong>nhiều hơn 1 bước Đăng nhập cùng chế độ</strong>. Khi xuất AutoIt hệ thống sẽ tự bỏ qua bước trùng, anh có thể xóa bớt bước thừa cho gọn!</div>'
+          : '';
+        stepsListEl.innerHTML = _dupWarnHtml + job.steps.map((s, i) => `
           <div class="grid grid-cols-12 items-center gap-gutter-sm px-gutter-md py-2 rounded bg-light-surface-container-low border border-light-outline-variant">
             <div class="col-span-1">
               <span class="font-mono text-mono-sm px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-primary tabular-nums">${String(i + 1).padStart(2, '0')}</span>
@@ -3405,6 +3419,23 @@
       const simpleJobSelectEl = document.getElementById('simple-job-select');
       const simpleStatusLineEl = document.getElementById('simple-status-line');
 
+      function refreshSimpleCloudBadge() {
+        const badge = document.getElementById('simple-cloud-badge');
+        const setupBtn = document.getElementById('btn-simple-setup-ggs');
+        if (!badge) return;
+        const url = (typeof getLiveGgsWebAppUrl === 'function') ? getLiveGgsWebAppUrl() : '';
+        const pc = (typeof getTargetPcValue === 'function') ? getTargetPcValue() : (state.cloudTargetPc || 'PC-KHO');
+        if (url) {
+          badge.textContent = `Sẵn sàng chạy thật qua Google Sheets · Máy: ${pc}`;
+          badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-[11px]';
+          if (setupBtn) { setupBtn.hidden = true; setupBtn.classList.add('hidden'); }
+        } else {
+          badge.textContent = 'Chế độ: Mô phỏng trên app (chưa gắn Google Sheets /exec)';
+          badge.className = 'inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-[11px]';
+          if (setupBtn) { setupBtn.hidden = false; setupBtn.classList.remove('hidden'); }
+        }
+      }
+
       function setSimpleStatus(msg, isError) {
         if (!simpleStatusLineEl) return;
         simpleStatusLineEl.textContent = msg;
@@ -3417,6 +3448,7 @@
         if (cloudTargetPcEl && cloudTargetPcEl.value !== clean) cloudTargetPcEl.value = clean;
         if (simpleTargetPcEl && simpleTargetPcEl.value !== clean) simpleTargetPcEl.value = clean;
         saveState();
+        if (typeof refreshSimpleCloudBadge === 'function') refreshSimpleCloudBadge();
       }
 
       function renderLiveTracker(item) {
@@ -3465,7 +3497,13 @@
         barEl.className = 'h-full transition-all duration-300 ' + (st === 'ERROR' ? 'bg-light-error' : (st === 'DONE' ? 'bg-success' : (st === 'CANCEL' ? 'bg-light-outline' : 'bg-light-primary')));
 
         countEl.textContent = total > 0 ? `${Math.min(curIdx, total)}/${total}` : (item.currentStep || '--/--');
-        const stepTxt = item.stepLabel || item.resultMsg || (st === 'PENDING' ? 'Đang chờ PC nhận lệnh...' : '');
+        let stepTxt = item.stepLabel || item.resultMsg || (st === 'PENDING' ? 'Đang chờ máy Windows (RUN_QUEUE.bat) nhận lệnh...' : '');
+        if (st === 'PENDING' && item.createdAt && String(item.id || '').indexOf('SIM_') !== 0) {
+          const ageSec = Math.round((Date.now() - Date.parse(item.createdAt)) / 1000);
+          if (!isNaN(ageSec) && ageSec >= 25) {
+            stepTxt = `Chờ ${ageSec}s chưa thấy máy nhận — kiểm tra: (1) đã mở RUN_QUEUE.bat trên PC chưa, (2) PC_NAME trong config.ini có trùng "${item.targetPc || '*'}" chưa, (3) URL /exec đã deploy Code.gs v2.1.0 (Anyone) chưa!`;
+          }
+        }
         metaEl.textContent = `${item.jobLabel || item.jobKey} · Máy: ${item.targetPc || '*'}${stepTxt ? ' · ' + stepTxt : ''}`;
 
         if (jobSteps.length) {
@@ -3557,6 +3595,7 @@
           const jk = (simpleJobSelectEl && simpleJobSelectEl.value) || state.currentJobKey;
           const job = state.jobs && state.jobs[jk];
           if (!job) { setSimpleStatus('Chưa chọn Job hợp lệ.', true); return; }
+          refreshSimpleCloudBadge();
           if (getLiveGgsWebAppUrl()) {
             setSimpleStatus(`Đang gửi lệnh "${job.label || jk}" qua Google Sheets (_QUEUE HTTPS)...`, false);
             await enqueueJobToCloud(jk);
@@ -4210,9 +4249,17 @@
           const fnName = `_RunJob_${idx + 1}_${au3SafeIdent(k)}`;
           const jMode = inferJobMode(j, k);
           const jExcel = getJobExcelPath(k);
+          const seenLoginModesInJob = new Set();
           const stepLines = steps.length
             ? steps.map((st, si) => {
               const stepDesc = `${au3Comment(st.type)}: ${au3Comment(st.detail).replace(/"/g, "'")}`;
+              if (st.type === 'Đăng nhập' && !st.overrideProfile) {
+                const lm = String(st.mode || jMode || 'sap').toLowerCase() === 'zwms' ? 'zwms' : 'sap';
+                if (seenLoginModesInJob.has(lm)) {
+                  return `    _ReportStep(${si + 1}, ${steps.length}, "Bỏ qua Đăng nhập trùng (${lm})")\n    _LogWrite("  [Chống đăng nhập 2 lần] Đã bỏ qua bước Đăng nhập trùng chế độ: ${lm}")`;
+                }
+                seenLoginModesInJob.add(lm);
+              }
               return `    _ReportStep(${si + 1}, ${steps.length}, "${stepDesc}")\n    If $g_CancelRequested Then Return\n${stepToAutoIt(st, { hasExcelActions, defaultExcelPath: jExcel, jobMode: jMode })}`;
             }).join('\n\n')
             : '    _LogWrite("  (Job chưa có bước nào)")';
@@ -4257,6 +4304,7 @@ Global $g_QueueMode = False
 Global $g_ActiveQueueId = ""
 Global $g_CancelRequested = False
 Global $g_LastUploadedRows = 0
+Global $g_LoggedInModes = "|" 
 For $iCmd = 1 To $CmdLine[0]
     If StringLower($CmdLine[$iCmd]) = "/silent" Or StringLower($CmdLine[$iCmd]) = "-silent" Then $g_Silent = True
     If StringLower($CmdLine[$iCmd]) = "/queue" Or StringLower($CmdLine[$iCmd]) = "-queue" Then
@@ -4443,17 +4491,79 @@ Func _OpenApp($target)
     EndIf
 EndFunc
 
+Func _IsSapGuiPid($iPid)
+    If $iPid <= 0 Then Return False
+    Local $aProcs = ProcessList()
+    If @error Or Not IsArray($aProcs) Then Return False
+    For $i = 1 To $aProcs[0][0]
+        If $aProcs[$i][1] = $iPid Then
+            Local $pn = StringLower($aProcs[$i][0])
+            If $pn = "saplogon.exe" Or $pn = "saplgpad.exe" Or $pn = "sapgui.exe" Then Return True
+            Return False
+        EndIf
+    Next
+    Return False
+EndFunc
+
+Func _FindSapGuiWindow($bLoggedInOnly = False)
+    Local $aWins = WinList()
+    If @error Or Not IsArray($aWins) Then Return 0
+    For $i = 1 To $aWins[0][0]
+        Local $sTitle = StringStripWS($aWins[$i][0], 3)
+        Local $hWnd = $aWins[$i][1]
+        If $sTitle = "" Then ContinueLoop
+        If Not BitAND(WinGetState($hWnd), 2) Then ContinueLoop
+        If StringInStr($sTitle, "SAP Logon") > 0 Then ContinueLoop
+        If StringInStr($sTitle, "SAP GUI Security") > 0 Then ContinueLoop
+        If StringInStr($sTitle, "Lê Dương Auto") > 0 Then ContinueLoop
+        Local $iPid = WinGetProcess($hWnd)
+        If Not _IsSapGuiPid($iPid) Then ContinueLoop
+        If $bLoggedInOnly Then
+            If $sTitle = "SAP" Then ContinueLoop
+            Return $hWnd
+        EndIf
+        Return $hWnd
+    Next
+    Return 0
+EndFunc
+
 Func _DoLogin($mode, $exePath, $conn, $client, $user, ByRef $pass, $waitMs)
     $g_JustOpenedBrowser = False
     Local $modeName = "SAP chuẩn"
     If $mode = "zwms" Then $modeName = "ZWMS riêng"
+    Local $isWeb = StringRegExp($exePath, "(?i)^https?://")
 
-    ; 1. Kiểm tra xem session SAP/ZWMS đã đăng nhập sẵn chưa (qua SAP GUI Scripting)
+    ; 0. Chống đăng nhập 2 lần trong cùng phiên chạy
+    If StringInStr($g_LoggedInModes, "|" & $mode & "|") > 0 And Not $isWeb Then
+        Local $hExistRun = _FindSapGuiWindow(True)
+        If $hExistRun = 0 Then $hExistRun = _FindSapGuiWindow(False)
+        If $hExistRun <> 0 Then
+            WinActivate($hExistRun)
+            WinWaitActive($hExistRun, "", 3)
+            If $g_MaximizeSap Then WinSetState($hExistRun, "", @SW_MAXIMIZE)
+            _LogWrite("[" & $modeName & "] Đã đăng nhập trong lượt chạy này — bỏ qua đăng nhập lần 2.")
+            Return
+        EndIf
+    EndIf
+
+    ; 1. Kiểm tra xem SAP/ZWMS đã đăng nhập sẵn trên Windows chưa (cả COM lẫn Win32)
     Local $oSess = _FindSapSession($conn)
-    If IsObj($oSess) Then
+    If IsObj($oSess) And Not $isWeb Then
         Local $oChkUser = $oSess.findById("wnd[0]/usr/txtRSYST-BNAME", False)
         If Not IsObj($oChkUser) Then
+            $g_LoggedInModes &= $mode & "|"
             _LogWrite("[" & $modeName & "] Phát hiện đã đăng nhập sẵn (Tx=" & String($oSess.Info.Transaction) & ") — bỏ qua bước điền User/Pass.")
+            Return
+        EndIf
+    EndIf
+    If Not $isWeb Then
+        Local $hReadyWin = _FindSapGuiWindow(True)
+        If $hReadyWin <> 0 And Not IsObj($oSess) Then
+            WinActivate($hReadyWin)
+            WinWaitActive($hReadyWin, "", 5)
+            If $g_MaximizeSap Then WinSetState($hReadyWin, "", @SW_MAXIMIZE)
+            $g_LoggedInModes &= $mode & "|"
+            _LogWrite("[" & $modeName & "] Phát hiện cửa sổ SAP đã đăng nhập sẵn ('" & WinGetTitle($hReadyWin) & "') — bỏ qua mở lại & điền User/Pass.")
             Return
         EndIf
     EndIf
@@ -4469,75 +4579,80 @@ Func _DoLogin($mode, $exePath, $conn, $client, $user, ByRef $pass, $waitMs)
         If $g_LockInput Then BlockInput(1)
     EndIf
 
-    ; 2. Mở URL web hoặc ứng dụng SAP Logon (chỉ mở khi chưa có màn hình đăng nhập)
-    If StringRegExp($exePath, "(?i)^https?://") Then
+    ; 2. Mở URL web hoặc SAP Logon (CHỈ mở saplogon.exe khi chưa có SAP Logon & chưa có màn hình SAP login)
+    Local $hLoginWin = 0
+    If $isWeb Then
         ShellExecute($exePath)
         Sleep($waitMs)
     ElseIf Not IsObj($oSess) Then
-        If FileExists($exePath) Then
-            Run('"' & $exePath & '"')
+        $hLoginWin = _FindSapGuiWindow(False)
+        If $hLoginWin <> 0 Then
+            WinActivate($hLoginWin)
+            WinWaitActive($hLoginWin, "", 5)
+            If $g_MaximizeSap Then WinSetState($hLoginWin, "", @SW_MAXIMIZE)
+            _LogWrite("[" & $modeName & "] Đã có sẵn cửa sổ SAP ('" & WinGetTitle($hLoginWin) & "') — không mở thêm saplogon.exe.")
         Else
-            _LogWrite("Cảnh báo: không thấy đường dẫn " & $exePath & " — tiếp tục nếu cửa sổ đang mở.")
-        EndIf
-        ; Chờ cửa sổ SAP Logon xuất hiện thay vì ngủ cứng
-        Local $hLogon = WinWait("SAP Logon", "", 15)
-        If $hLogon Then
-            WinActivate($hLogon)
-            WinWaitActive($hLogon, "", 5)
-            If $g_MaximizeSap Then WinSetState($hLogon, "", @SW_MAXIMIZE)
-        Else
-            Sleep($waitMs)
-        EndIf
-
-        ; Tìm và mở kết nối (ZWMS) hoặc nhấn Enter trực tiếp (SAP chuẩn)
-        Local $tPrev = WinGetTitle("[ACTIVE]")
-        If $conn <> "" Then
-            Send("^f")
-            Sleep(300)
-            _PasteText($conn)
-            Sleep(300)
-            Send("{ENTER}")
-            Sleep(900)
-            ; Trên SAP Logon 750+, Enter đầu có khi chỉ lọc — gửi thêm Tab+Enter nếu vẫn ở SAP Logon
-            If StringInStr(WinGetTitle("[ACTIVE]"), "SAP Logon") > 0 Then
-                Send("{TAB}")
-                Sleep(150)
-                Send("{ENTER}")
-                Sleep(900)
+            Local $hLogon = WinGetHandle("SAP Logon")
+            If $hLogon = 0 Then
+                If FileExists($exePath) Then
+                    Run('"' & $exePath & '"')
+                Else
+                    _LogWrite("Cảnh báo: không thấy đường dẫn " & $exePath & " — tiếp tục nếu cửa sổ đang mở.")
+                EndIf
+                $hLogon = WinWait("SAP Logon", "", 15)
             EndIf
-            If StringInStr(WinGetTitle("[ACTIVE]"), "SAP Logon") > 0 Then
-                Send("{ENTER}")
-            EndIf
-        Else
-            _LogWrite("[" & $modeName & "] Đã mở SAP Logon — tự động nhấn Enter vào kết nối mặc định...")
-            Sleep(450)
-            Send("{ENTER}")
-            Sleep(950)
-            If StringInStr(WinGetTitle("[ACTIVE]"), "SAP Logon") > 0 Then
-                Send("{ENTER}")
+            If $hLogon <> 0 Then
+                WinActivate($hLogon)
+                WinWaitActive($hLogon, "", 5)
+                If $g_MaximizeSap Then WinSetState($hLogon, "", @SW_MAXIMIZE)
+                Sleep(450)
+                ; Gửi Enter ĐÚNG 1 LẦN để tránh mở 2 cửa sổ SAP khi mạng chậm!
+                If $conn <> "" Then
+                    Send("^f")
+                    Sleep(300)
+                    _PasteText($conn)
+                    Sleep(300)
+                    Send("{ENTER}")
+                    ; Chờ tối đa 3.5s; nếu SAP Logon 750+ chỉ lọc mà chưa mở cửa sổ mới thì mới gửi Tab+Enter 1 lần
+                    Local $tFilter = TimerInit()
+                    While TimerDiff($tFilter) < 3500
+                        If _FindSapGuiWindow(False) <> 0 Or IsObj(_FindSapSession($conn)) Then ExitLoop
+                        Sleep(250)
+                    WEnd
+                    If _FindSapGuiWindow(False) = 0 And Not IsObj(_FindSapSession($conn)) And StringInStr(WinGetTitle("[ACTIVE]"), "SAP Logon") > 0 Then
+                        Send("{TAB}")
+                        Sleep(150)
+                        Send("{ENTER}")
+                    EndIf
+                Else
+                    _LogWrite("[" & $modeName & "] Đã mở SAP Logon — nhấn Enter ĐÚNG 1 LẦN vào kết nối mặc định...")
+                    Send("{ENTER}")
+                EndIf
+                ; Chờ tối đa 25s cho cửa sổ đăng nhập SAP thực sự mở ra (TUYỆT ĐỐI không gửi thêm Enter lặp!)
+                Local $tConnStart = TimerInit()
+                While TimerDiff($tConnStart) < 25000
+                    $oSess = _FindSapSession($conn)
+                    If IsObj($oSess) Then ExitLoop
+                    $hLoginWin = _FindSapGuiWindow(False)
+                    If $hLoginWin <> 0 Then ExitLoop
+                    Sleep(250)
+                WEnd
+                Sleep(550)
+            Else
+                Sleep($waitMs)
             EndIf
         EndIf
-        ; Chờ cửa sổ thực sự chuyển khỏi SAP Logon (tối đa 30s)
-        Local $tConnStart = TimerInit()
-        While TimerDiff($tConnStart) < 30000
-            $oSess = _FindSapSession($conn)
-            If IsObj($oSess) Then ExitLoop
-            Local $tNow = WinGetTitle("[ACTIVE]")
-            If $tNow <> "" And StringInStr($tNow, "SAP Logon") = 0 And $tNow <> $tPrev Then ExitLoop
-            Sleep(250)
-        WEnd
-        Sleep(500)
     EndIf
 
-    ; 3. Nhận biết thông minh & điền Client / User / Pass bằng SAP GUI Scripting (chính xác 100%)
+    ; 3. Nhận biết thông minh & điền Client / User / Pass bằng SAP GUI Scripting (nếu IT mở Scripting)
     Local $tLoginStart = TimerInit()
-    While TimerDiff($tLoginStart) < 12000 And Not IsObj($oSess)
+    While TimerDiff($tLoginStart) < 6000 And Not IsObj($oSess) And Not $isWeb
         $oSess = _FindSapSession($conn)
         If IsObj($oSess) Then ExitLoop
         Sleep(250)
     WEnd
 
-    If IsObj($oSess) And Not StringRegExp($exePath, "(?i)^https?://") Then
+    If IsObj($oSess) And Not $isWeb Then
         Local $oClient = $oSess.findById("wnd[0]/usr/txtRSYST-MANDT", False)
         Local $oUser = $oSess.findById("wnd[0]/usr/txtRSYST-BNAME", False)
         Local $oPass = $oSess.findById("wnd[0]/usr/pwdRSYST-BCODE", False)
@@ -4547,31 +4662,46 @@ Func _DoLogin($mode, $exePath, $conn, $client, $user, ByRef $pass, $waitMs)
             If $user <> "" Then $oUser.text = $user
             If $pass <> "" Then $oPass.text = $pass
             $oSess.findById("wnd[0]").sendVKey(0)
-            ; Chờ qua màn hình đăng nhập
+            $g_LoggedInModes &= $mode & "|"
             _CaptureWaitSnapshot()
             _WaitForSapReady(30, "", 800)
-            ; Kiểm tra nếu vẫn còn popup Multiple Logon
             If WinExists("License Information for Multiple Logon") Then
                 _LogWrite("[CẢNH BÁO] Phát hiện Multiple Logon — tạm dừng để xử lý thủ công.")
             EndIf
             Return
         Else
+            $g_LoggedInModes &= $mode & "|"
             _LogWrite("[" & $modeName & "] Đã vào bên trong SAP (không còn ô đăng nhập RSYST).")
             Return
         EndIf
     EndIf
 
-    ; 4. Dự phòng thông minh Win32 (khi tắt SAP Scripting hoặc đăng nhập web ZWMS)
+    ; 4. Dự phòng Win32 chuẩn (khi IT khóa SAP Scripting hoặc đăng nhập web ZWMS)
+    If Not $isWeb Then
+        If $hLoginWin = 0 Then $hLoginWin = _FindSapGuiWindow(False)
+        If $hLoginWin <> 0 Then
+            WinActivate($hLoginWin)
+            WinWaitActive($hLoginWin, "", 5)
+            If $g_MaximizeSap Then WinSetState($hLoginWin, "", @SW_MAXIMIZE)
+            Sleep(450)
+        EndIf
+    EndIf
     Local $sActive = WinGetTitle("[ACTIVE]")
     If StringInStr($sActive, "SAP Easy Access") > 0 Then
+        $g_LoggedInModes &= $mode & "|"
         _LogWrite("[" & $modeName & "] Đã ở màn hình SAP Easy Access — bỏ qua điền User/Pass.")
         Return
     EndIf
-    If Not StringRegExp($exePath, "(?i)^https?://") And StringInStr($sActive, "SAP Logon") > 0 Then
-        _LogWrite("[CẢNH BÁO] Vẫn đang ở cửa sổ SAP Logon (chưa mở được kết nối) — dừng điền User/Pass để tránh gõ nhầm.")
+    If Not $isWeb And ($sActive = "" Or StringInStr($sActive, "SAP Logon") > 0) Then
+        _LogWrite("[CẢNH BÁO] Chưa thấy màn hình đăng nhập SAP (vẫn ở '" & $sActive & "') — dừng điền User/Pass để tránh gõ nhầm / đăng nhập lặp.")
         Return
     EndIf
-    _LogWrite("[" & $modeName & "] Tự động điền User/Pass qua Win32 trên cửa sổ: " & $sActive)
+    If Not $isWeb And $sActive <> "SAP" And _FindSapGuiWindow(True) <> 0 Then
+        $g_LoggedInModes &= $mode & "|"
+        _LogWrite("[" & $modeName & "] Đã vào bên trong SAP ('" & $sActive & "') — bỏ qua điền User/Pass.")
+        Return
+    EndIf
+    _LogWrite("[" & $modeName & "] Điền User/Pass qua Win32 trên cửa sổ: " & $sActive)
     If $client <> "" Then
         _PasteText($client)
         Send("{TAB}")
@@ -4587,6 +4717,7 @@ Func _DoLogin($mode, $exePath, $conn, $client, $user, ByRef $pass, $waitMs)
         _PasteText($pass)
         Sleep(120)
         Send("{ENTER}")
+        $g_LoggedInModes &= $mode & "|"
         _WaitForSapReady(30, "", 1000)
     EndIf
 EndFunc
@@ -4858,14 +4989,23 @@ Func _GgsPostRaw($payload)
         Return ""
     EndIf
     $oHttp.SetTimeouts(5000, 10000, 20000, 45000)
+    $oHttp.Option(6) = True ; Follow Apps Script 302 redirect
+    $oHttp.Option(9) = 2720 ; Enable TLS 1.1/1.2 on Win 7/8/10
     $oHttp.Open("POST", $g_GgsWebAppUrl, False)
     $oHttp.SetRequestHeader("Content-Type", "text/plain; charset=utf-8")
     $oHttp.Send($payload)
     If @error Then
-        _LogWrite("LỖI HTTP POST GGS.")
+        _LogWrite("LỖI HTTP POST GGS — kiểm tra kết nối mạng / URL /exec.")
         Return ""
     EndIf
-    Return $oHttp.ResponseText
+    Local $iSt = Number($oHttp.Status)
+    Local $sBody = String($oHttp.ResponseText)
+    If $iSt < 200 Or $iSt >= 400 Then
+        _LogWrite("[LỖI GGS] HTTP " & $iSt & " — kiểm tra Deploy Web app: Execute as Me, Who has access: Anyone.")
+    ElseIf StringInStr(StringLeft($sBody, 120), "<html") > 0 Or StringInStr(StringLeft($sBody, 120), "<!DOCTYPE") > 0 Then
+        _LogWrite("[LỖI GGS] Nhận trang HTML thay vì JSON — kiểm tra Who has access = Anyone & đã Deploy New version.")
+    EndIf
+    Return $sBody
 EndFunc
 
 Func _JsonGetStr($sJson, $sKey)
@@ -4906,6 +5046,7 @@ Func _CloudQueueLoop()
                 $g_ActiveQueueId = $qid
                 $g_CancelRequested = False
                 $g_LastUploadedRows = 0
+                $g_LoggedInModes = "|" 
                 _LogWrite("[QUEUE] Nhận lệnh " & $qid & " -> Job: " & $jkey)
                 AdlibRegister("_HandleSapPopups", 500)
                 If $g_LockInput Then BlockInput(1)
@@ -5555,6 +5696,7 @@ EndFunc`;
       }
 
       function buildAutoItZipFiles(jobKeys, optsOverride) {
+        if (typeof syncLiveAccountDomToState === 'function') syncLiveAccountDomToState();
         ensureLoginProfiles();
         const opts = optsOverride || getAutoItExportOptions();
         const sapProf = state.loginProfiles.sap;
@@ -5584,7 +5726,7 @@ EndFunc`;
           `ZWMS_PASS=${au3IniVal(zwmsPass)}`,
           '',
           '[GGS]',
-          `GGS_WEBAPP_URL=${au3IniVal(state.ggsWebAppUrl || '')}`,
+          `GGS_WEBAPP_URL=${au3IniVal((typeof getLiveGgsWebAppUrl === 'function' ? getLiveGgsWebAppUrl() : state.ggsWebAppUrl) || '')}`,
           `GGS_SHEET_ID=${au3IniVal(extractSheetId(ggsProf.ggsLink || state.ggsLink))}`,
           `GGS_SHEET_NAME=${au3IniVal(ggsProf.ggsSheetName || state.ggsSheetName || '')}`,
           `GGS_MODE=${au3IniVal(ggsProf.ggsMode || state.ggsMode || 'clear_keep_header')}`,
@@ -6038,6 +6180,7 @@ EndFunc`;
           simpleTargetPcEl.value = state.cloudTargetPc || 'PC-KHO';
         }
         if (typeof populateCloudQueueJobSelect === 'function') populateCloudQueueJobSelect();
+        if (typeof refreshSimpleCloudBadge === 'function') refreshSimpleCloudBadge();
         syncJobLoginCardUI(m);
         document.getElementById('sidebar-sap-path').textContent = (prof.exePath || state.sapPath).split('\\').pop() || 'saplogon.exe';
       }
@@ -6120,7 +6263,7 @@ EndFunc`;
       const btnAccRunZwms = document.getElementById('btn-acc-run-zwms-login');
       if (btnAccRunZwms) btnAccRunZwms.addEventListener('click', () => triggerInstantModeLogin('zwms'));
       if (accGgsWebAppEl) {
-        accGgsWebAppEl.addEventListener('input', () => { state.ggsWebAppUrl = accGgsWebAppEl.value.trim(); saveState(); });
+        accGgsWebAppEl.addEventListener('input', () => { state.ggsWebAppUrl = accGgsWebAppEl.value.trim(); saveState(); if (typeof refreshSimpleCloudBadge === 'function') refreshSimpleCloudBadge(); });
         accGgsWebAppEl.addEventListener('change', () => {
           state.ggsWebAppUrl = accGgsWebAppEl.value.trim();
           if (quickWebAppEl) quickWebAppEl.value = state.ggsWebAppUrl;
