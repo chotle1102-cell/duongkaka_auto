@@ -1,12 +1,12 @@
 /**
- * Lê Dương Auto — Google Apps Script Receiver & Pull-Queue (v2.1.0)
+ * Lê Dương Auto — Google Apps Script Receiver & Pull-Queue (v2.2.0)
  * Dán vào: Google Sheets -> Tiện ích mở rộng -> Apps Script -> Deploy -> Manage deployments -> Edit -> New version
  * Execute as: Me | Who has access: Anyone (khuyên đặt SHARED_SECRET nếu chia sẻ URL)
  *
  * Hỗ trợ đầy đủ:
  *  - upload (mặc định, tương thích ngược v1.2.0): clear_keep_header / append_last_row / replace_all
  *  - config_save / config_get : đồng bộ cấu hình Job & profile (tự lọc sạch mọi password/secret/token!)
- *  - queue_add / queue_list / queue_claim / queue_progress / queue_cancel / queue_done : hàng đợi lệnh từ xa qua HTTPS
+ *  - queue_add / queue_list / queue_snapshot / queue_claim / queue_progress / queue_cancel / queue_done : hàng đợi HTTPS
  *  - log_add / log_list : nhật ký chạy tập trung trên tab _LOG
  */
 
@@ -237,26 +237,31 @@ function handleQueueAdd_(ss, payload) {
   });
 }
 
-function handleQueueList_(ss, payload) {
+function readQueueItems_(ss, limit, filterPc, filterStatus) {
   var sheet = getOrCreateSheet_(ss, QUEUE_SHEET_NAME, QUEUE_HEADERS);
-  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));
-  var filterPc = String(payload.targetPc || '').trim().toUpperCase();
-  var filterStatus = String(payload.status || '').trim().toUpperCase();
+  var lim = Math.max(1, Math.min(200, Number(limit) || 50));
+  var fPc = String(filterPc || '').trim().toUpperCase();
+  var fStatus = String(filterStatus || '').trim().toUpperCase();
   var lr = sheet.getLastRow();
   var items = [];
   if (lr >= 2) {
     var vals = sheet.getRange(2, 1, lr - 1, QUEUE_HEADERS.length).getValues();
-    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {
+    for (var i = vals.length - 1; i >= 0 && items.length < lim; i--) {
       var obj = rowToObj_(QUEUE_HEADERS, vals[i]);
       if (!obj.id) continue;
-      if (filterPc && filterPc !== '*') {
+      if (fPc && fPc !== '*') {
         var rowPc = String(obj.targetPc || '').trim().toUpperCase();
-        if (rowPc && rowPc !== '*' && rowPc !== filterPc) continue;
+        if (rowPc && rowPc !== '*' && rowPc !== fPc) continue;
       }
-      if (filterStatus && String(obj.status || '').trim().toUpperCase() !== filterStatus) continue;
+      if (fStatus && String(obj.status || '').trim().toUpperCase() !== fStatus) continue;
       items.push(obj);
     }
   }
+  return items;
+}
+
+function handleQueueList_(ss, payload) {
+  var items = readQueueItems_(ss, payload.limit, payload.targetPc, payload.status);
   return jsonOut_({
     ok: true,
     action: 'queue_list',
@@ -408,17 +413,22 @@ function handleLogAdd_(ss, payload) {
   return jsonOut_({ ok: true, action: 'log_add', sheet: LOG_SHEET_NAME });
 }
 
-function handleLogList_(ss, payload) {
+function readLogItems_(ss, limit) {
   var sheet = getOrCreateSheet_(ss, LOG_SHEET_NAME, LOG_HEADERS);
-  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 50));
+  var lim = Math.max(1, Math.min(200, Number(limit) || 50));
   var lr = sheet.getLastRow();
   var items = [];
   if (lr >= 2) {
     var vals = sheet.getRange(2, 1, lr - 1, LOG_HEADERS.length).getValues();
-    for (var i = vals.length - 1; i >= 0 && items.length < limit; i--) {
+    for (var i = vals.length - 1; i >= 0 && items.length < lim; i--) {
       items.push(rowToObj_(LOG_HEADERS, vals[i]));
     }
   }
+  return items;
+}
+
+function handleLogList_(ss, payload) {
+  var items = readLogItems_(ss, payload.limit);
   return jsonOut_({
     ok: true,
     action: 'log_list',
@@ -427,11 +437,44 @@ function handleLogList_(ss, payload) {
   });
 }
 
+function handleQueueSnapshot_(ss, payload) {
+  var limit = Math.max(1, Math.min(200, Number(payload.limit) || 30));
+  return jsonOut_({
+    ok: true,
+    action: 'queue_snapshot',
+    version: '2.2.0',
+    sheetId: ss.getId(),
+    queue: readQueueItems_(ss, limit, payload.targetPc, payload.status),
+    logs: readLogItems_(ss, limit)
+  });
+}
+
+function openTargetSpreadsheet_(sheetId) {
+  var cleanId = String(sheetId || '').trim();
+  if (cleanId) {
+    try {
+      return SpreadsheetApp.openById(cleanId);
+    } catch (openErr) {
+      var activeFallback = null;
+      try { activeFallback = SpreadsheetApp.getActiveSpreadsheet(); } catch (_) {}
+      if (activeFallback) return activeFallback;
+      throw openErr;
+    }
+  }
+  var active = null;
+  try { active = SpreadsheetApp.getActiveSpreadsheet(); } catch (_) {}
+  if (active) return active;
+  if (DEFAULT_SHEET_ID) {
+    return SpreadsheetApp.openById(DEFAULT_SHEET_ID);
+  }
+  throw new Error('Không mở được Google Sheet: hãy gắn Code.gs vào trong Sheet (Tiện ích mở rộng → Apps Script) hoặc kiểm tra quyền Sheet ID.');
+}
+
 function doGet() {
   return jsonOut_({
     ok: true,
     service: 'duongkaka-auto-ggs',
-    version: '2.1.0',
+    version: '2.2.0',
     hasDefaultSheetId: Boolean(DEFAULT_SHEET_ID),
     requiresSecret: Boolean(SHARED_SECRET),
     supports: [
@@ -440,6 +483,7 @@ function doGet() {
       'config_get',
       'queue_add',
       'queue_list',
+      'queue_snapshot',
       'queue_claim',
       'queue_progress',
       'queue_cancel',
@@ -463,19 +507,23 @@ function doPost(e) {
 
     lock.waitLock(20000);
     var sheetId = String(payload.sheetId || DEFAULT_SHEET_ID).trim();
-    var ss = sheetId ? SpreadsheetApp.openById(sheetId) : SpreadsheetApp.getActiveSpreadsheet();
+    var ss = openTargetSpreadsheet_(sheetId);
     var action = String(payload.action || 'upload').trim().toLowerCase();
 
     if (action === 'config_save') return handleConfigSave_(ss, payload);
     if (action === 'config_get') return handleConfigGet_(ss, payload);
     if (action === 'queue_add') return handleQueueAdd_(ss, payload);
     if (action === 'queue_list') return handleQueueList_(ss, payload);
+    if (action === 'queue_snapshot') return handleQueueSnapshot_(ss, payload);
     if (action === 'queue_claim') return handleQueueClaim_(ss, payload);
     if (action === 'queue_progress') return handleQueueProgress_(ss, payload);
     if (action === 'queue_cancel') return handleQueueCancel_(ss, payload);
     if (action === 'queue_done') return handleQueueDone_(ss, payload);
     if (action === 'log_add') return handleLogAdd_(ss, payload);
     if (action === 'log_list') return handleLogList_(ss, payload);
+    if (action !== 'upload' && action !== '') {
+      return jsonOut_({ ok: false, error: 'Action không được hỗ trợ: ' + action + '. Hãy cập nhật Code.gs v2.2.0!' });
+    }
 
     // Mặc định: upload dữ liệu Excel/CSV vào sheet đích (tương thích ngược v1.2.0)
     var sheetName = String(payload.sheetName || '').trim();

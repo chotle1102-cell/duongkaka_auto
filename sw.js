@@ -1,4 +1,4 @@
-const CACHE_NAME = 'le-duong-auto-v3.4';
+const CACHE_NAME = 'le-duong-auto-v3.5';
 const CORE_ASSETS = ['./', './index.html', './manifest.webmanifest', './logo.jpg', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
